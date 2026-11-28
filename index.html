@@ -134,6 +134,10 @@ tr[data-op]{cursor:pointer}tr[data-op]:hover{background:var(--bg)}
 <div class="card">
 <h2>النسخ الاحتياطي والاستعادة (Google Drive)</h2>
 <p style="color:var(--mu);font-size:14px;margin:0 0 10px">يتم الحفظ تلقائياً في Google Drive كل 24 ساعة أو عند تغيير البيانات.</p>
+<div class="grid">
+  <label class="f">Claude API Key (لقراءة الصور)<input id="claudeKey" placeholder="sk-ant-..." type="password"></label>
+  <label class="f">Google Client ID (للنسخ التلقائي)<input id="googleClientId" placeholder="xxxx.apps.googleusercontent.com" type="password"></label>
+</div>
 <div class="row">
 <button class="b" data-act="backupDrive">☁️ حفظ الآن في Drive</button>
 <button class="b g" data-act="backup">📦 نسخة محلية (تحميل)</button>
@@ -154,10 +158,6 @@ tr[data-op]{cursor:pointer}tr[data-op]:hover{background:var(--bg)}
 <div id="toast"></div>
 
 <script>
-// ======= المفاتيح المضمنة (كما طلبت) =======
-const CLAUDE_API_KEY = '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';
-const GOOGLE_CLIENT_ID = '534889345890-86ocns51rdcsn0svqqlo5km1kkt12qia.apps.googleusercontent.com';
-
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -167,7 +167,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('تعذّر الحفظ المحلي')}}
 
-let D=load('sf_data',{mine:{},rec:{},ops:[]}),S=load('sf_set',{theme:null,remind:true,last:''});
+let D=load('sf_data',{mine:{},rec:{},ops:[]}),S=load('sf_set',{theme:null,remind:true,last:'',claudeKey:'',googleClientId:''});
 D.locks=D.locks||[];D.imgs=D.imgs||[];
 function migImgs(){D.imgs=D.imgs||[];D.ops.forEach(o=>{if(o.img&&!D.imgs.some(r=>r.opId===o.id))D.imgs.push({id:uid(),name:o.ref||'إشعار',status:'ok',opId:o.id,ref:o.ref||'',err:'',at:o.date})})}
 migImgs();
@@ -291,12 +291,13 @@ function addOp(o){
  D.ops.push(op);persist();renderAll();return op;
 }
 async function extractData(base64Img) {
+    if (!S.claudeKey) throw new Error('أضف Claude API Key في الإعدادات أولاً');
     const base64Data = base64Img.split(',')[1];
     const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'x-api-key': CLAUDE_API_KEY,
+            'x-api-key': S.claudeKey,
             'anthropic-version': '2023-06-01',
             'anthropic-dangerous-direct-browser-access': 'true'
         },
@@ -321,6 +322,7 @@ async function handleFiles(list){
  const fs=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));
  if(!fs.length)return;
  if(busy){toast('جارٍ معالجة دفعة سابقة');return}
+ if(!S.claudeKey){setStat('⚠ خدمة AI غير متاحة — أضف Claude API Key في الإعدادات');return}
  busy=true;let ok=0,dup=0,bad=0,err='';
  for(let i=0;i<fs.length;i++){
   setStat(`⏳ جاري قراءة ${i+1} من ${fs.length}...`);
@@ -387,8 +389,11 @@ function renderLists(){
  const r=Object.keys(D.rec).filter(k=>!q||(k+' '+D.rec[k].name).toLowerCase().includes(q));
  $('#recBody').innerHTML=r.length?r.map(k=>{const l=D.ops.filter(o=>o.type==='out'&&o.to===k);return `<tr><td>${esc(D.rec[k].name)||'—'}</td><td>${esc(k)}</td><td>${l.length}</td><td>${fmt(l.reduce((s,o)=>s+o.amount,0))}</td><td><button class="i" data-act="viewRec" data-id="${k}">تحويلاته</button><button class="i d" data-act="delRec" data-id="${k}">حذف</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">لا يوجد مستلمون</td></tr>';
  $('#lastBk').textContent=S.last?'آخر نسخة احتياطية: '+S.last:'لم تؤخذ نسخة احتياطية بعد.';$('#remind').checked=!!S.remind;
+ $('#claudeKey').value=S.claudeKey||'';$('#googleClientId').value=S.googleClientId||'';
 }
 $('#rQ').oninput=renderLists;
+$('#claudeKey').oninput=e=>{S.claudeKey=e.target.value.trim();persistS();};
+$('#googleClientId').oninput=e=>{S.googleClientId=e.target.value.trim();persistS();initDrive();};
 function renderBanner(){$('#banner').style.display=(S.remind&&S.last!==today()&&(D.ops.length||Object.keys(D.mine).length))?'flex':'none'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderBanner()});setInterval(renderBanner,600000);
 function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();if(curTab==='audit')renderAudit()}
@@ -430,9 +435,10 @@ let tok=null,tc=null,timer=null;
 const ls=(k,v)=>v===undefined?localStorage.getItem(k):localStorage.setItem(k,v);
 
 function initDrive(){
+  if(!S.googleClientId) return;
   if(typeof google==='undefined' || !google.accounts) return;
   tc=google.accounts.oauth2.initTokenClient({
-    client_id:GOOGLE_CLIENT_ID,
+    client_id:S.googleClientId,
     scope:SCOPE,
     callback:(r)=>{ if(r.access_token) tok=r.access_token; }
   });
@@ -440,7 +446,7 @@ function initDrive(){
 
 const authDrive=(prompt)=>new Promise((res,rej)=>{
   if(!tc) initDrive();
-  if(!tc) return rej(new Error('مكتبة جوجل لم تحمل بعد، يرجى التحديث'));
+  if(!tc) return rej(new Error('أضف Google Client ID أولاً في الإعدادات'));
   tc.callback=r=>r.access_token?(tok=r.access_token,res()):rej(new Error(r.error||'auth'));
   tc.requestAccessToken({prompt});
 });
@@ -466,6 +472,7 @@ async function getFolderId(){
 }
 
 async function backupToDrive(){
+  if(!S.googleClientId){toast('أضف Google Client ID في الإعدادات أولاً');return;}
   if(!tok) await authDrive(ls('fa_drive_ok')?'':'consent');
   ls('fa_drive_ok','1');
 
@@ -497,14 +504,14 @@ async function backupToDrive(){
 function scheduleBackup(){
   clearTimeout(timer);
   timer=setTimeout(()=>{
-    if(ls('fa_drive_ok')) {
+    if(S.googleClientId && ls('fa_drive_ok')) {
        backupToDrive().catch(e=>console.log('Auto backup failed:', e.message));
     }
   },120000);
 }
 
 function backupIfDue(){
-  if(Date.now()-(+ls('fa_last_drive')||0)>864e5 && ls('fa_drive_ok')) {
+  if(Date.now()-(+ls('fa_last_drive')||0)>864e5 && S.googleClientId && ls('fa_drive_ok')) {
     scheduleBackup();
   }
 }
@@ -538,4 +545,4 @@ window.addEventListener('load', ()=>{
 applyTheme();renderAll();
 </script>
 </body>
-</html>
+ </html>
