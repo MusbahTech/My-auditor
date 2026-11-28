@@ -29,7 +29,7 @@ button.i.d{color:var(--out)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .up{position:relative;border:2px dashed var(--pr);border-radius:14px;padding:22px;text-align:center;font-weight:600;color:var(--pr);overflow:hidden}
 .up input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
-#stat{margin-top:10px;font-size:14px;min-height:22px;white-space:pre-wrap;word-break:break-word;}
+#stat{margin-top:10px;font-size:14px;min-height:22px;white-space:pre-wrap;word-break:break-word}
 .tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
 th,td{padding:8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
@@ -92,6 +92,7 @@ tr[data-op]{cursor:pointer}tr[data-op]:hover{background:var(--bg)}
 <label class="f">من مبلغ<input id="fMin" type="number" step="0.01" inputmode="decimal"></label>
 <label class="f">إلى مبلغ<input id="fMax" type="number" step="0.01" inputmode="decimal"></label>
 <label class="f">رقم العملية<input id="fRef" type="search"></label>
+<label class="f" style="display:none">الدفعة<select id="fBatch"><option value="">الكل</option><option value="cur">الدفعة الحالية</option><option value="arc">المؤرشفة</option></select></label>
 </div><div class="row"><button class="b g" id="advClr" type="button">مسح الفلاتر</button></div></div>
 <div style="font-size:13px;color:var(--mu);margin:12px 0 6px">إجمالي نتائج البحث المعروضة فقط (بعد آخر قفل جرد لكل حساب):</div>
 <div class="grid" id="tot"></div>
@@ -129,12 +130,11 @@ tr[data-op]{cursor:pointer}tr[data-op]:hover{background:var(--bg)}
 <div class="tw"><table style="min-width:520px"><thead><tr><th>الاسم</th><th>رقم الحساب</th><th>عدد التحويلات</th><th>الإجمالي</th><th></th></tr></thead><tbody id="recBody"></tbody></table></div>
 </div>
 
-<!-- حقول المفاتيح -->
 <div class="card">
 <h2>مفاتيح الربط</h2>
-<label class="f">Claude API Key (لقراءة الإشعارات)<input id="kClaude" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-api03-..."></label>
+<label class="f">Claude API Key (لقراءة الإشعارات خارج claude.ai)<input id="kClaude" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..."></label>
 <label class="f" style="margin-top:10px">Google Client ID (لنسخ Google Drive)<input id="kGoogle" type="text" dir="ltr" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com"></label>
-<p style="color:var(--mu);font-size:12px;margin:8px 0 0">تُحفظ في متصفحك فقط (localStorage).</p>
+<p style="color:var(--mu);font-size:12px;margin:8px 0 0">تُحفظ في متصفحك فقط (localStorage) ولا تدخل في ملف النسخة الاحتياطية. لا تشارك جهازك أو بيانات المتصفح مع غيرك.</p>
 </div>
 
 <div class="card">
@@ -185,11 +185,13 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 function ask(msg){return new Promise(res=>{$('#dMsg').textContent=msg;$('#dlg').style.display='flex';const done=v=>{$('#dlg').style.display='none';$('#dOk').onclick=$('#dNo').onclick=null;res(v)};$('#dOk').onclick=()=>done(true);$('#dNo').onclick=()=>done(false)})}
 const sorted=a=>a.map((x,i)=>[x,i]).sort((p,q)=>q[0].date.localeCompare(p[0].date)||q[1]-p[1]).map(p=>p[0]);
 
+/* theme + tabs */
 function applyTheme(){const t=S.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;$('#theme').textContent=t==='dark'?'☀️':'🌙'}
 $('#theme').onclick=()=>{S.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';persistS();applyTheme()};
 function showTab(t){curTab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));if(t==='audit')renderAudit();if(t==='locks')renderLocks()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
+/* images db */
 const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('sf_img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
 async tx(m,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('i',m),q=fn(t.objectStore('i'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
 put(k,v){return this.tx('readwrite',s=>s.put(v,k))},get(k){return this.tx('readonly',s=>s.get(k))},del(k){return this.tx('readwrite',s=>s.delete(k))},clear(){return this.tx('readwrite',s=>s.clear())}};
@@ -231,7 +233,6 @@ $('#imgClose').onclick=closeImg;$('#imgDlg').onclick=e=>{if(e.target.id==='imgDl
 const dataToBlob=u=>{const [h,b]=u.split(','),m=(h.match(/:(.*?);/)||[])[1]||'image/jpeg',a=atob(b),n=new Uint8Array(a.length);for(let i=0;i<a.length;i++)n[i]=a.charCodeAt(i);return new Blob([n],{type:m})};
 const blobToData=b=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(b)});
 async function sha(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
-
 /* lock */
 function openLock(){const m=Object.keys(D.mine);if(!m.length){toast('لا توجد حسابات بعد');return}$('#lockAcc').innerHTML='<option value="*">كل الحسابات</option>'+m.map(a=>`<option value="${a}">${esc(an(a))} (${D.ops.filter(o=>o.acct===a&&cur(o)&&!o.lockId).length} عملية حالية)</option>`).join('');$('#lockDlg').style.display='flex'}
 $('#lockNo').onclick=()=>{$('#lockDlg').style.display='none'};
@@ -273,7 +274,6 @@ function renderLocks(){
  out.innerHTML=`<table style="min-width:700px"><thead><tr><th>رقم القفلة</th><th>التاريخ والوقت</th><th>الحسابات</th><th>المعاملات</th><th>الوارد</th><th>الصادر</th><th>الصافي</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${r.no||'—'}</td><td>${esc(r.at||'')}</td><td class="n">${esc((r.accts||(r.acct?[r.acct]:[])).map(an).join('، '))}</td><td>${r.count||0}</td><td class="in">${fmt(r.ins)}</td><td class="out">${fmt(r.outs)}</td><td>${fmt((r.ins||0)-(r.outs||0))}</td><td>${esc(r.status||(r.opIds?'مقفلة':'لم تُؤرشف'))}</td><td><button class="b g" data-act="lkView" data-id="${r.id}">عرض التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="empty">لا توجد عمليات قفلة جرد</td></tr>'}</tbody></table>`;
 }
 ['lkNo','lkAcc','lkFrom','lkTo'].forEach(i=>{$('#'+i).oninput=renderLocks;$('#'+i).onchange=renderLocks});
-
 /* AI */
 try{if(window.claude&&claude.use){claude.use('sample').then(x=>{SAMPLE=x}).catch(()=>{});claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}}catch(e){}
 const PROMPT='اقرأ إشعار التحويل البنكي في الصورة وأعد كائن JSON واحداً فقط بلا أي نص آخر: {"ref":"رقم العملية","datetime":"YYYY-MM-DD HH:MM","from_account":"رقم حساب المرسل (من حساب)","to_account":"رقم الحساب المحوَّل إليه","to_name":"اسم المرسل إليه","note":"التعليق","amount":0}. amount رقم بلا فواصل. إن كان التعليق N/A أو فارغاً فاجعل note سلسلة فارغة. لا تخترع قيماً غير موجودة في الصورة.';
@@ -293,51 +293,29 @@ function addOp(o){
  D.ops.push(op);persist();renderAll();return op;
 }
 const errText=e=>{if(!e)return 'خطأ غير معروف';if(e.code==='not_granted')return 'لم تمنح إذن استخدام Claude داخل الصفحة';const m=e.message||String(e.code||e);if(/ISO-8859-1|read the 'headers'/.test(m))return 'مفتاح Claude API يحتوي على أحرف غير إنجليزية (حروف عربية أو رموز مخفية). امسح الحقل والصق المفتاح فقط (يبدأ بـ sk-ant-)';return m};
+const MODEL='claude-sonnet-5-5';
 function apiReason(st,j){const e=(j&&j.error)||{},t=e.type||'',m=e.message||'';let a='خطأ من Claude API';
  if(st===401||t==='authentication_error')a='مفتاح API غير صالح';
  else if(st===403||t==='permission_error')a='المفتاح لا يملك صلاحية لهذا الطلب';
- else if(st===404||t==='not_found_error')a='الموديل المطلوب غير موجود — تأكد من اسم الموديل في الكود';
+ else if(st===404||t==='not_found_error')a='الموديل المطلوب غير موجود — تأكد من اسم الموديل في الكود (MODEL)';
  else if(st===429||t==='rate_limit_error')a='تجاوز الحد المسموح من الطلبات — انتظر قليلاً ثم أعد المحاولة';
  else if(/credit balance|billing/i.test(m))a='رصيد الحساب غير كافٍ';
  else if(st===413||t==='request_too_large')a='حجم الصورة كبير جداً';
  else if(st===529||t==='overloaded_error'||st>=500)a='خدمة Claude مزدحمة أو متعطلة مؤقتاً';
  else if(st===400||t==='invalid_request_error')a='طلب غير صالح';
  return `${a} (HTTP ${st}${t?' / '+t:''}${m?': '+m:''})`}
-
 async function extractData(blob){
  if(S.claudeKey){
-  if(/[^\x21-\x7E]/.test(S.claudeKey))throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية. امسح الحقل والصق المفتاح فقط (يبدأ بـ sk-ant-api03-)');
+  if(/[^\x21-\x7E]/.test(S.claudeKey))throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية (حروف عربية أو رموز مخفية). امسح الحقل والصق المفتاح فقط (يبدأ بـ sk-ant-)');
   const b64=(await blobToData(blob)).split(',')[1];let r;
-  try{
-    r=await fetch('https://api.anthropic.com/v1/messages',{
-      method:'POST',
-      headers:{
-        'content-type':'application/json',
-        'x-api-key':S.claudeKey,
-        'anthropic-version':'2023-06-01',
-        'anthropic-dangerous-direct-browser-access':'true'
-      },
-      body:JSON.stringify({
-        model:'claude-sonnet-5-5', /* تم التعديل إلى 5.5 */
-        max_tokens:1000,
-        messages:[{
-          role:'user',
-          content:[
-            {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
-            {type:'text',text:PROMPT}
-          ]
-        }]
-      })
-    })
-  }catch(e){throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت ('+(e.message||'network')+')')}
+  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:PROMPT}]}]})})}
+  catch(e){throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت ('+(e.message||'network')+')')}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(apiReason(r.status,j));
   return (j.content||[]).map(c=>c.text||'').join('');
  }
- if(SAMPLE){const r=await SAMPLE(PROMPT,{images:[blob],cache:false});return r.text;}
- throw new Error('لا يوجد مفتاح Claude API — أدخله في الإعدادات (مفاتيح الربط) ثم أعد المحاولة');
+ const r=await SAMPLE(PROMPT,{images:[blob],cache:false});return r.text;
 }
-
 async function handleFiles(list){
  const fs=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));
  if(!fs.length)return;
@@ -422,7 +400,6 @@ $('#remind').onchange=e=>{S.remind=e.target.checked;persistS();renderBanner()};
 $('#kClaude').oninput=()=>{S.claudeKey=$('#kClaude').value.replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'');persistS()};
 $('#kGoogle').oninput=()=>{S.googleClientId=$('#kGoogle').value.trim();gTC=null;gTok=null;persistS()};
 $('#kAuto').onchange=e=>{S.autoDrive=e.target.checked;persistS()};
-
 /* Google Drive (OAuth2, scope drive.file) */
 const GFOLDER='FinancialAuditor_Backups',GAPI='https://www.googleapis.com';
 function gAuth(prompt){return new Promise((res,rej)=>{
@@ -483,7 +460,7 @@ function clean(d){
  return{mine,rec,ops,locks,imgs};
 }
 $('#restoreFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
- r.onload=async()=>{try{const j=JSON.parse(r.result),d=clean(j.data||j),im=(j.data&&j.data.images)||{};
+ r.onload=async()=>{try{const j=JSON.parse(r.result),d=clean(j.data||j),im=(j.data&&j.images)||{};
   if(!await ask(`سيتم استبدال البيانات الحالية بـ ${Object.keys(d.mine).length} حساب و${d.ops.length} عملية. متابعة؟`))return;
   try{await IDB.clear()}catch(x){}
   for(const o of d.ops){if(im[o.id]){try{await IDB.put(o.id,dataToBlob(im[o.id]));o.img=true}catch(x){o.img=false}}else o.img=false}
