@@ -351,21 +351,21 @@ document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.
 /* render */
 function other(o){return o.type==='in'?esc(o.from||'—'):`${esc(o.toName||'—')}<br><small style="color:var(--mu)">${esc(o.to)}</small>`}
 function filtered(){
- const v=id=>$('#'+id).value.trim(),fa=v('fAcc'),fr=v('fRec'),q=v('fQ').toLowerCase(),day=v('fDay'),df=v('fFrom'),dt=v('fTo'),mn=parseFloat(v('fMin')),mx=parseFloat(v('fMax')),am=parseFloat(v('fAmt')),rf=v('fRef').toLowerCase(),bt=v('fBatch');
+ const v=id=>{const e=$('#'+id);return e?e.value.trim():''},fa=v('fAcc'),fr=v('fRec'),q=v('fQ').toLowerCase(),day=v('fDay'),df=v('fFrom'),dt=v('fTo'),mn=parseFloat(v('fMin')),mx=parseFloat(v('fMax')),am=parseFloat(v('fAmt')),rf=v('fRef').toLowerCase(),bt=v('fBatch');
  return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return !o.lockId&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
 }
 function renderOps(){
  const sel=(id,obj,all,lab)=>{const el=$(id),v=el.value;el.innerHTML=`<option value="">${all}</option>`+Object.keys(obj).map(k=>`<option value="${k}">${esc(lab(k))}</option>`).join('');if(v&&obj[v])el.value=v};
  sel('#fAcc',D.mine,'كل حساباتي',an);sel('#fRec',D.rec,'كل المستلمين',k=>(D.rec[k].name||'—')+' — '+k);
- const l=filtered(),n=['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].filter(i=>$('#'+i).value.trim()).length;
+ const l=filtered(),n=['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].filter(i=>{const e=$('#'+i);return e&&e.value.trim()}).length;
  $('#advBtn').textContent='⚙ تصفية متقدمة'+(n?` (${n})`:'');
  const lt=l.filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
  $('#tot').innerHTML=`<div class="stat"><small>عدد النتائج</small><b>${lt.length}</b></div><div class="stat"><small>إجمالي الوارد</small><b class="in">${fmt(ti)}</b></div><div class="stat"><small>إجمالي الصادر</small><b class="out">${fmt(to)}</b></div><div class="stat big"><small>الصافي (وارد − صادر)</small><b class="${ti-to<0?'out':'in'}">${fmt(ti-to)} SDG</b></div>`;
  $('#opsBody').innerHTML=l.length?l.map(o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}">حذف</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">لا توجد عمليات — ارفع إشعارات التحويل ليظهر كل شيء تلقائياً</td></tr>';
 }
-['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{$('#'+i).oninput=renderOps;$('#'+i).onchange=renderOps});
+['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e){e.oninput=renderOps;e.onchange=renderOps}});
 $('#advBtn').onclick=()=>{const a=$('#adv');a.style.display=a.style.display==='none'?'block':'none'};
-$('#advClr').onclick=()=>{['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>$('#'+i).value='');renderOps()};
+$('#advClr').onclick=()=>{['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});renderOps()};
 function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:(+D.mine[a].opening||0)+i-u}}
 function renderAudit(){
  const all=Object.keys(D.mine),el=$('#auFilter'),v0=el.value;
