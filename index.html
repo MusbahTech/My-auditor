@@ -169,7 +169,7 @@ const nz=s=>String(s==null?'':s).replace(/\D/g,'');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('تعذّر الحفظ المحلي')}}
-let D=load('sf_data',{mine:{},rec:{},ops:[]}),S=load('sf_set',{theme:null,remind:true,last:''});
+let D=load('sf_data',{mine:{},rec:{},ops:[]}),S=load('sf_set',{theme:null,remind:true,last:'',claudeKey:'',googleClientId:''});
 let gTok=null,gTC=null,gTimer=null;
 D.locks=D.locks||[];D.imgs=D.imgs||[];
 function migImgs(){D.imgs=D.imgs||[];D.ops.forEach(o=>{if(o.img&&!D.imgs.some(r=>r.opId===o.id))D.imgs.push({id:uid(),name:o.ref||'إشعار',status:'ok',opId:o.id,ref:o.ref||'',err:'',at:o.date})})}
@@ -291,7 +291,7 @@ function addOp(o){
  const op={id:uid(),type,amount,date:String(o.datetime||'').slice(0,16)||today(),acct,from,to,toName,ref,note,batch:D.mine[acct].batch||1,hash:o.hash||'',img:false};
  D.ops.push(op);persist();renderAll();return op;
 }
-const errText=e=>{if(!e)return 'خطأ غير معروف';if(e.code==='not_granted')return 'لم تمنح إذن استخدام Claude داخل الصفحة';return e.message||String(e.code||e)};
+const errText=e=>{if(!e)return 'خطأ غير معروف';if(e.code==='not_granted')return 'لم تمنح إذن استخدام Claude داخل الصفحة';const m=e.message||String(e.code||e);if(/ISO-8859-1|read the 'headers'/.test(m))return 'مفتاح Claude API يحتوي على أحرف غير إنجليزية (حروف عربية أو رموز مخفية). امسح الحقل والصق المفتاح فقط (يبدأ بـ sk-ant-)';return m};
 function apiReason(st,j){const e=(j&&j.error)||{},t=e.type||'',m=e.message||'';let a='خطأ من Claude API';
  if(st===401||t==='authentication_error')a='مفتاح API غير صالح';
  else if(st===403||t==='permission_error')a='المفتاح لا يملك صلاحية لهذا الطلب';
@@ -303,8 +303,9 @@ function apiReason(st,j){const e=(j&&j.error)||{},t=e.type||'',m=e.message||'';l
  return `${a} (HTTP ${st}${t?' / '+t:''}${m?': '+m:''})`}
 async function extractData(blob){
  if(S.claudeKey){
+  if(/[^\x21-\x7E]/.test(S.claudeKey))throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية (حروف عربية أو رموز مخفية). امسح الحقل والصق المفتاح فقط (يبدأ بـ sk-ant-)');
   const b64=(await blobToData(blob)).split(',')[1];let r;
-  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:PROMPT}]}]})})}
+  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-3-5-sonnet-20241022',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:PROMPT}]}]})})}
   catch(e){throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت ('+(e.message||'network')+')')}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(apiReason(r.status,j));
@@ -393,7 +394,7 @@ function renderBanner(){$('#banner').style.display=(S.remind&&S.last!==today()&&
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderBanner()});setInterval(renderBanner,600000);
 function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();if(curTab==='audit')renderAudit()}
 $('#remind').onchange=e=>{S.remind=e.target.checked;persistS();renderBanner()};
-$('#kClaude').oninput=()=>{S.claudeKey=$('#kClaude').value.trim();persistS()};
+$('#kClaude').oninput=()=>{S.claudeKey=$('#kClaude').value.replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'');persistS()};
 $('#kGoogle').oninput=()=>{S.googleClientId=$('#kGoogle').value.trim();gTC=null;gTok=null;persistS()};
 $('#kAuto').onchange=e=>{S.autoDrive=e.target.checked;persistS()};
 /* Google Drive (OAuth2, scope drive.file) */
@@ -456,7 +457,7 @@ function clean(d){
  return{mine,rec,ops,locks,imgs};
 }
 $('#restoreFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
- r.onload=async()=>{try{const j=JSON.parse(r.result),d=clean(j.data||j),im=(j.data&&j.images)||{};
+ r.onload=async()=>{try{const j=JSON.parse(r.result),d=clean(j.data||j),im=(j.data&&j.data.images)||{};
   if(!await ask(`سيتم استبدال البيانات الحالية بـ ${Object.keys(d.mine).length} حساب و${d.ops.length} عملية. متابعة؟`))return;
   try{await IDB.clear()}catch(x){}
   for(const o of d.ops){if(im[o.id]){try{await IDB.put(o.id,dataToBlob(im[o.id]));o.img=true}catch(x){o.img=false}}else o.img=false}
