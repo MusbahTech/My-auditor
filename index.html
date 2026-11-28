@@ -318,7 +318,7 @@ async function extractData(blob){
         'anthropic-dangerous-direct-browser-access':'true'
       },
       body:JSON.stringify({
-        model:'claude-3-5-sonnet-20241022', /* هذا هو الموديل الصحيح الذي يدعم قراءة الصور */
+        model:'claude-sonnet-5-5', /* تم التعديل إلى 5.5 */
         max_tokens:1000,
         messages:[{
           role:'user',
@@ -483,7 +483,7 @@ function clean(d){
  return{mine,rec,ops,locks,imgs};
 }
 $('#restoreFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
- r.onload=async()=>{try{const j=JSON.parse(r.result),d=clean(j.data||j),im=(j.data&&j.images)||{};
+ r.onload=async()=>{try{const j=JSON.parse(r.result),d=clean(j.data||j),im=(j.data&&j.data.images)||{};
   if(!await ask(`سيتم استبدال البيانات الحالية بـ ${Object.keys(d.mine).length} حساب و${d.ops.length} عملية. متابعة؟`))return;
   try{await IDB.clear()}catch(x){}
   for(const o of d.ops){if(im[o.id]){try{await IDB.put(o.id,dataToBlob(im[o.id]));o.img=true}catch(x){o.img=false}}else o.img=false}
