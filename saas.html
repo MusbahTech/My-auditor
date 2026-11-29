@@ -197,7 +197,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('تعذّر الحفظ المحلي')}}
 /* ===== إعدادات الموقع (قيم عامة وآمنة للنشر — لا تضع هنا أي مفتاح سري) ===== */
-const CFG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',GOOGLE_CLIENT_ID:''};
+const CFG={SUPABASE_URL:'https://orzioxeyyfwllmkcyobg.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_mjMd1GUQ0Pv75ldo0q3tZw_1nhhV-Uz',GOOGLE_CLIENT_ID:'534889345890-2ipboo1qlcmrpi3859q0m5o6nmsu3uht.apps.googleusercontent.com'};
 const blankD=()=>({mine:{},rec:{},ops:[],locks:[],imgs:[]}),blankS=()=>({theme:null,remind:true,last:''});
 let D=blankD(),S=blankS(),UID='',ME=null,sb=null;
 let gTok=null,gTC=null,gTimer=null;
@@ -677,4 +677,4 @@ async function boot(){
 applyTheme();boot();
 </script>
 </body>
-  </html>
+</html>
