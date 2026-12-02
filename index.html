@@ -168,6 +168,34 @@ button.kpi:hover{transform:translateY(-2px);box-shadow:var(--sh);border-color:va
 button.kpi:focus-visible{outline:2px solid var(--k);outline-offset:2px}
 button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(--k) 35%,transparent);background:color-mix(in srgb,var(--k) 16%,var(--card))}
 @media(max-width:420px){.kpi b{font-size:18px}.kpi{padding:10px 8px}}
+/* ===== v5-1: مربع رفع الصور بنسبة 40% من حجمه ===== */
+.card:has(>.up){padding:6px 8px}
+.up>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0}
+.up,.up:hover{flex-direction:row;text-align:start;align-items:center;gap:7px;padding:6px 10px;border-width:1.5px;border-radius:10px;min-height:0}
+.up-ic{width:21px;height:21px;border-radius:7px;font-size:12px;box-shadow:none}
+.up-ic .ic{width:13px;height:13px}
+.up b{font-size:13px;line-height:1.3}
+.up span.t{font-size:11px;line-height:1.3}
+#stat{margin-top:6px;min-height:0;font-size:13px}
+#stat:empty{display:none}
+/* ===== v5-2: ترويسة بنصف الارتفاع ===== */
+.topbar{flex-wrap:nowrap;gap:8px;padding:2px clamp(10px,3vw,20px)}
+.brand{flex:1 1 0;gap:7px}
+.logo{width:22px;height:22px;border-radius:7px;font-size:13px;box-shadow:0 3px 8px -4px var(--pr)}
+.logo .ic{width:14px;height:14px}
+.brand>div:last-child{min-width:0;text-align:start;line-height:1.1}
+.brand h1{font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{font-size:9.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#userbar{gap:5px;font-size:11.5px}
+#me{font-size:11px;padding:1px 9px;max-width:130px}
+#userbar button.b,#userbar button.b.ico{min-height:24px;height:24px;width:26px;padding:0;border-radius:8px}
+#userbar .ic{width:15px;height:15px}
+@media(max-width:560px){.up,.up:hover{padding:12px 12px}.up-ic{width:24px;height:24px}.up-ic .ic{width:15px;height:15px}.topbar{padding:2px 10px}.brand small{display:none}.brand h1{font-size:13px}}
+/* ===== v5-3: نصوص البطاقات داخل الإطار ===== */
+.kpi{overflow:hidden}
+.kpi .kl{font-size:clamp(11px,3.3vw,13px);overflow-wrap:anywhere}
+.kpi b{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.kpi.h .kt{min-width:0}
 </style>
 </head>
 <body>
@@ -925,7 +953,7 @@ async function admRpc(fn,args,okMsg,fb){
   toast('❌ '+rpcErr(error));return}
  toast('✅ '+okMsg);admRefresh()}
 function admStatus(id,s){const r=admRows.find(x=>x.id===id);
- return admRpc('admin_set_status',{target:id,new_status:s},'تم الحفظ',()=>admSet(id,s==='active'?{status:'active',approved_at:(r&&r.approved_at)||new Date().toISOString()}:{status:s}))}
+return admRpc('admin_set_status',{target:id,new_status:s},'تم الحفظ',()=>admSet(id,s==='active'?{status:'active',approved_at:(r&&r.approved_at)||new Date().toISOString()}:{status:s}))}
 function admEdit(id){const r=admRows.find(x=>x.id===id);if(!r)return;admEditId=id;
  $('#eName').value=r.full_name||'';$('#ePhone').value=r.phone||'';$('#eOrg').value=r.org||'';$('#ePlan').value=r.plan||'';$('#eExp').value=r.plan_expires||'';$('#eNotes').value=r.notes||'';$('#eClaude').value=r.claude_key||'';$('#eGoogle').value=r.google_client_id||'';$('#admDlg').style.display='flex'}
 $('#eNo').onclick=()=>{$('#admDlg').style.display='none'};
@@ -941,6 +969,12 @@ async function boot(){
  if(session&&!recov)await enter(session,null)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eyeoff':'eye');b.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور')});
 try{const em=localStorage.getItem('sf_remember_email');if(em){$('#lEmail').value=em;$('#rememberMe').checked=true}}catch(x){}
+/* تصغير خط أرقام البطاقات تلقائياً ليناسب عرض البطاقة */
+function fitKpi(){document.querySelectorAll('.kpi b').forEach(b=>{b.style.fontSize='';let fs=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+0.5&&fs>10){fs-=0.5;b.style.fontSize=fs+'px'}})}
+let fitT=0;const fitSoon=()=>{cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fitKpi)};
+try{const mo=new MutationObserver(fitSoon);['#tot','#auditBox','#admStats'].forEach(q=>{const e=$(q);if(e)mo.observe(e,{childList:true})})}catch(x){}
+addEventListener('resize',fitSoon);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
 fillIcons();applyTheme();boot();
 </script>
 </body>
