@@ -20,11 +20,11 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans Ar
 span[data-ic]{display:inline-flex;align-items:center}
 h2{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:0 0 14px}h2 .ic{color:var(--pr)}
 /* ===== Layout ===== */
-.topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px clamp(12px,3vw,24px)}
-@supports (backdrop-filter:blur(8px)){.topbar{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:saturate(1.4) blur(10px)}}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 15px;padding:10px clamp(12px,3vw,24px)}
+@supports (backdrop-filter:blur(8px)){.topbar{background:color-mix(in srgb,var(--card) 96%,transparent);backdrop-filter:saturate(1.4) blur(10px)}}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 220px}
 .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--pr),var(--wk));color:#fff;display:grid;place-items:center;font-size:20px;box-shadow:0 8px 18px -8px var(--pr);flex:none}
-.brand h1{font-size:17px;margin:0;line-height:1.25;white-space:nowrap}.brand small{display:block;color:var(--mu);font-size:11.5px}
+.brand h1{font-size:17px;margin:0;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.brand small{display:block;color:var(--mu);font-size:11.5px}
 #userbar{display:flex;align-items:center;gap:8px;font-size:13px;flex:none}
 #me{color:var(--mu);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:4px 12px}#me:empty{display:none}
 main{max-width:1120px;margin:0 auto;padding:16px clamp(12px,3vw,24px) 90px}
@@ -71,8 +71,8 @@ button.i:hover{background:var(--soft)}button.i.d{color:var(--out)}button.i.d:hov
 /* ===== Tables ===== */
 .tw{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:620px}
-th{background:var(--bg);color:var(--mu);font-size:12px;font-weight:700;padding:11px 12px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
-td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:middle}
+th{background:var(--bg);color:var(--mu);font-size:12px;font-weight:700;padding:8px 10px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:middle}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:color-mix(in srgb,var(--soft) 60%,transparent)}
 td.n{white-space:normal;min-width:110px}td input{min-width:110px;min-height:38px}
@@ -83,9 +83,9 @@ tr[data-op]{cursor:pointer}
 .tag.pv{color:var(--pv)}.tag.wk{color:var(--wk)}.tag.cu{color:var(--in)}.tag.ar{color:var(--mu)}
 .adj{display:flex;gap:6px;align-items:center;margin-top:6px}.adj input{min-width:0;width:130px}.adjlog{display:block;color:var(--mu);font-size:11.5px;margin-top:4px}
 /* ===== KPI / stat ===== */
-.stat{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
-.stat small{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:12.5px;margin-bottom:2px}
-.stat b{font-size:19px;font-weight:700;letter-spacing:-.2px}
+.stat{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;min-width:0}
+.stat small{display:flex;align-items:center;gap:5px;color:var(--mu);font-size:11.5px;margin-bottom:1px;line-height:1.4}
+.stat b{display:block;font-size:16px;line-height:1.4;font-weight:700;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .stat.big{background:linear-gradient(135deg,var(--soft),var(--bg));border-color:color-mix(in srgb,var(--pr) 45%,var(--bd))}
 /* ===== Gallery ===== */
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
@@ -111,6 +111,36 @@ tr[data-op]{cursor:pointer}
 .authlogo h2{margin:0;font-size:20px}.authlogo p{margin:0;color:var(--mu);font-size:13px}
 #aMsg{margin-top:14px;font-size:14px;white-space:pre-wrap}
 @media(max-width:560px){.brand small{display:none}#me{display:none}.up{flex-direction:column;text-align:center;padding:18px}.card{padding:14px}nav button{padding:9px 12px;font-size:14px}}
+/* ===== v3: شبكة إحصائيات مدمجة ===== */
+.statgrid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+/* ===== v3: منع خروج النص من الإطار ===== */
+.card{min-width:0}
+h2{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+h2 small{white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-size:12.5px}
+.stat b,.stat small,td.n,#acctInfo,#stat,.hint,#aMsg,#syncState,#drivePath,#gStatus{overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+/* ===== v3: بطاقات المدير القابلة للنقر ===== */
+button.stat{font:inherit;color:inherit;text-align:start;width:100%;display:block}
+.stat.clk{cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s,background .15s}
+.stat.clk:hover{border-color:var(--pr);transform:translateY(-2px);box-shadow:var(--sh)}
+.stat.clk:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+.stat.clk.on{border-color:var(--pr);background:var(--soft);box-shadow:0 0 0 2px color-mix(in srgb,var(--pr) 30%,transparent)}
+.fchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--soft);border:1px solid color-mix(in srgb,var(--pr) 35%,var(--bd));border-radius:10px;padding:5px 10px;margin-bottom:12px;font-size:13.5px}
+.fchip span{display:inline-flex;align-items:center;gap:6px}
+/* ===== v3: أزرار الإجراءات أفقية ومصغّرة ===== */
+.acts{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px}
+td.actc{min-width:236px}
+button.i.ico{padding:0;width:30px;height:30px;justify-content:center;border:1px solid var(--bd);border-radius:8px}
+button.i.ico:hover{border-color:currentColor}
+button.i.ico.d{border-color:color-mix(in srgb,var(--out) 35%,var(--bd))}
+/* ===== v3: حقل كلمة المرور والعين ===== */
+.pw{position:relative;display:block}
+.pw input{padding-left:44px}
+.pw .eye{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--mu);cursor:pointer;padding:0}
+.pw .eye:hover{color:var(--pr);background:var(--soft)}
+.pw .eye:focus-visible{outline:2px solid var(--pr)}
+/* ===== v3: الترويسة ===== */
+#userbar{margin-inline-start:auto}
+@media(max-width:560px){.topbar{padding:8px 12px;gap:8px 12px}.brand>div:last-child{flex:1;min-width:0;text-align:center}.brand h1{font-size:15px}.logo{width:34px;height:34px;font-size:18px}}
 </style>
 </head>
 <body>
@@ -157,6 +187,8 @@ tr[data-op]{cursor:pointer}
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></symbol>
 <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M10.7 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
 </defs></svg>
 
@@ -196,7 +228,7 @@ tr[data-op]{cursor:pointer}
 <label class="f">رقم العملية<input id="fRef" type="search"></label>
 </div><div class="row"><button class="b g sm" id="advClr" type="button">مسح الفلاتر</button></div></div>
 <p class="hint">إجمالي نتائج البحث المعروضة فقط:</p>
-<div class="grid" id="tot" style="margin:8px 0 14px"></div>
+<div class="grid statgrid" id="tot" style="margin:8px 0 14px"></div>
 <div class="tw"><table><thead><tr><th>التاريخ</th><th>حسابي</th><th>النوع</th><th>الطرف الآخر</th><th>المبلغ</th><th>التصنيف</th><th>الدفعة</th><th>رقم العملية</th><th>التعليق</th><th></th></tr></thead><tbody id="opsBody"></tbody></table></div>
 </div>
 </section>
@@ -266,19 +298,19 @@ tr[data-op]{cursor:pointer}
 </section>
 
 <section id="tab-adm" class="tab">
-<div class="grid" id="admStats" style="margin-bottom:16px"></div>
+<div class="grid statgrid" id="admStats" style="margin-bottom:16px"></div>
 <div class="card"><h2><span data-ic="bell"></span> طلبات التسجيل الجديدة</h2><div class="tw"><table style="min-width:700px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>المنشأة</th><th>ملاحظات</th><th>التاريخ</th><th></th></tr></thead><tbody id="admPend"></tbody></table></div></div>
-<div class="card"><h2><span data-ic="users"></span> المستخدمون والعملاء</h2><input id="admQ" type="search" placeholder="بحث بالاسم أو البريد" style="margin-bottom:12px"><div class="tw"><table style="min-width:1020px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الاشتراك</th><th>الحالة</th><th>التسجيل</th><th>آخر دخول</th><th>إجراءات</th></tr></thead><tbody id="admCli"></tbody></table></div></div>
+<div class="card" id="admCliCard"><h2><span data-ic="users"></span> المستخدمون والعملاء</h2><div id="admFltBar"></div><input id="admQ" type="search" placeholder="بحث بالاسم أو البريد" style="margin-bottom:12px"><div class="tw"><table style="min-width:1020px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الاشتراك</th><th>الحالة</th><th>التسجيل</th><th>آخر دخول</th><th>إجراءات</th></tr></thead><tbody id="admCli"></tbody></table></div></div>
 </section>
 </main>
 
 <div id="auth" class="ov"><div class="card" style="max-width:430px;width:100%">
 <div class="authlogo"><span class="logo"><span data-ic="scale"></span></span><h2>المدقق المالي الذكي</h2><p>سجّل الدخول للمتابعة</p></div>
 <div id="aTabs"><button class="b" data-at="client" type="button">دخول عميل</button><button class="b g" data-at="admin" type="button">دخول مدير</button><button class="b g" data-at="signup" type="button">حساب جديد</button></div>
-<form id="fLogin"><label class="f">البريد الإلكتروني<input id="lEmail" type="email" dir="ltr" required autocomplete="username"></label><label class="f">كلمة المرور<input id="lPass" type="password" dir="ltr" required autocomplete="current-password"></label><div class="row"><button class="b" type="submit" id="lBtn" style="flex:1">دخول</button><button class="b g" type="button" data-at="forgot">نسيت كلمة المرور؟</button></div></form>
-<form id="fSignup" style="display:none" autocomplete="off"><label class="f">الاسم الكامل<input id="sName" required></label><label class="f">البريد الإلكتروني<input id="sEmail" type="email" dir="ltr" required></label><label class="f">رقم الهاتف<input id="sPhone" type="tel" dir="ltr" required></label><label class="f">اسم المستخدم / المنشأة (اختياري)<input id="sOrg"></label><label class="f">كلمة المرور (8 أحرف على الأقل)<input id="sPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"></label><label class="f">ملاحظات (اختياري)<input id="sNotes"></label><div class="row"><button class="b" type="submit" id="sBtn" style="flex:1">إرسال طلب إنشاء حساب</button></div></form>
+<form id="fLogin"><label class="f">البريد الإلكتروني<input id="lEmail" type="email" dir="ltr" required autocomplete="username"></label><label class="f">كلمة المرور<span class="pw"><input id="lPass" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="eye" data-eye="lPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="sw"><input type="checkbox" id="rememberMe"> تذكرني</label><div class="row"><button class="b" type="submit" id="lBtn" style="flex:1">دخول</button><button class="b g" type="button" data-at="forgot">نسيت كلمة المرور؟</button></div></form>
+<form id="fSignup" style="display:none" autocomplete="off"><label class="f">الاسم الكامل<input id="sName" required></label><label class="f">البريد الإلكتروني<input id="sEmail" type="email" dir="ltr" required></label><label class="f">رقم الهاتف<input id="sPhone" type="tel" dir="ltr" required></label><label class="f">اسم المستخدم / المنشأة (اختياري)<input id="sOrg"></label><label class="f">كلمة المرور (8 أحرف على الأقل)<span class="pw"><input id="sPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><button type="button" class="eye" data-eye="sPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="f">ملاحظات (اختياري)<input id="sNotes"></label><div class="row"><button class="b" type="submit" id="sBtn" style="flex:1">إرسال طلب إنشاء حساب</button></div></form>
 <form id="fForgot" style="display:none"><label class="f">البريد الإلكتروني<input id="fEmail" type="email" dir="ltr" required></label><div class="row"><button class="b" type="submit" style="flex:1">إرسال رابط الاستعادة</button><button class="b g" type="button" data-at="client">رجوع</button></div></form>
-<form id="fNewPass" style="display:none"><label class="f">كلمة المرور الجديدة (8 أحرف على الأقل)<input id="nPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"></label><div class="row"><button class="b" type="submit" style="flex:1">حفظ كلمة المرور</button></div></form>
+<form id="fNewPass" style="display:none"><label class="f">كلمة المرور الجديدة (8 أحرف على الأقل)<span class="pw"><input id="nPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><button type="button" class="eye" data-eye="nPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><div class="row"><button class="b" type="submit" style="flex:1">حفظ كلمة المرور</button></div></form>
 <div id="aMsg"></div>
 </div></div>
 <div id="gate" class="ov" style="display:none"><div class="card" style="max-width:430px;width:100%;text-align:center"><h2 id="gtTitle" style="justify-content:center;font-size:18px"></h2><p id="gtTxt" style="color:var(--mu);white-space:pre-wrap"></p><button class="b g" id="gtOut" type="button"><span data-ic="logout"></span> تسجيل الخروج</button></div></div>
@@ -456,7 +488,7 @@ function renderLocks(){
  if(lockView){
   const r=D.locks.find(x=>x.id===lockView);if(!r){lockView='';return renderLocks()}
   const ops=sorted(D.ops.filter(o=>o.lockId===r.id));fl.style.display='none';
-  out.innerHTML=`<div style="padding:14px"><div class="row" style="margin:0 0 14px"><button class="b g sm" data-act="lkBack">${ic('arrow')} رجوع للسجل</button><b>القفلة رقم ${r.no||'—'} — ${esc(r.at||'')}</b></div><div class="grid" style="margin-bottom:14px"><div class="stat"><small>${ic('list')} عدد المعاملات</small><b>${ops.length}</b></div><div class="stat"><small>${ic('in')} الوارد</small><b class="in">${fmt(r.ins)}</b></div><div class="stat"><small>${ic('out')} الصادر</small><b class="out">${fmt(r.outs)}</b></div><div class="stat big"><small>${ic('wallet')} الصافي</small><b>${fmt((r.ins||0)-(r.outs||0))}</b></div></div><p class="hint" style="margin:0 0 8px">اضغط أي صف لعرض صورة الإشعار الأصلية.</p></div>
+  out.innerHTML=`<div style="padding:14px"><div class="row" style="margin:0 0 14px"><button class="b g sm" data-act="lkBack">${ic('arrow')} رجوع للسجل</button><b>القفلة رقم ${r.no||'—'} — ${esc(r.at||'')}</b></div><div class="grid statgrid" style="margin-bottom:14px"><div class="stat"><small>${ic('list')} عدد المعاملات</small><b>${ops.length}</b></div><div class="stat"><small>${ic('in')} الوارد</small><b class="in">${fmt(r.ins)}</b></div><div class="stat"><small>${ic('out')} الصادر</small><b class="out">${fmt(r.outs)}</b></div><div class="stat big"><small>${ic('wallet')} الصافي</small><b>${fmt((r.ins||0)-(r.outs||0))}</b></div></div><p class="hint" style="margin:0 0 8px">اضغط أي صف لعرض صورة الإشعار الأصلية.</p></div>
   <table style="min-width:760px"><thead><tr><th>رقم العملية</th><th>التاريخ</th><th>الحساب</th><th>النوع</th><th>الطرف الآخر</th><th>المبلغ</th><th>التصنيف</th><th>التعليق</th><th>الصورة</th></tr></thead><tbody>${ops.length?ops.map(o=>`<tr data-op="${o.id}"><td>${esc(o.ref)||'—'}</td><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td class="n">${esc(o.note)||'—'}</td><td>${o.img?ic('image'):'—'}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">لم تُؤرشف تفاصيل هذه القفلة القديمة — استخدم زر أرشفة البيانات القديمة</td></tr>'}</tbody></table>`;
   return}
  fl.style.display='';
@@ -564,7 +596,7 @@ function renderAudit(){
  el.innerHTML='<option value="">كل المحوَّل منهم</option>'+all.map(a=>`<option value="${a}">${esc(an(a))} — ${esc(a)}</option>`).join('');if(v0&&D.mine[v0])el.value=v0;
  const k=all.filter(a=>!el.value||a===el.value);
  if(!all.length){$('#auditBox').innerHTML='<div class="card empty">ارفع إشعارات التحويل لتظهر الحسابات هنا تلقائياً.</div>';return}
- $('#auditBox').innerHTML=k.map(a=>{const s=stats(a);return `<div class="card"><h2>${ic('wallet')} ${esc(an(a))} <small style="color:var(--mu);font-weight:400">${esc(a)}</small></h2><div class="grid">
+ $('#auditBox').innerHTML=k.map(a=>{const s=stats(a);return `<div class="card"><h2>${ic('wallet')} ${esc(an(a))} ${an(a)!==a?`<small style="color:var(--mu);font-weight:400">${esc(a)}</small>`:''}</h2><div class="grid statgrid">
  <div class="stat"><small>${ic('wallet')} الرصيد الافتتاحي</small><b>${fmt(D.mine[a].opening)}</b></div>
  <div class="stat"><small>${ic('in')} إجمالي الوارد</small><b class="in">${fmt(s.i)}</b></div>
  <div class="stat"><small>${ic('out')} إجمالي الصادر</small><b class="out">${fmt(s.u)}</b></div>
@@ -715,6 +747,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='admSuspend'){if(await ask('إيقاف هذا الحساب؟ لن يستطيع استخدام التطبيق.'))admStatus(id,'suspended')}
  else if(act==='admActivate'||act==='admRestore')admStatus(id,'active');
  else if(act==='admEdit')admEdit(id);
+ else if(act==='admF'){admF=admF===id?'':id;renderAdm();if(admF){const c=$('#admCliCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}}
+ else if(act==='admFClr'){admF='';renderAdm()}
  else if(act==='admReset'){const r=admRows.find(x=>x.id===id);if(r&&await ask('إرسال رابط استعادة كلمة المرور إلى '+r.email+'؟')){const {error}=await sb.auth.resetPasswordForEmail(r.email,{redirectTo:location.origin+location.pathname});toast(error?'❌ '+authErr(error):'✅ تم إرسال رابط الاستعادة إلى '+r.email)}}
  else if(act==='admRole'){const r=admRows.find(x=>x.id===id);if(!r)return;const to=r.role==='admin'?'client':'admin';
   if(await ask(to==='admin'?`ترقية «${admName(r)}» إلى مدير؟ سيحصل على صلاحيات كاملة على لوحة التحكم.`:`إرجاع «${admName(r)}» إلى عميل عادي؟`))admRpc('admin_set_role',{target:id,new_role:to},to==='admin'?'تمت الترقية إلى مدير':'تم الإرجاع إلى عميل')}
@@ -727,6 +761,9 @@ $('#auFilter').onchange=renderAudit;
 const fdate=v=>v?String(v).slice(0,16).replace('T',' '):'—';
 const isExpired=p=>!!(p&&p.plan_expires&&p.plan_expires<today());
 const STL={pending:'بانتظار الموافقة',active:'نشط',suspended:'موقوف',rejected:'مرفوض'};
+let admF='';
+const ADMF={all:'إجمالي المسجلين',active:'العملاء النشطون',pending:'طلبات جديدة',accepted:'الطلبات المقبولة',suspended:'الموقوفون',rejected:'الطلبات المرفوضة',admins:'المديرون'};
+const admMatch=(r,f)=>f==='admins'?r.role==='admin':r.role==='client'&&(f==='all'||(f==='accepted'?(r.status==='active'||r.status==='suspended'):r.status===f));
 let aMode='client',gateTimer=null,admTimer=null,cloudT=null,cloudOK=false,admRows=[],admPendPrev=null,admEditId='';
 function aMsg(t,ok){const m=$('#aMsg');m.textContent=t||'';m.style.color=ok?'var(--in)':'var(--out)'}
 function aShow(m){aMode=m;
@@ -798,7 +835,7 @@ function startApp(){
  cloudLoad().catch(e=>{$('#syncState').innerHTML=ic('alert')+' تعذّرت المزامنة السحابية: '+esc(e.message||e)});
  clearInterval(admTimer);if(adm){admRefresh();admTimer=setInterval(admRefresh,30000)}}
 function resetSession(){
- clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;
+ clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;admF='';
  UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
  $('#me').textContent='';$('#logout').style.display='none';$('#admTab').style.display='none';$('#gate').style.display='none';$('#admDlg').style.display='none';
  $('#auth').style.display='flex';aShow('client');try{renderAll();showTab('ops')}catch(e){}}
@@ -808,7 +845,8 @@ $('#logout').onclick=logout;$('#gtOut').onclick=logout;
 $('#fLogin').onsubmit=async e=>{e.preventDefault();aMsg('');if(needSb())return;const b=$('#lBtn');b.disabled=true;
  try{const {data,error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});
   if(error){aMsg(authErr(error));return}
-  $('#lPass').value='';await enter(data.session,aMode==='admin'?'admin':'client')}
+  try{if($('#rememberMe').checked)localStorage.setItem('sf_remember_email',$('#lEmail').value.trim());else localStorage.removeItem('sf_remember_email')}catch(x){}
+  $('#lPass').value='';document.querySelectorAll('[data-eye]').forEach(b=>{const i=$('#'+b.dataset.eye);if(i&&i.type==='text')b.click()});await enter(data.session,aMode==='admin'?'admin':'client')}
  catch(err){aMsg(authErr(err))}finally{b.disabled=false}};
 $('#fSignup').onsubmit=async e=>{e.preventDefault();aMsg('');if(needSb())return;
  const pw=$('#sPass').value;if(pw.length<8){aMsg('كلمة المرور 8 أحرف على الأقل');return}
@@ -836,17 +874,18 @@ async function admRefresh(){
  admRows=(data||[]).filter(r=>r.id!==UID);renderAdm()}
 function renderAdm(){
  const cl=admRows.filter(r=>r.role==='client'),c=s=>cl.filter(r=>r.status===s).length,pend=c('pending');
- const st=(t,v,i,k)=>`<div class="stat"><small>${ic(i)} ${t}</small><b${k?` class="${k}"`:''}>${v}</b></div>`;
+ const st=(t,v,i,k,f)=>`<button type="button" class="stat clk${admF===f?' on':''}" data-act="admF" data-id="${f}" aria-pressed="${admF===f}" title="عرض: ${t}"><small>${ic(i)} ${t}</small><b${k?` class="${k}"`:''}>${v}</b></button>`;
  if(admPendPrev!==null&&pend>admPendPrev)toast('🔔 وصل طلب عميل جديد');admPendPrev=pend;
- $('#admStats').innerHTML=st('إجمالي المسجلين',cl.length,'users')+st('العملاء النشطون',c('active'),'check','in')+st('طلبات جديدة',pend,'bell',pend?'out':'')+st('الطلبات المقبولة',c('active')+c('suspended'),'shield')+st('الطلبات المرفوضة',c('rejected'),'xcircle')+st('المديرون',admRows.filter(r=>r.role==='admin').length+1,'crown');
+ $('#admStats').innerHTML=st('إجمالي المسجلين',cl.length,'users','','all')+st('العملاء النشطون',c('active'),'check','in','active')+st('طلبات جديدة',pend,'bell',pend?'out':'','pending')+st('الطلبات المقبولة',c('active')+c('suspended'),'shield','','accepted')+st('الموقوفون',c('suspended'),'ban',c('suspended')?'out':'','suspended')+st('الطلبات المرفوضة',c('rejected'),'xcircle','','rejected')+st('المديرون',admRows.filter(r=>r.role==='admin').length+1,'crown','','admins');
  const bd=$('#admBadge');bd.textContent=pend;bd.style.display=pend?'':'none';
  const P=admRows.filter(r=>r.status==='pending');
  $('#admPend').innerHTML=P.length?P.map(r=>`<tr><td>${esc(r.full_name)||'—'}</td><td dir="ltr">${esc(r.email)}</td><td dir="ltr">${esc(r.phone)||'—'}</td><td>${esc(r.org)||'—'}</td><td class="n">${esc(r.notes)||'—'}</td><td>${esc(fdate(r.created_at))}</td><td><div class="acts"><button class="b sm" data-act="admApprove" data-id="${r.id}">${ic('check')} قبول</button><button class="b sm d" data-act="admReject" data-id="${r.id}">${ic('xcircle')} رفض</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="empty">لا توجد طلبات جديدة</td></tr>';
- const q=$('#admQ').value.trim().toLowerCase(),L=admRows.filter(r=>r.status!=='pending'&&(!q||((r.full_name||'')+' '+r.email).toLowerCase().includes(q)));
- const ab=(a,id,i,t,k)=>`<button class="i${k?' '+k:''}" data-act="${a}" data-id="${id}" title="${t}" aria-label="${t}">${ic(i)} ${t}</button>`;
+ const q=$('#admQ').value.trim().toLowerCase(),L=admRows.filter(r=>(admF?admMatch(r,admF):r.status!=='pending')&&(!q||((r.full_name||'')+' '+r.email).toLowerCase().includes(q)));
+ const ab=(a,id,i,t,k)=>`<button class="i ico${k?' '+k:''}" data-act="${a}" data-id="${id}" title="${t}" aria-label="${t}">${ic(i)}</button>`;
  $('#admCli').innerHTML=L.length?L.map(r=>{const isA=r.role==='admin';
   const stBtn=r.status==='active'?ab('admSuspend',r.id,'ban','إيقاف','d'):r.status==='suspended'?ab('admRestore',r.id,'restore','استئناف'):ab('admActivate',r.id,'check','قبول');
-  return `<tr><td>${esc(r.full_name)||'—'} ${isA?`<span class="tag wk">${ic('crown')} مدير</span>`:''}</td><td dir="ltr">${esc(r.email)}</td><td dir="ltr">${esc(r.phone)||'—'}</td><td>${esc(r.plan||'—')}${r.plan_expires?`<br><small style="color:${isExpired(r)?'var(--out)':'var(--mu)'}">حتى ${esc(r.plan_expires)}</small>`:''}</td><td><span class="tag ${r.status==='active'?'cu':r.status==='rejected'?'out':'pv'}">${STL[r.status]||r.status}</span></td><td>${esc(fdate(r.created_at))}</td><td>${esc(fdate(r.last_login))}</td><td><div class="acts">${stBtn}${ab('admEdit',r.id,'pencil','تعديل')}${ab('admReset',r.id,'key','رابط استعادة')}${ab('admRole',r.id,'shield',isA?'إرجاع لعميل':'ترقية لمدير')}${ab('admDelete',r.id,'trash','حذف نهائي','d')}</div></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا يوجد مستخدمون</td></tr>';
+  return `<tr><td>${esc(r.full_name)||'—'} ${isA?`<span class="tag wk">${ic('crown')} مدير</span>`:''}</td><td dir="ltr">${esc(r.email)}</td><td dir="ltr">${esc(r.phone)||'—'}</td><td>${esc(r.plan||'—')}${r.plan_expires?`<br><small style="color:${isExpired(r)?'var(--out)':'var(--mu)'}">حتى ${esc(r.plan_expires)}</small>`:''}</td><td><span class="tag ${r.status==='active'?'cu':r.status==='rejected'?'out':'pv'}">${STL[r.status]||r.status}</span></td><td>${esc(fdate(r.created_at))}</td><td>${esc(fdate(r.last_login))}</td><td class="actc"><div class="acts">${stBtn}${ab('admEdit',r.id,'pencil','تعديل')}${ab('admReset',r.id,'key','رابط استعادة')}${ab('admRole',r.id,isA?'user':'crown',isA?'إرجاع لعميل':'ترقية لمدير')}${ab('admDelete',r.id,'trash','حذف نهائي','d')}</div></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا يوجد مستخدمون</td></tr>';
+ $('#admFltBar').innerHTML=admF?`<div class="fchip"><span>${ic('filter')} التصفية: <b>${ADMF[admF]}</b>${admF==='admins'?' (يشمل حسابك)':''}</span><button class="i" data-act="admFClr">${ic('xcircle')} إلغاء التصفية</button></div>`:'';
 }
 $('#admQ').oninput=renderAdm;
 async function admSet(id,patch){const {error}=await sb.from('profiles').update(patch).eq('id',id);if(error){toast('❌ فشل التحديث: '+error.message);return}$('#admDlg').style.display='none';toast('✅ تم الحفظ');admRefresh()}
@@ -875,6 +914,8 @@ async function boot(){
  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')resetSession();if(ev==='PASSWORD_RECOVERY'){$('#gate').style.display='none';$('#auth').style.display='flex';aShow('newpass')}});
  const {data:{session}}=await sb.auth.getSession();
  if(session&&!recov)await enter(session,null)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eyeoff':'eye');b.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور')});
+try{const em=localStorage.getItem('sf_remember_email');if(em){$('#lEmail').value=em;$('#rememberMe').checked=true}}catch(x){}
 fillIcons();applyTheme();boot();
 </script>
 </body>
