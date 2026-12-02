@@ -939,8 +939,6 @@ async function boot(){
  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')resetSession();if(ev==='PASSWORD_RECOVERY'){$('#gate').style.display='none';$('#auth').style.display='flex';aShow('newpass')}});
  const {data:{session}}=await sb.auth.getSession();
  if(session&&!recov)await enter(session,null)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);
-                                      if(session&&!recov)await enter(session,null)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eyeoff':'eye');b.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور')});
 try{const em=localStorage.getItem('sf_remember_email');if(em){$('#lEmail').value=em;$('#rememberMe').checked=true}}catch(x){}
 fillIcons();applyTheme();boot();
