@@ -961,7 +961,6 @@ async function admRefresh(){
  admRows=(data||[]).filter(r=>r.id!==UID);renderAdm()}
 function renderAdm(){
  const cl=admRows.filter(r=>r.role==='client'),c=s=>cl.filter(r=>r.status===s).length,pend=c('pending');
- const cl=admRows.filter(r=>r.role==='client'),c=s=>cl.filter(r=>r.status===s).length,pend=c('pending');
  const st=(t,v,i,col,f)=>`<button type="button" class="kpi h ${col}${f==='admins'?' full':''}${admF===f?' on':''}" data-act="admF" data-id="${f}" aria-pressed="${admF===f}" title="عرض: ${t}"><span class="kt"><span class="kl">${t}</span><b>${v}</b></span><span class="kic">${ic(i)}</span></button>`;
  if(admPendPrev!==null&&pend>admPendPrev)toast('🔔 وصل طلب عميل جديد');admPendPrev=pend;
  $('#admStats').innerHTML=st('إجمالي المسجلين',cl.length,'users','blue','all')+st('العملاء النشطون',c('active'),'check','green','active')+st('طلبات جديدة',pend,'bell','blue','pending')+st('الطلبات المقبولة',c('active')+c('suspended'),'shield','orange','accepted')+st('الموقوفون',c('suspended'),'ban','purple','suspended')+st('الطلبات المرفوضة',c('rejected'),'xcircle','red','rejected')+st('المديرون',admRows.filter(r=>r.role==='admin').length+1,'crown','purple','admins');
