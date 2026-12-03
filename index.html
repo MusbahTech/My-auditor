@@ -291,7 +291,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 </div>
 </section>
 
-<section id="tab-audit" class="tab"><div class="card"><label class="f">فلترة حسب اسم / حساب المحوَّل منه<select id="auFilter"></select></label></div><div id="auditBox"></div></section>
+<section id="tab-audit" class="tab"><div class="card"><label class="f">فلترة حسب اسم / حساب المحوَّل منه<input id="auFilter" list="auList" placeholder="ابحث بالاسم أو رقم الحساب" autocomplete="off"><datalist id="auList"></datalist></label></div><div id="auditBox"></div></section>
 
 <section id="tab-locks" class="tab">
 <div class="card" id="lkFilters"><h2><span data-ic="archive"></span> سجل عمليات قفلة الجرد</h2><div class="grid">
@@ -306,12 +306,6 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <section id="tab-set" class="tab">
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
 
-<div class="card" id="clientKeys" style="display:none">
-<h2><span data-ic="key"></span> مفاتيح الربط (يتم إدارتها بواسطة المدير)</h2>
-<label class="f">Claude API Key<input id="kClaudeClient" type="text" dir="ltr" readonly class="lock-ro"></label>
-<label class="f" style="margin-top:12px">Google Client ID<input id="kGoogleClient" type="text" dir="ltr" readonly class="lock-ro"></label>
-<p class="hint">لا يمكنك تعديل هذه المفاتيح. للاستفسار تواصل مع المدير.</p>
-</div>
 
 <div class="card">
 <h2><span data-ic="wallet"></span> المحوَّل منهم (حساباتي)</h2>
@@ -652,16 +646,16 @@ $('#advBtn').onclick=()=>{const a=$('#adv');a.style.display=a.style.display==='n
 $('#advClr').onclick=()=>{['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});renderOps()};
 function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:(+D.mine[a].opening||0)+i-u}}
 function renderAudit(){
- const all=Object.keys(D.mine),el=$('#auFilter'),v0=el.value;
- el.innerHTML='<option value="">كل المحوَّل منهم</option>'+all.map(a=>`<option value="${a}">${esc(an(a))} — ${esc(a)}</option>`).join('');if(v0&&D.mine[v0])el.value=v0;
- const k=all.filter(a=>!el.value||a===el.value);
+ const all=Object.keys(D.mine),el=$('#auFilter'),lbl=a=>`${an(a)} — ${a}`;
+ $('#auList').innerHTML=all.map(a=>`<option value="${esc(lbl(a))}"></option>`).join('');
+ const q=el.value.trim().toLowerCase(),k=all.filter(a=>!q||lbl(a).toLowerCase().includes(q)||String(D.mine[a].name||'').toLowerCase().includes(q));
  if(!all.length){$('#auditBox').innerHTML='<div class="card empty">ارفع إشعارات التحويل لتظهر الحسابات هنا تلقائياً.</div>';return}
  $('#auditBox').innerHTML=k.map(a=>{const s=stats(a);return `<div class="card"><h2>${ic('wallet')} ${esc(an(a))} ${an(a)!==a?`<small style="color:var(--mu);font-weight:400">${esc(a)}</small>`:''}</h2><div class="grid kgrid">${kpi('purple','wallet','الرصيد الافتتاحي',fmt(D.mine[a].opening),'n-tx')}${kpi('green','arrow','إجمالي الوارد',fmt(s.i))}${kpi('blue','hash','الصرف الخاص (#)',fmt(s.p),'n-or')}${kpi('gold','coins','الرصيد الحالي',money(s.bal),s.bal<0?'n-rd':'n-go')}${kpi('cyan','calc','تحويلات العمل',fmt(s.w),'n-pu')}${kpi('red','trend','إجمالي الصادر',fmt(s.u))}${kpi('slate','archive','صافي الدفعة الحالية (#'+(D.mine[a].batch||1)+')','<span dir="ltr">'+fmt(s.ci-s.cu)+'</span>',s.ci-s.cu<0?'n-rd':'n-gr')}</div>
  <div class="row"><button class="b g sm" data-act="viewAcc" data-id="${a}">عرض تحويلات هذا الحساب ${ic('arrow')}</button></div></div>`}).join('');
 }
 function renderLists(){
  const m=Object.keys(D.mine);
- $('#mineBody').innerHTML=m.length?m.map(a=>{const A=D.mine[a],ad=A.adj||[],la=ad[ad.length-1];return `<tr><td>${esc(a)}</td><td><input data-k="mname" data-id="${a}" value="${esc(A.name)}" placeholder="اسم مخصص"></td><td class="n"><input data-k="mopen" data-id="${a}" type="number" step="0.01" inputmode="decimal" value="${+A.opening||0}"><div class="adj"><input data-k="adjv" data-id="${a}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="مبلغ التسوية"><button class="b sm" data-act="adjAdd" data-id="${a}" title="إضافة إلى الرصيد الافتتاحي" aria-label="إضافة">${ic('plus')}</button><button class="b sm d" data-act="adjSub" data-id="${a}" title="خصم من الرصيد الافتتاحي" aria-label="خصم">${ic('minus')}</button></div>${la?`<small class="adjlog">آخر تسوية: ${la.d>0?'+':'−'}${fmt(Math.abs(la.d))} (${esc(la.at)})</small>`:''}</td><td><button class="i" data-act="viewAcc" data-id="${a}">${ic('eye')} تحويلاته</button><button class="i d" data-act="delMine" data-id="${a}">${ic('trash')} حذف</button></td></tr>`}).join(''):'<tr><td colspan="4" class="empty">لا توجد حسابات بعد</td></tr>';
+ $('#mineBody').innerHTML=m.length?m.map(a=>{const A=D.mine[a],ad=A.adj||[],la=ad[ad.length-1];return `<tr><td>${esc(a)}</td><td><input data-k="mname" data-id="${a}" value="${esc(A.name)}" placeholder="اسم مخصص"></td><td class="n"><input data-k="mopen" data-id="${a}" type="number" step="0.01" inputmode="decimal" value="${+A.opening||0}"><div class="adj"><input data-k="adjv" data-id="${a}" type="number" step="0.01" inputmode="decimal" placeholder="مبلغ التسوية"><button class="b sm" data-act="adjAdd" data-id="${a}" title="إضافة إلى الرصيد الافتتاحي" aria-label="إضافة">${ic('plus')}</button><button class="b sm d" data-act="adjSub" data-id="${a}" title="خصم من الرصيد الافتتاحي" aria-label="خصم">${ic('minus')}</button></div>${la?`<small class="adjlog">آخر تسوية: ${la.d>0?'+':'−'}${fmt(Math.abs(la.d))} (${esc(la.at)})</small>`:''}</td><td><button class="i" data-act="viewAcc" data-id="${a}">${ic('eye')} تحويلاته</button><button class="i d" data-act="delMine" data-id="${a}">${ic('trash')} حذف</button></td></tr>`}).join(''):'<tr><td colspan="4" class="empty">لا توجد حسابات بعد</td></tr>';
  const q=$('#rQ').value.trim().toLowerCase();
  const r=Object.keys(D.rec).filter(k=>!q||(k+' '+D.rec[k].name).toLowerCase().includes(q));
  $('#recBody').innerHTML=r.length?r.map(k=>{const l=D.ops.filter(o=>o.type==='out'&&o.to===k);return `<tr><td>${esc(D.rec[k].name)||'—'}</td><td>${esc(k)}</td><td>${l.length}</td><td>${fmt(l.reduce((s,o)=>s+o.amount,0))}</td><td><button class="i" data-act="viewRec" data-id="${k}">${ic('eye')} تحويلاته</button><button class="i d" data-act="delRec" data-id="${k}">${ic('trash')} حذف</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">لا يوجد مستلمون</td></tr>';
@@ -670,16 +664,6 @@ function renderLists(){
  $('#gStatus').innerHTML=S.gEmail?`<span class="msg ok">${ic('check')} الحساب المرتبط حالياً:</span> <b dir="ltr">${esc(S.gEmail)}</b>`:'<span style="color:var(--mu)">لا يوجد حساب Google مرتبط.</span>';
  gInit();$('#gLinkBtn').style.display=S.gEmail?'none':'';$('#gChangeBtn').style.display=$('#gUnlinkBtn').style.display=S.gEmail?'':'none';
  $('#drivePath').innerHTML=(S.driveErr?`<div class="msg err" style="white-space:pre-wrap;align-items:flex-start">${ic('xcircle')} <span>فشل نسخ Drive: ${esc(S.driveErr)}</span></div>`:'')+(S.drive?`<span class="msg ok">${ic('check')} مسار آخر نسخة على Drive:</span> <b dir="ltr">${esc(S.drive.path)}</b> (${esc(S.drive.at)}) <a href="${esc(S.drive.url)}" target="_blank" rel="noopener" style="color:var(--pr);font-weight:600">فتح المجلد في Drive</a>`:'<span style="color:var(--mu)">لم تؤخذ نسخة على Drive بعد.</span>');
-
- // تعبئة المفاتيح بناءً على الصلاحية
- const isAdmin = ME && ME.role === 'admin';
- if (isAdmin) {
-    $('#clientKeys').style.display='none';
- } else {
-    $('#clientKeys').style.display='';
-    $('#kClaudeClient').value = S.claudeKey || 'غير متوفر';
-    $('#kGoogleClient').value = S.googleClientId || 'غير متوفر';
- }
 }
 $('#rQ').oninput=renderLists;
 function renderBanner(){$('#banner').style.display=(S.remind&&S.last!==today()&&(D.ops.length||Object.keys(D.mine).length))?'flex':'none'}
@@ -790,11 +774,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='wipe'){if(await ask('سيتم مسح كل البيانات نهائياً. هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل شيء؟')){D={mine:{},rec:{},ops:[],locks:[],imgs:[]};IDB.clear().catch(()=>{});persist();renderAll()}}
  else if(act==='adjAdd'||act==='adjSub'){
   const a=D.mine[id],inp=document.querySelector(`input[data-k="adjv"][data-id="${id}"]`),v=parseFloat(inp&&inp.value);
-  if(!a)return;if(!(v>0)){toast('❌ أدخل مبلغ التسوية (رقم أكبر من صفر)');return}
+  if(!a)return;if(!isFinite(v)||v===0){toast('❌ أدخل مبلغ التسوية (رقم موجب أو سالب، غير الصفر)');return}
   const d=act==='adjAdd'?v:-v,before=+a.opening||0;a.opening=Math.round((before+d)*100)/100;
   a.adj=(a.adj||[]).concat({at:nowT(),d,from:before,to:a.opening}).slice(-30);
   persist();if(cloudOK){clearTimeout(cloudT);cloudT=null;cloudSave()}
-  renderAll();toast(`✅ ${d>0?'أُضيف':'خُصم'} ${fmt(v)} — الرصيد الافتتاحي الجديد: ${fmt(a.opening)}`)}
+  renderAll();toast(`✅ ${d>0?'أُضيف':'خُصم'} ${fmt(Math.abs(d))} — الرصيد الافتتاحي الجديد: ${fmt(a.opening)}`)}
  else if(act==='gLink')gLink(false);else if(act==='gChange')gLink(true);else if(act==='gUnlink')gUnlink();else if(act==='gRefresh')gRefresh();else if(act==='gRestore')gRestore();
  else if(act==='admApprove')admStatus(id,'active');
  else if(act==='admReject'){if(await ask('رفض هذا الطلب؟'))admStatus(id,'rejected')}
@@ -809,7 +793,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='admDelete'){const r=admRows.find(x=>x.id===id);if(!r)return;
   if(await ask(`حذف حساب «${admName(r)}» نهائياً؟\nسيُحذف معه ملفه وكل بياناته المالية في السحابة ولا يمكن التراجع.`)&&await ask('تأكيد أخير: الحذف النهائي لا رجعة فيه. هل أنت متأكد؟'))admRpc('admin_delete_user',{target:id},'تم حذف الحساب نهائياً')}
 });
-$('#auFilter').onchange=renderAudit;
+$('#auFilter').oninput=renderAudit;$('#auFilter').onchange=renderAudit;
 
 /* ===== المصادقة والأدوار والمزامنة السحابية (Supabase) ===== */
 const fdate=v=>v?String(v).slice(0,16).replace('T',' '):'—';
