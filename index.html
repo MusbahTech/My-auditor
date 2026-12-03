@@ -668,7 +668,7 @@ function renderLists(){
  $('#lastBk').textContent=S.last?'آخر نسخة احتياطية: '+S.last:'لم تؤخذ نسخة احتياطية بعد.';$('#remind').checked=!!S.remind;
  $('#kAuto').checked=!!S.autoDrive;
  $('#gStatus').innerHTML=S.gEmail?`<span class="msg ok">${ic('check')} الحساب المرتبط حالياً:</span> <b dir="ltr">${esc(S.gEmail)}</b>`:'<span style="color:var(--mu)">لا يوجد حساب Google مرتبط.</span>';
- $('#gLinkBtn').style.display=S.gEmail?'none':'';$('#gChangeBtn').style.display=$('#gUnlinkBtn').style.display=S.gEmail?'':'none';
+ gInit();$('#gLinkBtn').style.display=S.gEmail?'none':'';$('#gChangeBtn').style.display=$('#gUnlinkBtn').style.display=S.gEmail?'':'none';
  $('#drivePath').innerHTML=(S.driveErr?`<div class="msg err" style="white-space:pre-wrap;align-items:flex-start">${ic('xcircle')} <span>فشل نسخ Drive: ${esc(S.driveErr)}</span></div>`:'')+(S.drive?`<span class="msg ok">${ic('check')} مسار آخر نسخة على Drive:</span> <b dir="ltr">${esc(S.drive.path)}</b> (${esc(S.drive.at)}) <a href="${esc(S.drive.url)}" target="_blank" rel="noopener" style="color:var(--pr);font-weight:600">فتح المجلد في Drive</a>`:'<span style="color:var(--mu)">لم تؤخذ نسخة على Drive بعد.</span>');
 
  // تعبئة المفاتيح بناءً على الصلاحية
@@ -690,6 +690,7 @@ $('#kAuto').onchange=e=>{S.autoDrive=e.target.checked;persistS()};
 
 /* Google Drive لكل عميل (OAuth2 — صلاحية drive.file فقط) */
 const GFOLDER='FinancialAuditor_Backups',GAPI='https://www.googleapis.com',GSCOPE='https://www.googleapis.com/auth/drive.file';
+function gInit(){try{if(S.googleClientId&&window.google&&google.accounts&&google.accounts.oauth2&&!gTC)gTC=google.accounts.oauth2.initTokenClient({client_id:S.googleClientId,scope:GSCOPE,callback:()=>{}})}catch(e){}}
 function gAuth(prompt,hint){return new Promise((res,rej)=>{
  if(!S.googleClientId)return rej(new Error('لم يتم إعداد Google Client ID. يرجى مراجعة المدير.'));
  if(!window.google||!google.accounts||!google.accounts.oauth2)return rej(new Error('تعذّر تحميل مكتبة Google — تحقق من الإنترنت'));
