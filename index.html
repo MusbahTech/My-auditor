@@ -26,8 +26,8 @@ h2{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin
 .sug button{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;padding:11px 14px;border:0;border-bottom:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit;text-align:start;cursor:pointer;overflow-wrap:anywhere}
 .sug button:last-child{border-bottom:0}.sug button:hover,.sug button:focus{background:var(--soft)}
 .sug small{color:var(--mu);direction:ltr;flex:none}.sug .none{padding:12px 14px;color:var(--mu)}
-.inb{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin-bottom:16px;border:1px solid color-mix(in srgb,var(--in) 35%,var(--bd));border-radius:var(--r);background:color-mix(in srgb,var(--in) 10%,var(--card));color:var(--tx);font:inherit;cursor:pointer;text-align:start}
-.inb b{color:var(--in);font-size:18px;white-space:nowrap}.inb span.l{display:flex;align-items:center;gap:8px;font-weight:600}.inb .ic{color:var(--in)}
+.kpi .ks{display:block;font-size:11px;color:var(--mu);font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+tr.grp{cursor:pointer;background:color-mix(in srgb,var(--in) 8%,var(--card))}tr.grp:hover{background:color-mix(in srgb,var(--in) 14%,var(--card))}tr.grp td{font-weight:600}
 .inItem{display:grid;gap:8px;padding:12px;border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;text-align:start}
 .inItem .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.inItem .h b{color:var(--in)}
 .inItem img{max-width:100%;border-radius:10px;border:1px solid var(--bd)}
@@ -279,7 +279,6 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <input id="imgs" type="file" accept="image/*" multiple></div>
 <div id="stat"></div>
 </div>
-<button type="button" class="inb" id="inBanner" style="display:none"></button>
 <div class="card" id="galCard"><h2><span data-ic="image"></span> الصور المرفوعة</h2><div class="row" id="galBar" style="margin:0 0 14px"></div><div class="gal" id="galGrid"></div></div>
 <div class="card">
 <h2><span data-ic="list"></span> سجل العمليات</h2>
@@ -385,7 +384,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <label class="f" style="color:var(--pr)">Google Client ID (لهذا العميل)<input id="eGoogle" type="text" dir="ltr"></label>
 <div class="row"><button class="b" id="eSave" type="button" style="flex:1"><span data-ic="check"></span> حفظ</button><button class="b g" id="eNo" type="button">إلغاء</button></div></div></div>
 <div id="dlg" class="modal"><div class="card" style="max-width:400px;width:100%"><p id="dMsg" style="margin:0 0 14px;white-space:pre-line;font-size:15px"></p><div class="row" style="margin-top:0"><button class="b" id="dOk" type="button" style="flex:1">موافق</button><button class="b g" id="dNo" type="button">إلغاء</button></div></div></div>
-<div id="inDlg" class="modal"><div class="card" style="max-width:560px;width:100%"><h2><span data-ic="arrow"></span> تفاصيل الوارد (الإيصالات الخضراء)</h2><div id="inList"></div><div class="row" style="justify-content:center"><button class="b" id="inClose" type="button">إغلاق</button></div></div></div>
+<div id="inDlg" class="modal"><div class="card" style="max-width:560px;width:100%"><h2><span data-ic="arrow"></span> <span id="inTitle">تفاصيل الوارد</span></h2><div id="inList"></div><div class="row" style="justify-content:center"><button class="b" id="inClose" type="button">إغلاق</button></div></div></div>
 <div id="imgDlg" class="modal" style="background:rgba(4,8,18,.72)"><div class="card" style="max-width:540px;width:100%;text-align:center"><div id="imgMeta" class="hint" style="margin:0 0 10px"></div><div id="imgBox"></div><div class="row" style="justify-content:center"><button class="b" id="imgClose" type="button">إغلاق</button></div></div></div>
 <div id="lockDlg" class="modal"><div class="card" style="max-width:400px;width:100%"><h2><span data-ic="lock"></span> قفل الجرد (تسوية)</h2><p class="hint" style="margin:0 0 12px">تُؤرشف الدفعة الحالية، وما يُرفع بعدها يُحسب دفعة جديدة منفصلة. أرصدة الحسابات لا تتغير.</p><label class="f">الحساب<select id="lockAcc"></select></label><div class="row"><button class="b" id="lockOk" type="button" style="flex:1">قفل الجرد</button><button class="b g" id="lockNo" type="button">إلغاء</button></div></div></div>
 <div id="toast"></div>
@@ -452,7 +451,7 @@ const nz=s=>String(s==null?'':s).replace(/\D/g,'');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ic=(n,c)=>`<svg class="ic${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const money=v=>'<span dir="ltr">'+fmt(v)+'</span><small>SDG</small>';
-const kpi=(k,i,t,v,n)=>`<div class="kpi v ${k}"><span class="kic">${ic(i)}</span><span class="kl">${t}</span><b${n?` class="${n}"`:''}>${v}</b></div>`;
+const kpi=(k,i,t,v,n,s)=>`<div class="kpi v ${k}"><span class="kic">${ic(i)}</span><span class="kl">${t}</span>${s?`<span class="ks">${s}</span>`:''}<b${n?` class="${n}"`:''}>${v}</b></div>`;
 function fillIcons(r){(r||document).querySelectorAll('[data-ic]').forEach(e=>{if(!e.firstChild)e.innerHTML=ic(e.dataset.ic)})}
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('تعذّر الحفظ المحلي')}}
@@ -652,8 +651,13 @@ function renderOps(){
  const l=filtered(),n=['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].filter(i=>{const e=$('#'+i);return e&&e.value.trim()}).length;
  $('#advBtn').innerHTML=ic('filter')+' تصفية متقدمة'+(n?` <span class="tag">${n}</span>`:'');
  const lt=l.filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
- $('#tot').innerHTML=kpi('blue','list','عدد النتائج',lt.length)+kpi('green','arrow','إجمالي الوارد','<span dir="ltr">'+fmt(ti)+'</span>')+kpi('red','trend','إجمالي الصادر','<span dir="ltr">'+fmt(to)+'</span>')+kpi('gold','coins','الصافي (وارد − صادر)',money(ti-to),ti-to<0?'n-rd':'n-go');
- $('#opsBody').innerHTML=l.length?l.map(o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}" title="حذف" aria-label="حذف">${ic('trash')} حذف</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">لا توجد عمليات — ارفع إشعارات التحويل ليظهر كل شيء تلقائياً</td></tr>';
+ $('#tot').innerHTML=kpi('blue','list','عدد النتائج',lt.length,'','عدد العمليات المعروضة (الدفعة الحالية)')+kpi('green','arrow','إجمالي الوارد','<span dir="ltr">'+fmt(ti)+'</span>','','مجموع المبالغ المستلمة (SDG)')+kpi('red','trend','إجمالي الصادر','<span dir="ltr">'+fmt(to)+'</span>','','مجموع المبالغ المحوَّلة (SDG)')+kpi('gold','coins','الصافي (وارد − صادر)',money(ti-to),ti-to<0?'n-rd':'n-go','الوارد ناقص الصادر');
+ const ins=l.filter(o=>o.type==='in');let gDone=false;
+ const rowOf=o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}" title="حذف" aria-label="حذف">${ic('trash')} حذف</button></td></tr>`;
+ /* سجل تجميعي واحد لكل العمليات الواردة المعروضة */
+ const grpRow=()=>{const ds=ins.map(o=>String(o.date||'')).sort(),accs=[...new Set(ins.map(o=>o.acct))],tot=ins.reduce((s,o)=>s+o.amount,0);
+  return `<tr class="grp" data-ingrp="1" title="اضغط لعرض تفاصيل كل عملية"><td>${esc(ds[0])}${ds[0]!==ds[ds.length-1]?' → '+esc(ds[ds.length-1]):''}</td><td>${accs.length===1?esc(an(accs[0])):'عدة حسابات ('+accs.length+')'}</td><td class="in">وارد</td><td>${ic('image')} مجموعة إيصالات واردة (${ins.length})</td><td class="in" dir="ltr" style="text-align:right">+${fmt(tot)}</td><td>—</td><td>—</td><td>—</td><td class="n">اضغط لعرض التفاصيل</td><td>${ic('arrow')}</td></tr>`};
+ $('#opsBody').innerHTML=l.length?l.map(o=>{if(o.type!=='in')return rowOf(o);if(gDone)return '';gDone=true;return grpRow()}).join(''):'<tr><td colspan="10" class="empty">لا توجد عمليات — ارفع إشعارات التحويل ليظهر كل شيء تلقائياً</td></tr>';
 }
 ['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e){e.oninput=renderOps;e.onchange=renderOps}});
 $('#advBtn').onclick=()=>{const a=$('#adv');a.style.display=a.style.display==='none'?'block':'none'};
@@ -663,7 +667,7 @@ function renderAudit(){
  const all=Object.keys(D.mine),el=$('#auFilter'),lbl=a=>`${an(a)} — ${a}`;
   const q=el.value.trim().toLowerCase(),k=all.filter(a=>!q||lbl(a).toLowerCase().includes(q)||String(D.mine[a].name||'').toLowerCase().includes(q));
  if(!all.length){$('#auditBox').innerHTML='<div class="card empty">ارفع إشعارات التحويل لتظهر الحسابات هنا تلقائياً.</div>';return}
- $('#auditBox').innerHTML=k.map(a=>{const s=stats(a);return `<div class="card"><h2>${ic('wallet')} ${esc(an(a))} ${an(a)!==a?`<small style="color:var(--mu);font-weight:400">${esc(a)}</small>`:''}</h2><div class="grid kgrid">${kpi('purple','wallet','الرصيد الافتتاحي',fmt(D.mine[a].opening),'n-tx')}${kpi('green','arrow','إجمالي الوارد',fmt(s.i))}${kpi('blue','hash','الصرف الخاص (#)',fmt(s.p),'n-or')}${kpi('gold','coins','الرصيد الحالي',money(s.bal),s.bal<0?'n-rd':'n-go')}${kpi('cyan','calc','تحويلات العمل',fmt(s.w),'n-pu')}${kpi('red','trend','إجمالي الصادر',fmt(s.u))}${kpi('slate','archive','صافي الدفعة الحالية (#'+(D.mine[a].batch||1)+')','<span dir="ltr">'+fmt(s.ci-s.cu)+'</span>',s.ci-s.cu<0?'n-rd':'n-gr')}</div>
+ $('#auditBox').innerHTML=k.map(a=>{const s=stats(a);return `<div class="card"><h2>${ic('wallet')} ${esc(an(a))} ${an(a)!==a?`<small style="color:var(--mu);font-weight:400">${esc(a)}</small>`:''}</h2><div class="grid kgrid">${kpi('purple','wallet','الرصيد الافتتاحي',fmt(D.mine[a].opening),'n-tx','الرصيد عند بداية الحساب')}${kpi('green','arrow','إجمالي الوارد',fmt(s.i),'','مجموع المبالغ المستلمة')}${kpi('blue','hash','الصرف الخاص (#)',fmt(s.p),'n-or','صادر مصنَّف كصرف خاص')}${kpi('gold','coins','الرصيد الحالي',money(s.bal),s.bal<0?'n-rd':'n-go','الافتتاحي + الوارد − الصادر')}${kpi('cyan','calc','تحويلات العمل',fmt(s.w),'n-pu','صادر مصنَّف كتحويلات عمل')}${kpi('red','trend','إجمالي الصادر',fmt(s.u),'','مجموع المبالغ المحوَّلة')}${kpi('slate','archive','صافي الدفعة الحالية (#'+(D.mine[a].batch||1)+')','<span dir="ltr">'+fmt(s.ci-s.cu)+'</span>',s.ci-s.cu<0?'n-rd':'n-gr','وارد − صادر للدفعة الحالية')}</div>
  <div class="row"><button class="b g sm" data-act="viewAcc" data-id="${a}">عرض تحويلات هذا الحساب ${ic('arrow')}</button></div></div>`}).join('');
 }
 function renderLists(){
@@ -686,24 +690,20 @@ function wipeFinancial(){
  const mine={};Object.keys(D.mine).forEach(k=>{const a=D.mine[k];mine[k]=Object.assign({},a,{opening:0,adj:[]})});
  D={mine,rec:D.rec||{},ops:[],locks:[],imgs:[]};
 }
-/* ملخص الوارد (الإيصالات الخضراء) + نافذة التفاصيل */
+/* نافذة تفاصيل سجل الوارد التجميعي */
 let inUrls=[];
-function renderInSum(){
- const b=$('#inBanner'),l=D.ops.filter(o=>o.type==='in');
- if(!l.length){b.style.display='none';return}
- b.style.display='flex';
- b.innerHTML=`<span class="l">${ic('arrow')} إجمالي الوارد (${l.length} عملية) — اضغط لعرض التفاصيل</span><b>${fmt(l.reduce((s,o)=>s+o.amount,0))} SDG</b>`;
-}
+function renderInSum(){if($('#inDlg').style.display==='flex')openInSum()}
 async function openInSum(){
- const l=D.ops.filter(o=>o.type==='in').slice().reverse(),box=$('#inList');
+ const l=filtered().filter(o=>o.type==='in').slice().reverse(),box=$('#inList'),tot=l.reduce((s,o)=>s+o.amount,0);
  inUrls.forEach(u=>URL.revokeObjectURL(u));inUrls=[];
- box.innerHTML=l.map(o=>`<div class="inItem"><div class="h"><span>رقم العملية: <b style="color:var(--tx)" dir="ltr">${esc(o.ref||'—')}</b></span><b>${fmt(o.amount)} SDG</b></div><div class="hint" style="margin:0">${esc(o.date||'')}</div><div data-inimg="${o.id}" class="hint" style="margin:0">${o.img?'جارٍ تحميل الصورة…':'لا توجد صورة مرفقة'}</div></div>`).join('')||'<div class="empty">لا توجد عمليات واردة</div>';
+ $('#inTitle').textContent=`تفاصيل الوارد — ${l.length} عملية، الإجمالي ${fmt(tot)} SDG`;
+ box.innerHTML=l.map(o=>`<div class="inItem"><div class="h"><span>رقم العملية: <b style="color:var(--tx)" dir="ltr">${esc(o.ref||'—')}</b></span><b>${fmt(o.amount)} SDG</b></div><div class="hint" style="margin:0">${esc(o.date||'')} — ${esc(an(o.acct))}</div><div data-inimg="${o.id}" class="hint" style="margin:0">${o.img?'جارٍ تحميل الصورة…':'لا توجد صورة مرفقة'}</div><div><button class="i d" data-act="delOp" data-id="${o.id}">${ic('trash')} حذف</button></div></div>`).join('')||'<div class="empty">لا توجد عمليات واردة</div>';
  $('#inDlg').style.display='flex';
  for(const o of l){if(!o.img)continue;const h=box.querySelector(`[data-inimg="${o.id}"]`);let b=null;try{b=await IDB.get(o.id)}catch(e){}
   if(!h||$('#inDlg').style.display!=='flex')continue;
   if(b){const u=URL.createObjectURL(b);inUrls.push(u);h.innerHTML=`<img src="${u}" alt="صورة الإيصال" loading="lazy">`}else h.textContent='الصورة غير متوفرة'}
 }
-$('#inBanner').onclick=openInSum;
+$('#opsBody').addEventListener('click',e=>{if(e.target.closest('tr[data-ingrp]'))openInSum()});
 $('#inClose').onclick=()=>{$('#inDlg').style.display='none';inUrls.forEach(u=>URL.revokeObjectURL(u));inUrls=[]};
 $('#inDlg').addEventListener('click',e=>{if(e.target===$('#inDlg'))$('#inClose').click()});
 function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();renderInSum();if(curTab==='audit')renderAudit()}
