@@ -19,6 +19,18 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans Ar
 .ic{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
 span[data-ic]{display:inline-flex;align-items:center}
 h2{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:0 0 14px}h2 .ic{color:var(--pr)}
+/* ===== Audit suggest + incoming summary ===== */
+.sugw{position:relative}
+.sug{display:none;position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:30;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.sug.on{display:block}
+.sug button{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;padding:11px 14px;border:0;border-bottom:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit;text-align:start;cursor:pointer;overflow-wrap:anywhere}
+.sug button:last-child{border-bottom:0}.sug button:hover,.sug button:focus{background:var(--soft)}
+.sug small{color:var(--mu);direction:ltr;flex:none}.sug .none{padding:12px 14px;color:var(--mu)}
+.inb{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin-bottom:16px;border:1px solid color-mix(in srgb,var(--in) 35%,var(--bd));border-radius:var(--r);background:color-mix(in srgb,var(--in) 10%,var(--card));color:var(--tx);font:inherit;cursor:pointer;text-align:start}
+.inb b{color:var(--in);font-size:18px;white-space:nowrap}.inb span.l{display:flex;align-items:center;gap:8px;font-weight:600}.inb .ic{color:var(--in)}
+.inItem{display:grid;gap:8px;padding:12px;border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;text-align:start}
+.inItem .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.inItem .h b{color:var(--in)}
+.inItem img{max-width:100%;border-radius:10px;border:1px solid var(--bd)}
 /* ===== Layout ===== */
 .topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 15px;padding:10px clamp(12px,3vw,24px)}
 @supports (backdrop-filter:blur(8px)){.topbar{background:color-mix(in srgb,var(--card) 96%,transparent);backdrop-filter:saturate(1.4) blur(10px)}}
@@ -267,6 +279,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <input id="imgs" type="file" accept="image/*" multiple></div>
 <div id="stat"></div>
 </div>
+<button type="button" class="inb" id="inBanner" style="display:none"></button>
 <div class="card" id="galCard"><h2><span data-ic="image"></span> الصور المرفوعة</h2><div class="row" id="galBar" style="margin:0 0 14px"></div><div class="gal" id="galGrid"></div></div>
 <div class="card">
 <h2><span data-ic="list"></span> سجل العمليات</h2>
@@ -291,7 +304,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 </div>
 </section>
 
-<section id="tab-audit" class="tab"><div class="card"><label class="f">فلترة حسب اسم / حساب المحوَّل منه<input id="auFilter" list="auList" placeholder="ابحث بالاسم أو رقم الحساب" autocomplete="off"><datalist id="auList"></datalist></label></div><div id="auditBox"></div></section>
+<section id="tab-audit" class="tab"><div class="card"><label class="f" for="auFilter">فلترة حسب اسم / حساب المحوَّل منه<span class="sugw"><input id="auFilter" placeholder="ابحث بالاسم أو رقم الحساب" autocomplete="off" style="width:100%"><div id="auSug" class="sug" role="listbox"></div></span></label></div><div id="auditBox"></div></section>
 
 <section id="tab-locks" class="tab">
 <div class="card" id="lkFilters"><h2><span data-ic="archive"></span> سجل عمليات قفلة الجرد</h2><div class="grid">
@@ -372,6 +385,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <label class="f" style="color:var(--pr)">Google Client ID (لهذا العميل)<input id="eGoogle" type="text" dir="ltr"></label>
 <div class="row"><button class="b" id="eSave" type="button" style="flex:1"><span data-ic="check"></span> حفظ</button><button class="b g" id="eNo" type="button">إلغاء</button></div></div></div>
 <div id="dlg" class="modal"><div class="card" style="max-width:400px;width:100%"><p id="dMsg" style="margin:0 0 14px;white-space:pre-line;font-size:15px"></p><div class="row" style="margin-top:0"><button class="b" id="dOk" type="button" style="flex:1">موافق</button><button class="b g" id="dNo" type="button">إلغاء</button></div></div></div>
+<div id="inDlg" class="modal"><div class="card" style="max-width:560px;width:100%"><h2><span data-ic="arrow"></span> تفاصيل الوارد (الإيصالات الخضراء)</h2><div id="inList"></div><div class="row" style="justify-content:center"><button class="b" id="inClose" type="button">إغلاق</button></div></div></div>
 <div id="imgDlg" class="modal" style="background:rgba(4,8,18,.72)"><div class="card" style="max-width:540px;width:100%;text-align:center"><div id="imgMeta" class="hint" style="margin:0 0 10px"></div><div id="imgBox"></div><div class="row" style="justify-content:center"><button class="b" id="imgClose" type="button">إغلاق</button></div></div></div>
 <div id="lockDlg" class="modal"><div class="card" style="max-width:400px;width:100%"><h2><span data-ic="lock"></span> قفل الجرد (تسوية)</h2><p class="hint" style="margin:0 0 12px">تُؤرشف الدفعة الحالية، وما يُرفع بعدها يُحسب دفعة جديدة منفصلة. أرصدة الحسابات لا تتغير.</p><label class="f">الحساب<select id="lockAcc"></select></label><div class="row"><button class="b" id="lockOk" type="button" style="flex:1">قفل الجرد</button><button class="b g" id="lockNo" type="button">إلغاء</button></div></div></div>
 <div id="toast"></div>
@@ -647,8 +661,7 @@ $('#advClr').onclick=()=>{['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBa
 function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:(+D.mine[a].opening||0)+i-u}}
 function renderAudit(){
  const all=Object.keys(D.mine),el=$('#auFilter'),lbl=a=>`${an(a)} — ${a}`;
- $('#auList').innerHTML=all.map(a=>`<option value="${esc(lbl(a))}"></option>`).join('');
- const q=el.value.trim().toLowerCase(),k=all.filter(a=>!q||lbl(a).toLowerCase().includes(q)||String(D.mine[a].name||'').toLowerCase().includes(q));
+  const q=el.value.trim().toLowerCase(),k=all.filter(a=>!q||lbl(a).toLowerCase().includes(q)||String(D.mine[a].name||'').toLowerCase().includes(q));
  if(!all.length){$('#auditBox').innerHTML='<div class="card empty">ارفع إشعارات التحويل لتظهر الحسابات هنا تلقائياً.</div>';return}
  $('#auditBox').innerHTML=k.map(a=>{const s=stats(a);return `<div class="card"><h2>${ic('wallet')} ${esc(an(a))} ${an(a)!==a?`<small style="color:var(--mu);font-weight:400">${esc(a)}</small>`:''}</h2><div class="grid kgrid">${kpi('purple','wallet','الرصيد الافتتاحي',fmt(D.mine[a].opening),'n-tx')}${kpi('green','arrow','إجمالي الوارد',fmt(s.i))}${kpi('blue','hash','الصرف الخاص (#)',fmt(s.p),'n-or')}${kpi('gold','coins','الرصيد الحالي',money(s.bal),s.bal<0?'n-rd':'n-go')}${kpi('cyan','calc','تحويلات العمل',fmt(s.w),'n-pu')}${kpi('red','trend','إجمالي الصادر',fmt(s.u))}${kpi('slate','archive','صافي الدفعة الحالية (#'+(D.mine[a].batch||1)+')','<span dir="ltr">'+fmt(s.ci-s.cu)+'</span>',s.ci-s.cu<0?'n-rd':'n-gr')}</div>
  <div class="row"><button class="b g sm" data-act="viewAcc" data-id="${a}">عرض تحويلات هذا الحساب ${ic('arrow')}</button></div></div>`}).join('');
@@ -668,7 +681,32 @@ function renderLists(){
 $('#rQ').oninput=renderLists;
 function renderBanner(){$('#banner').style.display=(S.remind&&S.last!==today()&&(D.ops.length||Object.keys(D.mine).length))?'flex':'none'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderBanner()});setInterval(renderBanner,600000);
-function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();if(curTab==='audit')renderAudit()}
+/* مسح السجلات المالية مع الإبقاء على قاعدة المحوَّل منهم/إليهم (الأسماء والأرقام) */
+function wipeFinancial(){
+ const mine={};Object.keys(D.mine).forEach(k=>{const a=D.mine[k];mine[k]=Object.assign({},a,{opening:0,adj:[]})});
+ D={mine,rec:D.rec||{},ops:[],locks:[],imgs:[]};
+}
+/* ملخص الوارد (الإيصالات الخضراء) + نافذة التفاصيل */
+let inUrls=[];
+function renderInSum(){
+ const b=$('#inBanner'),l=D.ops.filter(o=>o.type==='in');
+ if(!l.length){b.style.display='none';return}
+ b.style.display='flex';
+ b.innerHTML=`<span class="l">${ic('arrow')} إجمالي الوارد (${l.length} عملية) — اضغط لعرض التفاصيل</span><b>${fmt(l.reduce((s,o)=>s+o.amount,0))} SDG</b>`;
+}
+async function openInSum(){
+ const l=D.ops.filter(o=>o.type==='in').slice().reverse(),box=$('#inList');
+ inUrls.forEach(u=>URL.revokeObjectURL(u));inUrls=[];
+ box.innerHTML=l.map(o=>`<div class="inItem"><div class="h"><span>رقم العملية: <b style="color:var(--tx)" dir="ltr">${esc(o.ref||'—')}</b></span><b>${fmt(o.amount)} SDG</b></div><div class="hint" style="margin:0">${esc(o.date||'')}</div><div data-inimg="${o.id}" class="hint" style="margin:0">${o.img?'جارٍ تحميل الصورة…':'لا توجد صورة مرفقة'}</div></div>`).join('')||'<div class="empty">لا توجد عمليات واردة</div>';
+ $('#inDlg').style.display='flex';
+ for(const o of l){if(!o.img)continue;const h=box.querySelector(`[data-inimg="${o.id}"]`);let b=null;try{b=await IDB.get(o.id)}catch(e){}
+  if(!h||$('#inDlg').style.display!=='flex')continue;
+  if(b){const u=URL.createObjectURL(b);inUrls.push(u);h.innerHTML=`<img src="${u}" alt="صورة الإيصال" loading="lazy">`}else h.textContent='الصورة غير متوفرة'}
+}
+$('#inBanner').onclick=openInSum;
+$('#inClose').onclick=()=>{$('#inDlg').style.display='none';inUrls.forEach(u=>URL.revokeObjectURL(u));inUrls=[]};
+$('#inDlg').addEventListener('click',e=>{if(e.target===$('#inDlg'))$('#inClose').click()});
+function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();renderInSum();if(curTab==='audit')renderAudit()}
 $('#remind').onchange=e=>{S.remind=e.target.checked;persistS();renderBanner()};
 $('#kAuto').onchange=e=>{S.autoDrive=e.target.checked;persistS()};
 
@@ -771,7 +809,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){D.ops=D.ops.filter(o=>o.id!==id);IDB.del(id).catch(()=>{});persist();renderAll()}}
  else if(act==='delMine'){const n=D.ops.filter(o=>o.acct===id).length;if(await ask('حذف الحساب'+(n?` و${n} عملية مرتبطة به`:'')+'؟')){D.ops.filter(o=>o.acct===id).forEach(o=>IDB.del(o.id).catch(()=>{}));delete D.mine[id];D.ops=D.ops.filter(o=>o.acct!==id);persist();renderAll()}}
  else if(act==='delRec'){if(await ask('حذف المستلم من القائمة؟ (تبقى عملياته المسجلة)')){delete D.rec[id];persist();renderAll()}}
- else if(act==='wipe'){if(await ask('سيتم مسح كل البيانات نهائياً. هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل شيء؟')){D={mine:{},rec:{},ops:[],locks:[],imgs:[]};IDB.clear().catch(()=>{});persist();renderAll()}}
+ else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IDB.clear().catch(()=>{});persist();renderAll()}}
  else if(act==='adjAdd'||act==='adjSub'){
   const a=D.mine[id],inp=document.querySelector(`input[data-k="adjv"][data-id="${id}"]`),v=parseFloat(inp&&inp.value);
   if(!a)return;if(!isFinite(v)||v===0){toast('❌ أدخل مبلغ التسوية (رقم موجب أو سالب، غير الصفر)');return}
@@ -793,7 +831,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='admDelete'){const r=admRows.find(x=>x.id===id);if(!r)return;
   if(await ask(`حذف حساب «${admName(r)}» نهائياً؟\nسيُحذف معه ملفه وكل بياناته المالية في السحابة ولا يمكن التراجع.`)&&await ask('تأكيد أخير: الحذف النهائي لا رجعة فيه. هل أنت متأكد؟'))admRpc('admin_delete_user',{target:id},'تم حذف الحساب نهائياً')}
 });
-$('#auFilter').oninput=renderAudit;$('#auFilter').onchange=renderAudit;
+/* قائمة اقتراحات فورية (مطابقة جزئية بالاسم أو رقم الحساب) */
+const auSug=()=>{
+ const el=$('#auFilter'),q=el.value.trim().toLowerCase(),box=$('#auSug');
+ const m=Object.keys(D.mine).filter(a=>!q||(an(a)+' '+a).toLowerCase().includes(q)).slice(0,40);
+ box.innerHTML=m.length?m.map(a=>`<button type="button" data-sug="${esc(a)}"><span>${esc(an(a))}</span><small>${esc(a)}</small></button>`).join(''):'<div class="none">لا توجد نتائج مطابقة</div>';
+ box.classList.add('on');
+};
+$('#auFilter').oninput=()=>{renderAudit();auSug()};
+$('#auFilter').onfocus=auSug;
+$('#auSug').addEventListener('pointerdown',e=>e.preventDefault());
+$('#auSug').addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;const a=b.dataset.sug;$('#auFilter').value=`${an(a)} — ${a}`;$('#auSug').classList.remove('on');renderAudit()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.sugw'))$('#auSug').classList.remove('on')});
 
 /* ===== المصادقة والأدوار والمزامنة السحابية (Supabase) ===== */
 const fdate=v=>v?String(v).slice(0,16).replace('T',' '):'—';
@@ -911,6 +960,7 @@ async function admRefresh(){
  if(error){toast('❌ تعذّر تحميل لوحة المدير: '+error.message);return}
  admRows=(data||[]).filter(r=>r.id!==UID);renderAdm()}
 function renderAdm(){
+ const cl=admRows.filter(r=>r.role==='client'),c=s=>cl.filter(r=>r.status===s).length,pend=c('pending');
  const cl=admRows.filter(r=>r.role==='client'),c=s=>cl.filter(r=>r.status===s).length,pend=c('pending');
  const st=(t,v,i,col,f)=>`<button type="button" class="kpi h ${col}${f==='admins'?' full':''}${admF===f?' on':''}" data-act="admF" data-id="${f}" aria-pressed="${admF===f}" title="عرض: ${t}"><span class="kt"><span class="kl">${t}</span><b>${v}</b></span><span class="kic">${ic(i)}</span></button>`;
  if(admPendPrev!==null&&pend>admPendPrev)toast('🔔 وصل طلب عميل جديد');admPendPrev=pend;
