@@ -353,7 +353,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <button class="b" data-act="backup"><span data-ic="download"></span> نسخة احتياطية كاملة</button>
 <button class="b g" data-act="restore"><span data-ic="upload"></span> استعادة من ملف</button>
 <a class="b" href="https://drive.google.com" target="_blank" rel="noopener"><span data-ic="folder"></span> فتح Google Drive</a>
-<input id="restoreFile" type="file" accept=".json,application/json" hidden>
+<input id="restoreFile" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
 </div>
 <div id="lastBk" class="hint"></div>
 <div class="row"><button class="b g" data-act="drive"><span data-ic="cloud"></span> نسخ إلى Google Drive الآن</button></div>
@@ -489,18 +489,45 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.datas
 const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open(imgDbName(),1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
 async tx(m,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('i',m),q=fn(t.objectStore('i'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
 put(k,v){return this.tx('readwrite',s=>s.put(v,k))},get(k){return this.tx('readonly',s=>s.get(k))},del(k){return this.tx('readwrite',s=>s.delete(k))},clear(){return this.tx('readwrite',s=>s.clear())}};
+
+/* ===== تخزين الصور الدائم: مجلد محلي SmartFinancialAuditor/Images (OPFS) مع تراجع تلقائي إلى IndexedDB ===== */
+const IMG={
+ root:['SmartFinancialAuditor','Images'],mode:'',warned:false,
+ path(k){return this.root.join('/')+'/'+(UID||'local')+'/'+k+'.jpg'},
+ /* يتحقق من وجود المجلد وينشئه تلقائياً إن لم يكن موجوداً */
+ async dir(create){
+  if(!(navigator.storage&&navigator.storage.getDirectory))throw new Error('no-fs');
+  let d=await navigator.storage.getDirectory();
+  for(const n of [...this.root,UID||'local'])d=await d.getDirectoryHandle(n,{create:create!==false});
+  return d},
+ async ensure(){
+  try{await this.dir(true);this.mode='fs';try{if(navigator.storage.persist)await navigator.storage.persist()}catch(e){}return true}
+  catch(e){this.mode='idb';return false}},
+ fallback(){this.mode='idb';if(!this.warned){this.warned=true;toast('⚠ تعذّر إنشاء المجلد الدائم في هذا المتصفح — استُخدم التخزين الداخلي للصور')}},
+ /* يحفظ الصورة فوراً في المجلد ويعيد مسارها المحلي */
+ async put(k,b){
+  if(this.mode!=='idb'){try{const d=await this.dir(true),w=await(await d.getFileHandle(k+'.jpg',{create:true})).createWritable();await w.write(b);await w.close();this.mode='fs';IDB.del(k).catch(()=>{});return this.path(k)}catch(e){this.fallback()}}
+  await IDB.put(k,b);return this.path(k)},
+ async get(k){
+  if(this.mode!=='idb'){try{const d=await this.dir(false);return await(await d.getFileHandle(k+'.jpg')).getFile()}catch(e){}}
+  let b=null;try{b=await IDB.get(k)}catch(e){}
+  if(b&&this.mode==='fs'){try{await this.put(k,b)}catch(e){}}
+  return b||null},
+ async del(k){try{const d=await this.dir(false);await d.removeEntry(k+'.jpg')}catch(e){}try{await IDB.del(k)}catch(e){}},
+ async clear(){try{let d=await navigator.storage.getDirectory();for(const n of this.root)d=await d.getDirectoryHandle(n);await d.removeEntry(UID||'local',{recursive:true})}catch(e){}try{await IDB.clear()}catch(e){}}
+};
 let imgUrl=null;
 function closeImg(){$('#imgDlg').style.display='none';if(imgUrl){URL.revokeObjectURL(imgUrl);imgUrl=null}$('#imgBox').innerHTML=''}
 async function openImg(id){
  const o=D.ops.find(x=>x.id===id);if(!o)return;
  $('#imgMeta').textContent=(o.ref?'رقم العملية: '+o.ref+' — ':'')+fmt(o.amount)+' SDG — '+o.date;$('#imgBox').innerHTML='';$('#imgDlg').style.display='flex';
- let b=null;try{b=o.img?await IDB.get(id):null}catch(e){}
+ let b=null;try{b=o.img?await IMG.get(id):null}catch(e){}
  if(b){imgUrl=URL.createObjectURL(b);const im=new Image();im.src=imgUrl;im.alt='صورة الإشعار';im.style.cssText='max-width:100%;border-radius:12px';$('#imgBox').appendChild(im)}
  else{const p=document.createElement('div');p.className='empty';p.textContent='لا توجد صورة مرفقة';$('#imgBox').appendChild(p)}
 }
 let gf='',gUrls=[],gSeq=0,galOn=true;
 const lk=id=>{const o=D.ops.find(x=>x.id===id);return !!(o&&o.lockId)};
-async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}await IDB.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
+async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
 async function renderGallery(){
  const my=++gSeq;
  D.imgs=D.imgs.filter(r=>r.status!=='ok'||D.ops.some(o=>o.id===r.opId));
@@ -508,7 +535,7 @@ async function renderGallery(){
  const chip=(f,t)=>`<button class="b ${galOn&&gf===f?'':'g'} sm" data-act="gal" data-f="${f}">${t}</button>`;
  $('#galBar').innerHTML=chip('',`${ic('image')} عرض كل الصور (${A.length})`)+chip('dup',`${ic('alert')} الصور المكررة (${c('dup')})`)+chip('fail',`${ic('xcircle')} الصور التي لم تنجح (${c('fail')})`);
  const l=galOn?A.filter(r=>!gf||r.status===gf).slice().reverse().slice(0,60):[],h=[],urls=[];
- for(const r of l){let u='';try{const b=await IDB.get(r.status==='ok'?r.opId:r.id);if(b){u=URL.createObjectURL(b);urls.push(u)}}catch(e){}
+ for(const r of l){let u='';try{const b=await IMG.get(r.status==='ok'?r.opId:r.id);if(b){u=URL.createObjectURL(b);urls.push(u)}}catch(e){}
   const lab=r.status==='ok'?'<span class="tag cu">ناجحة</span>':r.status==='dup'?'<span class="tag pv">مكررة</span>':'<span class="tag out">فاشلة</span>';
   h.push(`<div class="gi" data-gid="${r.id}">${u?`<img src="${u}" alt="">`:`<div class="ph">${ic('image')}</div>`}${lab}<div style="color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px">${esc(r.ref||r.name)}</div>${r.status==='fail'?`<button class="i" data-act="retry" data-id="${r.id}">${ic('refresh')} إعادة المحاولة</button>`:''}${r.status!=='ok'?`<button class="i d" data-act="delImg" data-id="${r.id}">${ic('trash')} حذف</button>`:''}</div>`)}
  if(my!==gSeq){urls.forEach(u=>URL.revokeObjectURL(u));return}
@@ -518,7 +545,7 @@ async function renderGallery(){
 async function openRec(rid){
  const r=D.imgs.find(x=>x.id===rid);if(!r)return;if(r.status==='ok')return openImg(r.opId);
  $('#imgMeta').textContent=(r.status==='dup'?'صورة مكررة':'فشل الاستخراج')+(r.ref?' — رقم العملية: '+r.ref:'')+(r.err?' — '+r.err:'');$('#imgBox').innerHTML='';$('#imgDlg').style.display='flex';
- let b=null;try{b=await IDB.get(rid)}catch(e){}
+ let b=null;try{b=await IMG.get(rid)}catch(e){}
  if(b){imgUrl=URL.createObjectURL(b);const im=new Image();im.src=imgUrl;im.alt='الصورة';im.style.cssText='max-width:100%;border-radius:12px';$('#imgBox').appendChild(im)}
  else{const p=document.createElement('div');p.className='empty';p.textContent='الصورة غير متوفرة';$('#imgBox').appendChild(p)}
  if(r.status==='fail'){const d=document.createElement('div');d.style.cssText='margin-top:12px;text-align:right;color:var(--out);white-space:pre-wrap;font-size:13px;word-break:break-word';d.textContent='سبب الفشل:\n'+(r.err||'غير معروف');$('#imgBox').appendChild(d)}
@@ -653,12 +680,12 @@ async function handleFiles(list){
    if(Array.isArray(o.items)&&o.items.length>1){
     const mr=addMulti(o);
     if(mr==='dup'){dup++;await recImg(fs[i],'dup',{ref:''})}
-    else if(mr){ok+=mr.n;try{const bl=await toBlob(fs[i],1100,.72);for(const g of mr.groups){await IDB.put(g.gid,bl);g.ops[0].img=true;D.imgs.push({id:uid(),name:fs[i].name||'صورة',status:'ok',opId:g.gid,ref:g.ops[0].ref,err:'',at:today()})}persist();renderAll()}catch(e){}}
+    else if(mr){ok+=mr.n;try{const bl=await toBlob(fs[i],1100,.72);for(const g of mr.groups){g.ops[0].imgPath=await IMG.put(g.gid,bl);g.ops[0].img=true;D.imgs.push({id:uid(),name:fs[i].name||'صورة',status:'ok',opId:g.gid,ref:g.ops[0].ref,err:'',at:today()})}persist();renderAll()}catch(e){}}
     else{bad++;err='إشعار متعدد العمليات: لم يتحدد حساب (اختر "من حسابي" في سجل العمليات ثم أعد الرفع)';await recImg(fs[i],'fail',{err})}
     continue}
    const res=addOp(o);
    if(res==='dup'){dup++;await recImg(fs[i],'dup',{ref:String(o.ref||'')})}
-   else if(res&&typeof res==='object'){ok++;try{await IDB.put(res.id,await toBlob(fs[i],1100,.72));res.img=true;D.imgs.push({id:uid(),name:fs[i].name||'صورة',status:'ok',opId:res.id,ref:res.ref,err:'',at:today()});persist();renderAll()}catch(e){}}
+   else if(res&&typeof res==='object'){ok++;try{res.imgPath=await IMG.put(res.id,await toBlob(fs[i],1100,.72));res.img=true;D.imgs.push({id:uid(),name:fs[i].name||'صورة',status:'ok',opId:res.id,ref:res.ref,err:'',at:today()});persist();renderAll()}catch(e){}}
    else{bad++;err='بيانات الإشعار ناقصة (المبلغ أو رقم الحساب غير موجود): '+txt.slice(0,150);await recImg(fs[i],'fail',{err})}
   }catch(e){bad++;err=errText(e);await recImg(fs[i],'fail',{err});if((e&&e.code==='not_granted')||/HTTP 40[13]/.test(err))break}
  }
@@ -736,7 +763,7 @@ async function openGrp(gid){
  $('#inTitle').textContent=`إشعار متعدد العمليات — ${l.length} عملية، الإجمالي ${sg}${fmt(tot)} SDG`;
  box.innerHTML=`<div id="grpImg" class="hint" style="margin:0 0 12px;text-align:center">جارٍ تحميل الصورة…</div>`+l.map((o,i)=>`<div class="inItem"><div class="h"><span>العملية ${i+1}</span><b class="${o.type}" dir="ltr">${sg}${fmt(o.amount)} SDG</b></div><label class="f">رقم العملية${o.ref?'':' (غير موجود — أدخله يدويًا)'}<input class="gref" data-id="${o.id}" value="${esc(o.ref||'')}" placeholder="أدخل رقم العملية" autocomplete="off"></label></div>`).join('')+`<div class="row" style="justify-content:center"><button class="b d sm" type="button" data-gdel="${esc(gid)}">${ic('trash')} حذف الإشعار بكل عملياته</button></div>`;
  $('#inDlg').style.display='flex';
- let b=null;try{b=await IDB.get(gid)}catch(e){}
+ let b=null;try{b=await IMG.get(gid)}catch(e){}
  const h=$('#grpImg');if(!h||curGrp!==gid||$('#inDlg').style.display!=='flex')return;
  if(b){const u=URL.createObjectURL(b);inUrls.push(u);h.innerHTML=`<img src="${u}" alt="صورة الإشعار" style="max-width:100%;border-radius:12px;border:1px solid var(--bd)">`}else h.textContent='لا توجد صورة مرفقة';
 }
@@ -747,7 +774,7 @@ $('#inList').addEventListener('change',e=>{const t=e.target;if(!t.classList.cont
  o.ref=v;persist();renderOps();toast('✅ تم حفظ رقم العملية')});
 $('#inList').addEventListener('click',async e=>{const b=e.target.closest('[data-gdel]');if(!b)return;const g=b.dataset.gdel;
  if(!await ask('حذف هذا الإشعار بكل عملياته؟'))return;
- grpOps(g).forEach(o=>IDB.del(o.id).catch(()=>{}));IDB.del(g).catch(()=>{});D.ops=D.ops.filter(o=>o.grp!==g);persist();$('#inClose').click();renderAll()});
+ grpOps(g).forEach(o=>IMG.del(o.id).catch(()=>{}));IMG.del(g).catch(()=>{});D.ops=D.ops.filter(o=>o.grp!==g);persist();$('#inClose').click();renderAll()});
 $('#inClose').onclick=()=>{$('#inDlg').style.display='none';curGrp='';inUrls.forEach(u=>URL.revokeObjectURL(u));inUrls=[]};
 $('#inDlg').addEventListener('click',e=>{if(e.target===$('#inDlg'))$('#inClose').click()});
 /* بطاقات إحصائية تفاعلية: تصفية سجل العمليات */
@@ -786,63 +813,111 @@ async function gFolder(){const m=S.gFolders=S.gFolders||{};let id=m[S.gEmail];
  const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&fields=files(id)`);
  id=l.files&&l.files[0]?l.files[0].id:(await gFetch(`${GAPI}/drive/v3/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:GFOLDER,mimeType:'application/vnd.google-apps.folder'})})).id;
  m[S.gEmail]=id;persistS();return id}
+async function driveUpload(parent,name,blob){
+ const q=encodeURIComponent(`name='${name}' and '${parent}' in parents and trashed=false`);
+ const ex=((await gFetch(`${GAPI}/drive/v3/files?q=${q}&fields=files(id)`)).files||[])[0];
+ const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(ex?{name}:{name,parents:[parent]})],{type:'application/json'}));fd.append('file',blob);
+ await gFetch(`${GAPI}/upload/drive/v3/files${ex?'/'+ex.id:''}?uploadType=multipart&fields=id`,{method:ex?'PATCH':'POST',body:fd});
+}
 async function backupToDrive(auto){
  try{
   await gEnsure(false);
-  const parent=await gFolder(),name='backup_'+today()+'.json',blob=await buildBackupBlob();
-  const q=encodeURIComponent(`name='${name}' and '${parent}' in parents and trashed=false`);
-  const ex=((await gFetch(`${GAPI}/drive/v3/files?q=${q}&fields=files(id)`)).files||[])[0];
-  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(ex?{name}:{name,parents:[parent]})],{type:'application/json'}));fd.append('file',blob);
-  await gFetch(`${GAPI}/upload/drive/v3/files${ex?'/'+ex.id:''}?uploadType=multipart&fields=id`,{method:ex?'PATCH':'POST',body:fd});
+  const parent=await gFolder(),name='backup_'+today()+'.json',blob=await buildBackupBlob(),zip=await buildImagesZip();
+  await driveUpload(parent,name,blob);
+  if(zip)await driveUpload(parent,'backup_images_'+today()+'.zip',zip);
   S.drive={path:`My Drive > ${GFOLDER} > ${name}`,url:`https://drive.google.com/drive/folders/${parent}`,at:nowT()};S.driveAt=Date.now();S.driveErr='';persistS();renderLists();
   toast('✅ تم النسخ إلى Drive: '+S.drive.path);
  }catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ فشل نسخ Drive: '+S.driveErr)}
 }
 async function gLink(change){try{await gEnsure(change);toast('✅ تم ربط الحساب: '+S.gEmail);gRefresh()}catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ '+S.driveErr)}}
 function gUnlink(){try{if(gTok&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gTC=null;S.gEmail='';S.drive=null;S.driveErr='';S.autoDrive=false;persistS();renderLists();$('#gList').innerHTML='<option value="">— حدّث القائمة لعرض نسخ Drive —</option>';toast('تم فصل حساب Google')}
-async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and name contains 'backup_' and trashed=false`);
+async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and name contains 'backup_' and not name contains 'backup_images_' and trashed=false`);
  const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('modifiedTime desc')}&pageSize=20&fields=files(id,name,modifiedTime)`);const f=l.files||[];
  $('#gList').innerHTML=f.length?f.map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc((x.modifiedTime||'').slice(0,16).replace('T',' '))}</option>`).join(''):'<option value="">لا توجد نسخ في مجلد Drive</option>';}catch(e){toast('❌ '+errText(e))}}
 async function gRestore(){const id=$('#gList').value;if(!id){toast('اختر نسخة من القائمة أولاً');return}
- try{await gEnsure(false);const r=await fetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Google Drive HTTP '+r.status);await applyRestore(await r.text())}catch(e){toast('❌ '+errText(e))}}
+ try{await gEnsure(false);const r=await fetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Google Drive HTTP '+r.status);const text=await r.text();let zip=null;
+  try{const nm=(await gFetch(`${GAPI}/drive/v3/files/${id}?fields=name,parents`)),zn=String(nm.name||'').replace(/^backup_/,'backup_images_').replace(/\.json$/,'.zip'),par=(nm.parents||[])[0];
+   if(par&&zn){const q=encodeURIComponent(`name='${zn}' and '${par}' in parents and trashed=false`),zf=((await gFetch(`${GAPI}/drive/v3/files?q=${q}&fields=files(id)`)).files||[])[0];
+    if(zf){const zr=await fetch(`${GAPI}/drive/v3/files/${zf.id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(zr.ok)zip=await zr.blob()}}}catch(e){}
+  await applyRestore(text,zip)}catch(e){toast('❌ '+errText(e))}}
 function schedDrive(){if(!S.autoDrive||!S.gEmail||!gTok)return;clearTimeout(gTimer);gTimer=setTimeout(()=>backupToDrive(true),120000)}
 let driveTried=false;document.addEventListener('click',()=>{if(!driveTried&&UID&&S.autoDrive&&S.gEmail&&Date.now()-(S.driveAt||0)>864e5){driveTried=true;backupToDrive(true)}});
 $('#accForm').onsubmit=e=>{e.preventDefault();const a=nz($('#aNo').value);if(!a){toast('رقم الحساب غير صالح');return}if(!D.mine[a])D.mine[a]={name:'',opening:0};D.mine[a].name=$('#aName').value.trim()||D.mine[a].name;persist();e.target.reset();renderAll();toast('✅ تم حفظ الحساب')};
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;const a=D.mine[t.dataset.id];if(!a)return;if(k==='mname')a.name=t.value.trim();else if(k==='mopen')a.opening=parseFloat(t.value)||0;else return;persist();renderOps()});
 
+
+/* ===== ZIP بلا مكتبات خارجية (STORE/DEFLATE) ===== */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0};
+const zStream=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
+async function zipBuild(files){
+ const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const f of files){
+  const raw=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(raw);let data=raw,method=0;
+  if(typeof CompressionStream==='function'){try{const z=await zStream(raw,new CompressionStream('deflate-raw'));if(z.length<raw.length){data=z;method=8}}catch(e){}}
+  const nm=enc.encode(f.name),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,method,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,nm.length,true);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,method,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  parts.push(h.buffer,nm,data);cd.push(c.buffer,nm);off+=30+nm.length+data.length}
+ const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cd.reduce((a,x)=>a+x.byteLength,0),true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,e.buffer],{type:'application/zip'})}
+async function zipRead(blob){
+ const u=new Uint8Array(await blob.arrayBuffer()),v=new DataView(u.buffer),dec=new TextDecoder(),out=[];
+ let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65600);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('zip');
+ let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);
+ for(let k=0;k<n;k++){
+  if(v.getUint32(p,true)!==0x02014b50)throw new Error('zip');
+  const method=v.getUint16(p+10,true),crc=v.getUint32(p+16,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=dec.decode(u.subarray(p+46,p+46+nl));
+  const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let data=u.subarray(st,st+cs);
+  try{if(method===8)data=await zStream(data,new DecompressionStream('deflate-raw'));else if(method!==0)throw 0;
+   if(crc32(data)===crc)out.push({name,blob:new Blob([data],{type:'image/jpeg'})})}catch(x){}
+  p+=46+nl+xl+cl}
+ return out}
 /* backup */
 async function buildBackupBlob(){
- const images={};
- for(const o of D.ops){if(o.img){try{const b=await IDB.get(o.id);if(b)images[o.id]=await blobToData(b)}catch(e){}}}
- for(const r of D.imgs){if(r.status!=='ok'){try{const b=await IDB.get(r.id);if(b)images[r.id]=await blobToData(b)}catch(e){}}}
- return new Blob([JSON.stringify({app:'المدقق المالي الذكي',version:3,owner:UID,exportedAt:new Date().toISOString(),data:D,images},null,2)],{type:'application/json'});
+ return new Blob([JSON.stringify({app:'المدقق المالي الذكي',version:4,owner:UID,exportedAt:new Date().toISOString(),imagesZip:'backup_images_'+today()+'.zip',data:D},null,2)],{type:'application/json'});
 }
+/* ملف ZIP مضغوط بكل الصور المرتبطة بقاعدة البيانات (Images/<المفتاح>.jpg) */
+async function buildImagesZip(){
+ const keys=[];D.ops.forEach(o=>{if(o.img)keys.push(o.id)});D.imgs.forEach(r=>{if(r.status!=='ok')keys.push(r.id)});
+ const files=[];for(const k of keys){try{const b=await IMG.get(k);if(b)files.push({name:'Images/'+k+'.jpg',blob:b})}catch(e){}}
+ return files.length?await zipBuild(files):null;
+}
+async function saveFile(blob,fn){
+ if(DL){try{await DL.save({filename:fn,data:blob});return true}catch(e){if(!e||e.code!=='declined')toast('تعذّر حفظ الملف');return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return true}
 async function backup(){
- const blob=await buildBackupBlob();
- const fn='smart-auditor-backup-'+today()+'.json';
- if(DL){try{await DL.save({filename:fn,data:blob})}catch(e){if(!e||e.code!=='declined')toast('تعذّر حفظ الملف');return}}
- else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
- S.last=today();persistS();renderAll();toast('✅ تم إنشاء النسخة (بالصور) — احفظها في Google Drive');
+ const blob=await buildBackupBlob(),zip=await buildImagesZip();
+ if(!await saveFile(blob,'backup_'+today()+'.json'))return;
+ if(zip){await new Promise(r=>setTimeout(r,500));if(!await saveFile(zip,'backup_images_'+today()+'.zip'))return}
+ S.last=today();persistS();renderAll();toast(zip?'✅ تم إنشاء النسخة: ملف البيانات (JSON) + ملف الصور (ZIP) — احفظهما معاً':'✅ تم إنشاء النسخة (لا توجد صور) — احفظها في Google Drive');
 }
 function clean(d){
  if(!d||typeof d.mine!=='object'||typeof d.rec!=='object'||!Array.isArray(d.ops))throw new Error('bad');
  const mine={},rec={};
  Object.keys(d.mine).forEach(k=>{const a=nz(k),m=d.mine[k]||{};if(a)mine[a]={name:String(m.name||''),opening:+m.opening||0,batch:Math.max(1,+m.batch||1),adj:(Array.isArray(m.adj)?m.adj:[]).slice(-30).map(x=>({at:String((x&&x.at)||''),d:+(x&&x.d)||0,from:+(x&&x.from)||0,to:+(x&&x.to)||0}))}});
  Object.keys(d.rec).forEach(k=>{const a=nz(k);if(a)rec[a]={name:String((d.rec[k]||{}).name||'')}});
- const ops=d.ops.filter(o=>o&&mine[nz(o.acct)]&&+o.amount>0&&(o.type==='in'||o.type==='out')).map(o=>({id:String(o.id||uid()),type:o.type,amount:+o.amount,date:String(o.date||today()),acct:nz(o.acct),from:nz(o.from),to:nz(o.to),toName:String(o.toName||''),ref:String(o.ref||''),note:String(o.note||''),batch:Math.max(1,+o.batch||1),hash:String(o.hash||''),img:!!o.img,lockId:String(o.lockId||''),grp:String(o.grp||'')}));
+ const ops=d.ops.filter(o=>o&&mine[nz(o.acct)]&&+o.amount>0&&(o.type==='in'||o.type==='out')).map(o=>({id:String(o.id||uid()),type:o.type,amount:+o.amount,date:String(o.date||today()),acct:nz(o.acct),from:nz(o.from),to:nz(o.to),toName:String(o.toName||''),ref:String(o.ref||''),note:String(o.note||''),batch:Math.max(1,+o.batch||1),hash:String(o.hash||''),img:!!o.img,imgPath:String(o.imgPath||''),lockId:String(o.lockId||''),grp:String(o.grp||'')}));
  const locks=(Array.isArray(d.locks)?d.locks:[]).filter(x=>x&&x.id).map(x=>({id:String(x.id),no:+x.no||0,acct:nz(x.acct),accts:Array.isArray(x.accts)?x.accts.map(nz):undefined,batch:+x.batch||1,at:String(x.at||''),count:+x.count||0,ins:+x.ins||0,outs:+x.outs||0,status:x.status?String(x.status):undefined,opIds:Array.isArray(x.opIds)?x.opIds.map(String):undefined}));
- const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(r=>r&&['ok','dup','fail'].includes(r.status)).map(r=>({id:String(r.id||uid()),name:String(r.name||'صورة'),status:r.status,opId:String(r.opId||''),ref:String(r.ref||''),err:String(r.err||''),at:String(r.at||'')}));
+ const imgs=(Array.isArray(d.imgs)?d.imgs:[]).filter(r=>r&&['ok','dup','fail'].includes(r.status)).map(r=>({id:String(r.id||uid()),name:String(r.name||'صورة'),status:r.status,opId:String(r.opId||''),ref:String(r.ref||''),err:String(r.err||''),at:String(r.at||''),imgPath:String(r.imgPath||'')}));
  return{mine,rec,ops,locks,imgs};
 }
-async function applyRestore(text){
+async function applyRestore(text,zip){
  try{const j=JSON.parse(text),d=clean(j.data||j),im=j.images||(j.data&&j.data.images)||{};
   if(j.owner&&j.owner!==UID){toast('❌ هذه النسخة تخص حساباً آخر ولا يمكن استعادتها هنا');return}
   if(!await ask(`سيتم استبدال البيانات الحالية بـ ${Object.keys(d.mine).length} حساب و${d.ops.length} عملية. متابعة؟`))return;
-  try{await IDB.clear()}catch(x){}
-  for(const o of d.ops){if(im[o.id]){try{await IDB.put(o.id,dataToBlob(im[o.id]));o.img=true}catch(x){o.img=false}}else o.img=false}
-  {const keep=[];for(const r of d.imgs){if(r.status==='ok'){if(d.ops.some(o=>o.id===r.opId&&o.img))keep.push(r)}else if(im[r.id]){try{await IDB.put(r.id,dataToBlob(im[r.id]));keep.push(r)}catch(x){}}}d.imgs=keep}
+  /* الصور: من ملف ZIP (الصيغة الجديدة) أو من JSON القديم (Base64) */
+  const zm={};if(zip){try{(await zipRead(zip)).forEach(f=>{const m=f.name.match(/([^\/]+)\.jpe?g$/i);if(m)zm[m[1]]=f.blob})}catch(x){toast('⚠ تعذّر قراءة ملف الصور (ZIP) — ستُستعاد البيانات فقط')}}
+  const blobOf=k=>zm[k]||(im[k]?dataToBlob(im[k]):null);
+  try{await IMG.clear()}catch(x){}
+  for(const o of d.ops){const b=blobOf(o.id);if(b){try{o.imgPath=await IMG.put(o.id,b);o.img=true}catch(x){o.img=false;o.imgPath=''}}else{o.img=false;o.imgPath=''}}
+  {const keep=[];for(const r of d.imgs){if(r.status==='ok'){if(d.ops.some(o=>o.id===r.opId&&o.img)){r.imgPath=IMG.path(r.opId);keep.push(r)}}else{const b=blobOf(r.id);if(b){try{r.imgPath=await IMG.put(r.id,b);keep.push(r)}catch(x){}}}}d.imgs=keep}
   D=d;migImgs();persist();renderAll();toast('✅ تمت الاستعادة بنجاح')}catch(err){toast('❌ ملف غير صالح')}}
-$('#restoreFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>applyRestore(r.result);r.readAsText(f)};
+$('#restoreFile').onchange=e=>{const fl=[...e.target.files];e.target.value='';
+ const jf=fl.find(f=>/\.json$/i.test(f.name)||f.type==='application/json'),zf=fl.find(f=>/\.zip$/i.test(f.name));
+ if(!jf){toast('اختر ملف النسخة (JSON) — ويمكنك اختيار ملف الصور (ZIP) معه');return}
+ const r=new FileReader();r.onload=()=>applyRestore(r.result,zf||null);r.readAsText(jf)};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b){const g=e.target.closest('.gi[data-gid]');if(g){openRec(g.dataset.gid);return}const r=e.target.closest('tr[data-op]');if(r)openImg(r.dataset.op);return}const id=b.dataset.id,act=b.dataset.act;
  if(act==='backup')backup();
@@ -852,15 +927,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='legacy')archiveLegacy();
  else if(act==='lkView'){lockView=id;renderLocks();scrollTo({top:0})}
  else if(act==='lkBack'){lockView='';renderLocks()}
- else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IDB.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IDB.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
- else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IDB.del(id).catch(()=>{});persist();renderGallery()}}
+ else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
+ else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
  else if(act==='restore')$('#restoreFile').click();
  else if(act==='viewAcc'){showTab('ops');renderOps();$('#fAcc').value=id;$('#fRec').value='';renderOps()}
  else if(act==='viewRec'){showTab('ops');renderOps();$('#fRec').value=id;$('#fAcc').value='';renderOps()}
- else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){D.ops=D.ops.filter(o=>o.id!==id);IDB.del(id).catch(()=>{});persist();renderAll()}}
- else if(act==='delMine'){const n=D.ops.filter(o=>o.acct===id).length;if(await ask('حذف الحساب'+(n?` و${n} عملية مرتبطة به`:'')+'؟')){D.ops.filter(o=>o.acct===id).forEach(o=>IDB.del(o.id).catch(()=>{}));delete D.mine[id];D.ops=D.ops.filter(o=>o.acct!==id);persist();renderAll()}}
+ else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){D.ops=D.ops.filter(o=>o.id!==id);IMG.del(id).catch(()=>{});persist();renderAll()}}
+ else if(act==='delMine'){const n=D.ops.filter(o=>o.acct===id).length;if(await ask('حذف الحساب'+(n?` و${n} عملية مرتبطة به`:'')+'؟')){D.ops.filter(o=>o.acct===id).forEach(o=>IMG.del(o.id).catch(()=>{}));delete D.mine[id];D.ops=D.ops.filter(o=>o.acct!==id);persist();renderAll()}}
  else if(act==='delRec'){if(await ask('حذف المستلم من القائمة؟ (تبقى عملياته المسجلة)')){delete D.rec[id];persist();renderAll()}}
- else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IDB.clear().catch(()=>{});persist();renderAll()}}
+  else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IMG.clear().catch(()=>{});persist();renderAll()}}
  else if(act==='adjAdd'||act==='adjSub'){
   const a=D.mine[id],inp=document.querySelector(`input[data-k="adjv"][data-id="${id}"]`),v=parseFloat(inp&&inp.value);
   if(!a)return;if(!isFinite(v)||v===0){toast('❌ أدخل مبلغ التسوية (رقم موجب أو سالب، غير الصفر)');return}
@@ -947,7 +1022,7 @@ async function enter(session,mode){
  const {data:p,error}=await sb.from('profiles').select('*').eq('id',uid).single();
  if(error||!p){await sb.auth.signOut();aMsg('تعذّر تحميل بيانات الحساب'+(error?' — '+error.message:''));return false}
  if(mode==='admin'&&!(p.role==='admin'&&p.status==='active')){await sb.auth.signOut();aShow('admin');aMsg('هذا الحساب ليس حساب مدير');return false}
- ME=p;UID=uid;
+ ME=p;UID=uid;IMG.ensure();
  if(p.status!=='active'||isExpired(p)){showGate(p);return true}
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
