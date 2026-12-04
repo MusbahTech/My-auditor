@@ -117,6 +117,7 @@ tr[data-op]{cursor:pointer}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.ok .ic{color:#34d399}#toast.err .ic{color:#f87171}#toast.warn .ic{color:#fbbf24}
 .modal{display:none;position:fixed;inset:0;background:rgba(8,13,27,.55);z-index:50;align-items:center;justify-content:center;padding:16px}
 @supports (backdrop-filter:blur(4px)){.modal{backdrop-filter:blur(4px)}}
+.modal#dlg{z-index:60}
 .modal>.card,.ov>.card{animation:pop .18s ease-out;margin:0;max-height:92vh;overflow:auto}
 @keyframes pop{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
 .ov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:radial-gradient(900px 420px at 85% -10%,color-mix(in srgb,var(--pr) 20%,transparent),transparent),var(--bg)}
@@ -356,6 +357,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <input id="restoreFile" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
 </div>
 <div id="lastBk" class="hint"></div>
+<div class="hint">النسخة المحلية تُحفظ في مجلد التنزيلات (Downloads) بهاتفك على ملفين: <b>backup_التاريخ.json</b> (البيانات) و<b>backup_images_التاريخ.zip</b> (الصور). عند الاستعادة اختر الملفين <b>معاً</b> (JSON + ZIP) من مجلد التنزيلات. النسخ على Google Drive تُحفظ في مجلد FinancialAuditor_Backups.</div>
 <div class="row"><button class="b g" data-act="drive"><span data-ic="cloud"></span> نسخ إلى Google Drive الآن</button></div>
 <div id="drivePath" style="font-size:13.5px;margin-top:10px"></div>
 <div class="row"><select id="gList" style="flex:1;min-width:180px"><option value="">— حدّث القائمة لعرض نسخ Drive —</option></select><button class="b g" data-act="gRefresh"><span data-ic="refresh"></span> تحديث</button><button class="b g" data-act="gRestore"><span data-ic="restore"></span> استعادة من Drive</button></div>
@@ -389,7 +391,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <div class="row"><button class="b" id="eSave" type="button" style="flex:1"><span data-ic="check"></span> حفظ</button><button class="b g" id="eNo" type="button">إلغاء</button></div></div></div>
 <div id="dlg" class="modal"><div class="card" style="max-width:400px;width:100%"><p id="dMsg" style="margin:0 0 14px;white-space:pre-line;font-size:15px"></p><div class="row" style="margin-top:0"><button class="b" id="dOk" type="button" style="flex:1">موافق</button><button class="b g" id="dNo" type="button">إلغاء</button></div></div></div>
 <div id="inDlg" class="modal"><div class="card" style="max-width:560px;width:100%"><h2><span data-ic="arrow"></span> <span id="inTitle">تفاصيل الوارد</span></h2><div id="inList"></div><div class="row" style="justify-content:center"><button class="b" id="inClose" type="button">إغلاق</button></div></div></div>
-<div id="imgDlg" class="modal" style="background:rgba(4,8,18,.72)"><div class="card" style="max-width:540px;width:100%;text-align:center"><div id="imgMeta" class="hint" style="margin:0 0 10px"></div><div id="imgBox"></div><div class="row" style="justify-content:center"><button class="b" id="imgClose" type="button">إغلاق</button></div></div></div>
+<div id="imgDlg" class="modal" style="background:rgba(4,8,18,.72)"><div class="card" style="max-width:540px;width:100%;text-align:center"><div id="imgMeta" class="hint" style="margin:0 0 10px"></div><div id="imgBox"></div><div class="row" style="justify-content:center"><button class="b g" id="imgPathBtn" type="button" style="display:none" title="مسار الصورة" aria-label="مسار الصورة"><span data-ic="info"></span> مسار الصورة</button><button class="b" id="imgClose" type="button">إغلاق</button></div></div></div>
 <div id="lockDlg" class="modal"><div class="card" style="max-width:400px;width:100%"><h2><span data-ic="lock"></span> قفل الجرد (تسوية)</h2><p class="hint" style="margin:0 0 12px">تُؤرشف الدفعة الحالية، وما يُرفع بعدها يُحسب دفعة جديدة منفصلة. أرصدة الحسابات لا تتغير.</p><label class="f">الحساب<select id="lockAcc"></select></label><div class="row"><button class="b" id="lockOk" type="button" style="flex:1">قفل الجرد</button><button class="b g" id="lockNo" type="button">إلغاء</button></div></div></div>
 <div id="toast"></div>
 
@@ -478,6 +480,8 @@ let tt;function toast(m){m=String(m);const t=$('#toast');let k='',i='info';
  if(/^✅/.test(m)){k='ok';i='check'}else if(/^❌/.test(m)){k='err';i='xcircle'}else if(/^(⚠|🔔|⏳)/u.test(m)){k='warn';i='alert'}
  t.className=k;t.innerHTML=ic(i)+'<span></span>';t.lastChild.textContent=m.replace(/^(✅|❌|⚠|🔔|⏳)\uFE0F?\s*/u,'');
  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+function info(msg){$('#dMsg').textContent=msg;$('#dNo').style.display='none';$('#dlg').style.display='flex';
+ $('#dOk').onclick=()=>{$('#dlg').style.display='none';$('#dNo').style.display='';$('#dOk').onclick=$('#dNo').onclick=null}}
 function ask(msg){return new Promise(res=>{$('#dMsg').textContent=msg;$('#dlg').style.display='flex';const done=v=>{$('#dlg').style.display='none';$('#dOk').onclick=$('#dNo').onclick=null;res(v)};$('#dOk').onclick=()=>done(true);$('#dNo').onclick=()=>done(false)})}
 const sorted=a=>a.map((x,i)=>[x,i]).sort((p,q)=>q[0].date.localeCompare(p[0].date)||q[1]-p[1]).map(p=>p[0]);
 
@@ -502,8 +506,8 @@ const IMG={
   return d},
  async ensure(){
   try{await this.dir(true);this.mode='fs';try{if(navigator.storage.persist)await navigator.storage.persist()}catch(e){}return true}
-  catch(e){this.mode='idb';return false}},
- fallback(){this.mode='idb';if(!this.warned){this.warned=true;toast('⚠ تعذّر إنشاء المجلد الدائم في هذا المتصفح — استُخدم التخزين الداخلي للصور')}},
+  catch(e){this.fallback();return false}},
+ fallback(){this.mode='idb';if(!this.warned){this.warned=true;info('⚠ متصفحك لا يدعم الحفظ الدائم للصور، يُرجى استضافة التطبيق على رابط HTTPS (مثل GitHub Pages) لتعمل الميزة بشكل مثالي.\n\nحالياً سيستخدم التطبيق التخزين الداخلي القديم للمتصفح، ولن تضيع صورك.')}},
  /* يحفظ الصورة فوراً في المجلد ويعيد مسارها المحلي */
  async put(k,b){
   if(this.mode!=='idb'){try{const d=await this.dir(true),w=await(await d.getFileHandle(k+'.jpg',{create:true})).createWritable();await w.write(b);await w.close();this.mode='fs';IDB.del(k).catch(()=>{});return this.path(k)}catch(e){this.fallback()}}
@@ -516,11 +520,17 @@ const IMG={
  async del(k){try{const d=await this.dir(false);await d.removeEntry(k+'.jpg')}catch(e){}try{await IDB.del(k)}catch(e){}},
  async clear(){try{let d=await navigator.storage.getDirectory();for(const n of this.root)d=await d.getDirectoryHandle(n);await d.removeEntry(UID||'local',{recursive:true})}catch(e){}try{await IDB.clear()}catch(e){}}
 };
+/* عرض مسار الصورة داخل المتصفح وحالتها */
+async function showImgPath(key,rec){
+ let b=null;try{b=await IMG.get(key)}catch(e){}
+ const fs=IMG.mode==='fs',p=(rec&&rec.imgPath)||IMG.path(key);
+ info(`مسار الصورة داخل المتصفح:\n${p}\n\nنوع التخزين: ${fs?'مجلد دائم خاص بالتطبيق':'التخزين الداخلي للمتصفح (المسار أعلاه افتراضي)'}\nالحالة: ${b?'✔ الصورة موجودة ومرتبطة بالعملية':'✖ الصورة غير موجودة'}\n\nهذا المجلد خاص بالمتصفح ولا يظهر في تطبيق الملفات بالهاتف. صور النسخة الاحتياطية تُحفظ في ملف ZIP.`)}
 let imgUrl=null;
 function closeImg(){$('#imgDlg').style.display='none';if(imgUrl){URL.revokeObjectURL(imgUrl);imgUrl=null}$('#imgBox').innerHTML=''}
 async function openImg(id){
  const o=D.ops.find(x=>x.id===id);if(!o)return;
  $('#imgMeta').textContent=(o.ref?'رقم العملية: '+o.ref+' — ':'')+fmt(o.amount)+' SDG — '+o.date;$('#imgBox').innerHTML='';$('#imgDlg').style.display='flex';
+ $('#imgPathBtn').style.display=o.img?'':'none';$('#imgPathBtn').onclick=()=>showImgPath(id,o);
  let b=null;try{b=o.img?await IMG.get(id):null}catch(e){}
  if(b){imgUrl=URL.createObjectURL(b);const im=new Image();im.src=imgUrl;im.alt='صورة الإشعار';im.style.cssText='max-width:100%;border-radius:12px';$('#imgBox').appendChild(im)}
  else{const p=document.createElement('div');p.className='empty';p.textContent='لا توجد صورة مرفقة';$('#imgBox').appendChild(p)}
@@ -545,6 +555,7 @@ async function renderGallery(){
 async function openRec(rid){
  const r=D.imgs.find(x=>x.id===rid);if(!r)return;if(r.status==='ok')return openImg(r.opId);
  $('#imgMeta').textContent=(r.status==='dup'?'صورة مكررة':'فشل الاستخراج')+(r.ref?' — رقم العملية: '+r.ref:'')+(r.err?' — '+r.err:'');$('#imgBox').innerHTML='';$('#imgDlg').style.display='flex';
+ $('#imgPathBtn').style.display='';$('#imgPathBtn').onclick=()=>showImgPath(rid,r);
  let b=null;try{b=await IMG.get(rid)}catch(e){}
  if(b){imgUrl=URL.createObjectURL(b);const im=new Image();im.src=imgUrl;im.alt='الصورة';im.style.cssText='max-width:100%;border-radius:12px';$('#imgBox').appendChild(im)}
  else{const p=document.createElement('div');p.className='empty';p.textContent='الصورة غير متوفرة';$('#imgBox').appendChild(p)}
@@ -765,14 +776,14 @@ async function openGrp(gid){
  $('#inDlg').style.display='flex';
  let b=null;try{b=await IMG.get(gid)}catch(e){}
  const h=$('#grpImg');if(!h||curGrp!==gid||$('#inDlg').style.display!=='flex')return;
- if(b){const u=URL.createObjectURL(b);inUrls.push(u);h.innerHTML=`<img src="${u}" alt="صورة الإشعار" style="max-width:100%;border-radius:12px;border:1px solid var(--bd)">`}else h.textContent='لا توجد صورة مرفقة';
+ if(b){const u=URL.createObjectURL(b);inUrls.push(u);h.innerHTML=`<img src="${u}" alt="صورة الإشعار" style="max-width:100%;border-radius:12px;border:1px solid var(--bd)"><div style="margin-top:8px"><button class="i" type="button" data-gpath="${esc(gid)}">${ic('info')} مسار الصورة</button></div>`}else h.textContent='لا توجد صورة مرفقة';
 }
 $('#opsBody').addEventListener('click',e=>{const r=e.target.closest('tr[data-grp]');if(r)openGrp(r.dataset.grp)});
 $('#inList').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('gref'))return;
  const o=D.ops.find(x=>x.id===t.dataset.id);if(!o)return;const v=t.value.trim();
  if(v&&D.ops.some(x=>x.id!==o.id&&x.ref===v)){toast('❌ رقم العملية مستخدم في عملية أخرى');t.value=o.ref||'';return}
  o.ref=v;persist();renderOps();toast('✅ تم حفظ رقم العملية')});
-$('#inList').addEventListener('click',async e=>{const b=e.target.closest('[data-gdel]');if(!b)return;const g=b.dataset.gdel;
+$('#inList').addEventListener('click',async e=>{const gp=e.target.closest('[data-gpath]');if(gp)return showImgPath(gp.dataset.gpath,D.ops.find(o=>o.id===gp.dataset.gpath));const b=e.target.closest('[data-gdel]');if(!b)return;const g=b.dataset.gdel;
  if(!await ask('حذف هذا الإشعار بكل عملياته؟'))return;
  grpOps(g).forEach(o=>IMG.del(o.id).catch(()=>{}));IMG.del(g).catch(()=>{});D.ops=D.ops.filter(o=>o.grp!==g);persist();$('#inClose').click();renderAll()});
 $('#inClose').onclick=()=>{$('#inDlg').style.display='none';curGrp='';inUrls.forEach(u=>URL.revokeObjectURL(u));inUrls=[]};
@@ -826,7 +837,7 @@ async function backupToDrive(auto){
   await driveUpload(parent,name,blob);
   if(zip)await driveUpload(parent,'backup_images_'+today()+'.zip',zip);
   S.drive={path:`My Drive > ${GFOLDER} > ${name}`,url:`https://drive.google.com/drive/folders/${parent}`,at:nowT()};S.driveAt=Date.now();S.driveErr='';persistS();renderLists();
-  toast('✅ تم النسخ إلى Drive: '+S.drive.path);
+  toast('✅ تم الرفع إلى Google Drive'+(zip?' (ملف JSON + ملف الصور ZIP)':'')+': '+S.drive.path);
  }catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ فشل نسخ Drive: '+S.driveErr)}
 }
 async function gLink(change){try{await gEnsure(change);toast('✅ تم ربط الحساب: '+S.gEmail);gRefresh()}catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ '+S.driveErr)}}
@@ -891,7 +902,7 @@ async function backup(){
  const blob=await buildBackupBlob(),zip=await buildImagesZip();
  if(!await saveFile(blob,'backup_'+today()+'.json'))return;
  if(zip){await new Promise(r=>setTimeout(r,500));if(!await saveFile(zip,'backup_images_'+today()+'.zip'))return}
- S.last=today();persistS();renderAll();toast(zip?'✅ تم إنشاء النسخة: ملف البيانات (JSON) + ملف الصور (ZIP) — احفظهما معاً':'✅ تم إنشاء النسخة (لا توجد صور) — احفظها في Google Drive');
+ S.last=today();persistS();renderAll();toast(DL?'✅ تم حفظ النسخة الاحتياطية '+(zip?'(JSON + ZIP) ':'')+'عبر نافذة الحفظ':'✅ تم حفظ النسخة الاحتياطية في مجلد التنزيلات (Downloads) بهاتفك: backup_'+today()+'.json'+(zip?' و backup_images_'+today()+'.zip':''));
 }
 function clean(d){
  if(!d||typeof d.mine!=='object'||typeof d.rec!=='object'||!Array.isArray(d.ops))throw new Error('bad');
@@ -929,13 +940,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='lkBack'){lockView='';renderLocks()}
  else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
  else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
- else if(act==='restore')$('#restoreFile').click();
+ else if(act==='restore'){toast('⚠ اختر ملفين معاً من مجلد التنزيلات: ملف JSON وملف ZIP');$('#restoreFile').click()}
  else if(act==='viewAcc'){showTab('ops');renderOps();$('#fAcc').value=id;$('#fRec').value='';renderOps()}
  else if(act==='viewRec'){showTab('ops');renderOps();$('#fRec').value=id;$('#fAcc').value='';renderOps()}
  else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){D.ops=D.ops.filter(o=>o.id!==id);IMG.del(id).catch(()=>{});persist();renderAll()}}
  else if(act==='delMine'){const n=D.ops.filter(o=>o.acct===id).length;if(await ask('حذف الحساب'+(n?` و${n} عملية مرتبطة به`:'')+'؟')){D.ops.filter(o=>o.acct===id).forEach(o=>IMG.del(o.id).catch(()=>{}));delete D.mine[id];D.ops=D.ops.filter(o=>o.acct!==id);persist();renderAll()}}
  else if(act==='delRec'){if(await ask('حذف المستلم من القائمة؟ (تبقى عملياته المسجلة)')){delete D.rec[id];persist();renderAll()}}
-  else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IMG.clear().catch(()=>{});persist();renderAll()}}
+ else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IMG.clear().catch(()=>{});persist();renderAll()}}
  else if(act==='adjAdd'||act==='adjSub'){
   const a=D.mine[id],inp=document.querySelector(`input[data-k="adjv"][data-id="${id}"]`),v=parseFloat(inp&&inp.value);
   if(!a)return;if(!isFinite(v)||v===0){toast('❌ أدخل مبلغ التسوية (رقم موجب أو سالب، غير الصفر)');return}
