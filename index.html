@@ -486,13 +486,13 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
     .stats-bar .sum .st { height:38px; font-size:12.5px; }
     main { padding-top:16px; }
   }
-</style>
+.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}</style>
 
 <div class="topwrap">
   <header class="topbar">
     <h1 class="brand">مطابقة العمليات</h1>
     <div class="actions">
-      <button class="btn theme" id="btnSettings" type="button">⚙️ الإعدادات</button>
+      
       <button class="btn theme" id="btnTheme" type="button">☀️ نهاري</button>
     </div>
   </header>
@@ -576,30 +576,6 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
     </div>
   </section>
 </main>
-
-<div class="modal hidden" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-  <div class="modal-box">
-    <h2 id="setTitle">الإعدادات</h2>
-    <div class="field">
-      <label for="setKey">Anthropic API Key</label>
-      <input type="password" id="setKey" dir="ltr" placeholder="sk-ant-..." autocomplete="off">
-    </div>
-    <div class="field">
-      <label for="setModel">الموديل</label>
-      <select id="setModel">
-        <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
-        <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
-        <option value="claude-opus-5-5">Claude Opus 5.5</option>
-      </select>
-    </div>
-    <div class="modal-note">يُحفظ المفتاح في متصفحك فقط. هذا التطبيق للاستخدام الشخصي.</div>
-    <div class="modal-note">ملاحظة: هذه النسخة المنشورة تعمل عبر Claude المرتبط بحسابك على المنصة، ولا تحتاج مفتاحًا. يُستخدم المفتاح في نسخة الملف المحلية فقط.</div>
-    <div class="modal-actions">
-      <button class="btn" id="setClose" type="button">إلغاء</button>
-      <button class="btn primary" id="setSave" type="button">حفظ</button>
-    </div>
-  </div>
-</div>
 
 </template>
 <section id="tab-set" class="tab">
@@ -993,16 +969,16 @@ document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.
 
 function other(o){return o.type==='in'?esc(o.from||'—'):`${esc(o.toName||'—')}<br><small style="color:var(--mu)">${esc(o.to)}</small>`}
 let fType='',fCat='';
-function filtered(){
+function filtered(ignoreCard){
  const v=id=>{const e=$('#'+id);return e?e.value.trim():''},fa=v('fAcc'),fr=v('fRec'),q=v('fQ').toLowerCase(),day=v('fDay'),df=v('fFrom'),dt=v('fTo'),mn=parseFloat(v('fMin')),mx=parseFloat(v('fMax')),am=parseFloat(v('fAmt')),rf=v('fRef').toLowerCase(),bt=v('fBatch');
- return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return !o.lockId&&(!fType||o.type===fType)&&(!fCat||cat(o)===fCat)&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
+ return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return !o.lockId&&(ignoreCard||!fType||o.type===fType)&&(ignoreCard||!fCat||cat(o)===fCat)&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
 }
 function renderOps(){
  const sel=(id,obj,all,lab)=>{const el=$(id),v=el.value;el.innerHTML=`<option value="">${all}</option>`+Object.keys(obj).map(k=>`<option value="${k}">${esc(lab(k))}</option>`).join('');if(v&&obj[v])el.value=v};
  sel('#fAcc',D.mine,'كل حساباتي',an);sel('#fRec',D.rec,'كل المستلمين',k=>(D.rec[k].name||'—')+' — '+k);
  const l=filtered(),n=['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].filter(i=>{const e=$('#'+i);return e&&e.value.trim()}).length;
  $('#advBtn').innerHTML=ic('filter')+' تصفية متقدمة'+(n?` <span class="tag">${n}</span>`:'');
- const lt=l.filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
+ const lt=filtered(true).filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
  $('#tot').innerHTML=kpi('blue','list','عدد النتائج',lt.length,'','عدد العمليات المعروضة (الدفعة الحالية)','data-kf="all"')+kpi('green','arrow','إجمالي الوارد','<span dir="ltr">'+fmt(ti)+'</span>','','مجموع المبالغ المستلمة (SDG)','data-kf="in"')+kpi('red','trend','إجمالي الصادر','<span dir="ltr">'+fmt(to)+'</span>','','مجموع المبالغ المحوَّلة (SDG)','data-kf="out"')+kpi('gold','coins','الصافي (وارد − صادر)',money(ti-to),ti-to<0?'n-rd':'n-go','الوارد ناقص الصادر','data-kf="all"');
  const gm={};l.forEach(o=>{if(o.grp)(gm[o.grp]=gm[o.grp]||[]).push(o)});const seen={};
  const rowOf=o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}" title="حذف" aria-label="حذف">${ic('trash')} حذف</button></td></tr>`;
@@ -1488,12 +1464,50 @@ const RULES = `أعد النتيجة كمصفوفة JSON فقط بلا أي نص
 استخرج كل السجلات الظاهرة فقط ولا تخترع سجلات. إن لم يوجد شيء فأعد [].`;
 
 async function askClaude(prompt, images = []) {
-  if (!sample) throw { code: 'not_granted', message: 'unavailable' };
+  const key = (typeof S !== 'undefined' && S && S.claudeKey) ? String(S.claudeKey).trim() : '';
+  if (key) {
+    if (/[^\x21-\x7E]/.test(key)) throw { code: 'bad_key', message: 'مفتاح Claude API يحتوي على أحرف غير إنجليزية' };
+    const content = [];
+    for (const b of images) {
+      const data = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result).split(',')[1]);
+        r.onerror = () => rej(new Error('تعذر قراءة الصورة'));
+        r.readAsDataURL(b);
+      });
+      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
+    }
+    content.push({ type: 'text', text: prompt });
+    let res;
+    try {
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({ model: (typeof MODEL !== 'undefined' ? MODEL : 'claude-sonnet-5-5'), max_tokens: 3000, messages: [{ role: 'user', content }] })
+      });
+    } catch (e) { throw { code: 'network', message: 'تعذر الاتصال بـ Claude API' }; }
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw { code: 'http', message: 'خطأ من Claude API (' + res.status + '): ' + ((j.error && j.error.message) || '') };
+    }
+    const data = await res.json();
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const s = text.replace(/```json|```/g, '').trim();
+    const a = s.indexOf('['), z = s.lastIndexOf(']');
+    if (a < 0 || z < 0) throw { code: 'invalid_json', message: 'تعذّر قراءة الرد، أعد المحاولة' };
+    return JSON.parse(s.slice(a, z + 1));
+  }
+  // لا يوجد مفتاح في الإعدادات الرئيسية: استخدام Claude المرتبط بالمنصة (كما في المدقق المالي)
+  if (!sample) throw { code: 'not_granted', message: 'لا يوجد مفتاح Claude API في الإعدادات الرئيسية' };
   const opts = { modelTier: 'default' };
   if (images.length) opts.images = images;
   const data = await sample.json(prompt, opts);
-  const arr = Array.isArray(data) ? data : (data?.records || []);
-  return arr;
+  return Array.isArray(data) ? data : (data?.records || []);
 }
 
 function toRecord(x, col, src) {
@@ -1755,27 +1769,6 @@ $('btnClear').onclick = () => {
   renderPending(); renderAll(); setLog('');
 };
 
-// ---------- الإعدادات (محفوظة في localStorage) ----------
-const SET_KEY = 'ma-settings';
-function loadSettings() { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (_) { return {}; } }
-function openSettings() {
-  const s = loadSettings();
-  $('setKey').value = s.apiKey || '';
-  $('setModel').value = s.model || 'claude-sonnet-5-5';
-  $('settings').classList.remove('hidden');
-}
-function closeSettings() { $('settings').classList.add('hidden'); }
-function saveSettings() {
-  const data = { apiKey: $('setKey').value.trim(), model: $('setModel').value };
-  try { localStorage.setItem(SET_KEY, JSON.stringify(data)); setLog('تم حفظ الإعدادات'); }
-  catch (_) { setLog('تعذر حفظ الإعدادات في هذا المتصفح', true); }
-  closeSettings();
-}
-$('btnSettings').onclick = openSettings;
-$('setSave').onclick = saveSettings;
-$('setClose').onclick = closeSettings;
-$('settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
-
 // ---------- التقرير النهائي المفصل ----------
 function buildReport(res) {
   const c = res.counts, L = [], diff = res.col1Sum - res.col2Sum;
@@ -1862,4 +1855,3 @@ renderAll();
 </script>
 </body>
 </html>
- 
