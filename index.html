@@ -273,6 +273,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <button data-tab="ops" class="on"><span data-ic="list"></span> العمليات</button>
 <button data-tab="audit"><span data-ic="chart"></span> التدقيق المالي</button>
 <button data-tab="locks"><span data-ic="lock"></span> سجل القفلات</button>
+<button data-tab="match"><span data-ic="check"></span> مطابقة العمليات</button>
 <button data-tab="set"><span data-ic="sliders"></span> الإعدادات والقوائم</button>
 <button data-tab="adm" id="admTab" style="display:none"><span data-ic="crown"></span> لوحة المدير <span id="admBadge" class="tag out" style="display:none"></span></button>
 </nav>
@@ -320,6 +321,263 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 <div class="card"><div class="tw" id="lkOut"></div></div>
 </section>
 
+<section id="tab-match" class="tab"><div id="maHost"></div></section>
+<template id="maTpl"><style>
+  /* ===== الألوان: الوضع النهاري افتراضيًا ===== */
+  :host { --bg:#f3f4f7; --card:#ffffff; --text:#1a1f2b; --muted:#5f6878; --line:#dfe3ea;
+          --accent:#2563eb; --accent-text:#ffffff;
+          --ok:#15803d; --okbg:#e8f6ee; --okline:#4ade80;
+          --warn:#b45309; --warnbg:#fdf4e0; --warnline:#f59e0b;
+          --bad:#b91c1c; --badbg:#fdeaea; --badline:#f87171; --gray:#eef0f4;
+          --input-bg:#f8f9fb;
+          --shadow:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08); --hshadow:0 2px 10px rgba(16,24,40,.08);
+          --radius:12px; --pad:14px; --gap:12px; --cardh:150px; color-scheme:light; }
+  :host([data-theme="dark"]) { --bg:#0e1117; --card:#171c25; --text:#e7eaf0; --muted:#9ba4b4; --line:#2b3344;
+          --accent:#3b82f6; --accent-text:#ffffff;
+          --ok:#4ade80; --okbg:#12301f; --okline:#22c55e;
+          --warn:#fbbf24; --warnbg:#342a10; --warnline:#d97706;
+          --bad:#f87171; --badbg:#3a1818; --badline:#ef4444; --gray:#1f2531;
+          --input-bg:#111620; --shadow:none; --hshadow:0 2px 12px rgba(0,0,0,.45); color-scheme:dark; }
+
+  * { box-sizing:border-box; }
+  :host { display:block;  margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line);
+           padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; font-weight:700; }
+  .head-end { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .sum { display:flex; gap:6px; flex-wrap:wrap; }
+  main { max-width:1400px; margin:0 auto; padding:var(--gap); }
+
+  /* ===== الشبكة 50/50 ===== */
+  .colhead { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); margin-bottom:var(--gap); }
+  .colhead div { text-align:center; font-weight:700; font-size:15px; padding:10px; background:var(--card);
+                 border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); margin-bottom:var(--gap); align-items:stretch; }
+  .cell { display:flex; flex-direction:column; gap:var(--gap); min-width:0; }
+  .cell.r { border-left:1px dashed var(--line); padding-left:var(--gap); }
+  .cell > .panel { flex:1; }
+
+  /* ===== حالات الصفوف ===== */
+  .pair.p-matched > .cell .rec { border-color:var(--okline); background:var(--okbg); }
+  .pair.p-amount_diff > .cell .rec, .pair.p-duplicate > .cell .rec, .pair.p-invalid > .cell .rec { border-color:var(--warnline); background:var(--warnbg); }
+  .pair.p-only1 > .cell .rec, .pair.p-only2 > .cell .rec { border-color:var(--badline); }
+
+  .empty { min-height:var(--cardh); border:1px dashed var(--line); border-radius:var(--radius); color:var(--muted);
+           display:flex; align-items:center; justify-content:center; font-size:13px; }
+
+  /* ===== البطاقة ===== */
+  .rec { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+         padding:var(--pad); min-height:var(--cardh); display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .rec.low { box-shadow: inset 0 0 0 1px var(--warnline), var(--shadow); }
+  .rec.off { opacity:.55; }
+  .rec-top { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .rec-top label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap; }
+  .rec-mid { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-width:0; }
+  .txid { width:100%; font:500 12.5px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.2px;
+          text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:6px 8px;
+          border:1px solid var(--line); border-radius:8px; background:var(--input-bg); color:var(--text); }
+  .amt { width:100%; font-size:18px; font-weight:700; text-align:center; padding:6px 8px; border:1px solid var(--line);
+         border-radius:8px; background:var(--input-bg); color:var(--text); font-variant-numeric:tabular-nums; -moz-appearance:textfield; }
+  .amt::-webkit-inner-spin-button, .amt::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  .rec-bot { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12px; color:var(--muted); min-width:0; }
+  .rec-bot .src { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .rec-bot .st { flex-shrink:0; }
+
+  /* ===== الحالات ===== */
+  .st { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; }
+  .st-matched { color:var(--ok); background:var(--okbg); }
+  .st-amount_diff, .st-duplicate, .st-invalid { color:var(--warn); background:var(--warnbg); }
+  .st-only1, .st-only2 { color:var(--bad); background:var(--badbg); }
+  .st-excluded, .st-out { color:var(--muted); background:var(--gray); }
+
+  /* ===== لوحات الإدخال ===== */
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+           padding:var(--pad); display:flex; flex-direction:column; gap:var(--gap); min-width:0; }
+  .hint { font-size:12.5px; color:var(--muted); }
+  textarea { width:100%; min-height:110px; resize:vertical; padding:10px; border:1px solid var(--line); border-radius:8px;
+             font:inherit; background:var(--input-bg); color:var(--text); }
+  input[type=text], input[type=number] { font:inherit; color:var(--text); background:var(--input-bg); }
+
+  /* ===== الأزرار: مكدسة عموديًا، بعرض كامل وارتفاع موحد ===== */
+  .btns { display:flex; flex-direction:column; gap:10px; width:100%; }
+  .btn { display:flex; align-items:center; justify-content:center; text-align:center; width:100%; height:46px; margin:0;
+         padding:4px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text);
+         font:inherit; font-size:14px; font-weight:600; line-height:1.3; cursor:pointer; box-sizing:border-box;
+         white-space:normal; overflow-wrap:anywhere; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-text); }
+  .btn.danger { color:var(--bad); }
+  .btn.x { width:auto; height:26px; padding:0 8px; font-size:12px; color:var(--bad); }
+  .btn.theme { width:auto; height:36px; padding:0 14px; font-size:13px; white-space:nowrap; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .file-btn { position:relative; }
+  .file-btn input { display:none; }
+  .pending { font-size:12px; color:var(--muted); min-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  details { font-size:13px; }
+  details summary { cursor:pointer; color:var(--accent); font-weight:600; padding:2px 0; }
+  .manual { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+  .manual input { height:42px; padding:0 10px; border:1px solid var(--line); border-radius:8px; width:100%; box-sizing:border-box; }
+
+  .log { font-size:13px; color:var(--muted); min-height:20px; padding:6px 2px; }
+  .log.err { color:var(--bad); }
+
+  /* ===== التقرير ===== */
+  .report { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+            padding:var(--pad); margin:var(--gap) 0 40px; }
+  .report h2 { font-size:16px; margin:0 0 12px; }
+  .stats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .stat { flex:1 1 130px; border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center; min-width:0; }
+  .stat b.st { font-size:20px; font-weight:700; padding:2px 12px; }
+  .stat span { display:block; font-size:12px; color:var(--muted); margin-top:4px; }
+  .msgs { padding:0; list-style:none; margin:8px 0; }
+  .msgs li { padding:8px 10px; border-radius:8px; margin-bottom:6px; background:var(--gray); font-size:13.5px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .report .row .btn { width:auto; min-width:160px; }
+  .hidden { display:none !important; }
+
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px; z-index:20; }
+  .modal.hidden { display:none !important; }
+  .modal-box { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+               width:100%; max-width:440px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  .modal-box h2 { font-size:16px; margin:0; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label { font-size:13px; color:var(--muted); }
+  .field input, .field select { width:100%; height:42px; padding:0 10px; border:1px solid var(--line); border-radius:8px;
+                                background:var(--input-bg); color:var(--text); font:inherit; box-sizing:border-box; }
+  .modal-note { font-size:12.5px; color:var(--muted); background:var(--gray); padding:8px 10px; border-radius:8px; }
+  .modal-actions { display:flex; gap:10px; }
+  .modal-actions .btn { width:auto; flex:1; }
+
+  @media (max-width:600px) {
+    :host { --gap:8px; --pad:10px; --cardh:140px; }
+    main { padding:8px; }
+    .colhead div { font-size:13px; padding:8px; }
+    .txid { font-size:11px; padding:5px 6px; }
+    .amt { font-size:15px; padding:5px 4px; }
+    .rec-top { font-size:11px; }
+    .btn { font-size:13px; height:44px; }
+  }
+
+  /* ===== الترويسة ===== */
+  .topwrap { position:relative; z-index:2; background:var(--card); border-bottom:1px solid var(--line); box-shadow:var(--hshadow); }
+  header.topbar { position:static; background:transparent; border:0; box-shadow:none; padding:14px 20px;
+                  display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .topbar .brand { margin:0; font-size:19px; font-weight:800; letter-spacing:.2px; color:var(--text); }
+  .topbar .actions { display:flex; gap:10px; align-items:center; }
+  .topbar .actions .btn.theme { height:38px; min-width:132px; width:auto; padding:0 14px; font-size:13.5px; margin:0; }
+  .stats-bar { padding:0 20px 14px; }
+  .stats-bar:has(.sum:empty) { display:none; }
+  .stats-bar .sum { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .stats-bar .sum .st { display:flex; align-items:center; justify-content:center; height:40px; padding:0 10px;
+                        border-radius:10px; font-size:13px; font-weight:600; text-align:center; white-space:nowrap;
+                        overflow:hidden; text-overflow:ellipsis; border:1px solid transparent; }
+  .stats-bar .sum .st-matched { border-color:var(--okline); }
+  .stats-bar .sum .st-amount_diff { border-color:var(--warnline); }
+  .stats-bar .sum .st-only1, .stats-bar .sum .st-only2 { border-color:var(--badline); }
+  main { padding-top:22px; }
+  .colhead { margin-bottom:14px; }
+  .pair { margin-bottom:14px; }
+  @media (max-width:600px) {
+    header.topbar { padding:12px 14px; }
+    .topbar .brand { font-size:16px; }
+    .topbar .actions { gap:8px; }
+    .topbar .actions .btn.theme { height:36px; min-width:0; padding:0 10px; font-size:12.5px; flex:1 1 0; }
+    .stats-bar { padding:0 14px 12px; }
+    .stats-bar .sum { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .stats-bar .sum .st { height:38px; font-size:12.5px; }
+    main { padding-top:16px; }
+  }
+.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}.chipgrid{display:grid !important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) !important;gap:6px !important;align-items:stretch;}.chipgrid .st{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px !important;height:auto !important;padding:5px 4px !important;font-size:11px !important;line-height:1.25 !important;white-space:normal !important;overflow:hidden;border-radius:10px !important;border:1px solid transparent;font-weight:600;min-width:0;}.chipgrid .st-matched{border-color:var(--okline) !important}.chipgrid .st-amount_diff,.chipgrid .st-duplicate{border-color:var(--warnline) !important}.chipgrid .st-only1,.chipgrid .st-only2{border-color:var(--badline) !important}@media (max-width:600px){.chipgrid{gap:4px !important}.chipgrid .st{font-size:10.5px !important;padding:4px 3px !important}}</style>
+
+<div class="topwrap">
+  <header class="topbar">
+    <h1 class="brand">مطابقة العمليات</h1>
+    <div class="actions">
+      
+      <button class="btn theme" id="btnTheme" type="button">☀️ نهاري</button>
+    </div>
+  </header>
+  <div class="stats-bar">
+    <div class="sum chipgrid" id="sum" style="--n:4"></div>
+  </div>
+</div>
+
+<main>
+  <div class="colhead">
+    <div>الإشعارات</div>
+    <div>صور المبالغ (الوارد)</div>
+  </div>
+
+  <!-- لوحة الإدخال -->
+  <div class="pair" id="inputs">
+    <div class="cell r">
+      <div class="panel">
+        <textarea id="notifText" placeholder="الصق نص إشعار أو عدة إشعارات هنا..."></textarea>
+        <button class="btn primary full" id="btnText">استخراج من النص</button>
+        <div class="btns">
+          <label class="btn file-btn">اختيار صور<input type="file" id="notifFiles" accept="image/*" multiple></label>
+          <button class="btn primary" id="btnNImg">استخراج من الصور</button>
+        </div>
+        <div class="pending" id="pendN"></div>
+        <details>
+          <summary>إضافة يدوية</summary>
+          <div class="manual">
+            <input type="text" dir="ltr" id="mTx1" placeholder="رقم العملية">
+            <input type="number" dir="ltr" id="mAmt1" placeholder="المبلغ">
+            <button class="btn" data-manual="1">إضافة</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="cell">
+      <div class="panel">
+        <div class="hint">ارفع صور كشف الحساب. يُستخرج الوارد فقط، والصادر يُستبعد تلقائيًا.</div>
+        <div class="btns">
+          <label class="btn file-btn">اختيار صور<input type="file" id="amountFiles" accept="image/*" multiple></label>
+          <button class="btn primary" id="btnAImg">استخراج من الصور</button>
+        </div>
+        <div class="pending" id="pendA"></div>
+        <details>
+          <summary>إضافة يدوية</summary>
+          <div class="manual">
+            <input type="text" dir="ltr" id="mTx2" placeholder="رقم العملية">
+            <input type="number" dir="ltr" id="mAmt2" placeholder="المبلغ">
+            <button class="btn" data-manual="2">إضافة</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <!-- صفوف المطابقة -->
+  <div id="rows"></div>
+
+  <!-- التقرير -->
+  <section class="report" id="report">
+    <h2>التقرير النهائي</h2>
+    <div class="chipgrid" id="stats" style="--n:5"></div>
+    <ul class="msgs" id="msgs"></ul>
+    <p id="totals" style="margin:8px 0"></p>
+    <div class="row">
+      <button class="btn primary" id="btnFull">عرض التقرير النهائي</button>
+      <button class="btn" id="btnCsv">تصدير Excel (CSV)</button>
+      <button class="btn danger" id="btnClear">مسح الدفعة</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0">للطباعة أو حفظ PDF استخدم خيار Export ← PDF من قائمة العارض.</p>
+  </section>
+  <section class="report hidden" id="fullReport">
+    <h2>التقرير النهائي</h2>
+    <textarea id="reportText" readonly style="min-height:340px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="btnCopy">نسخ التقرير</button>
+      <button class="btn" id="btnTxt">تصدير كنص (TXT)</button>
+      <button class="btn" id="btnRefresh">تحديث التقرير</button>
+    </div>
+  </section>
+</main>
+
+</template>
 <section id="tab-set" class="tab">
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
 
@@ -535,7 +793,7 @@ async function openImg(id){
  if(b){imgUrl=URL.createObjectURL(b);const im=new Image();im.src=imgUrl;im.alt='صورة الإشعار';im.style.cssText='max-width:100%;border-radius:12px';$('#imgBox').appendChild(im)}
  else{const p=document.createElement('div');p.className='empty';p.textContent='لا توجد صورة مرفقة';$('#imgBox').appendChild(p)}
 }
-let gf='',gUrls=[],gSeq=0,galOn=true;
+let gf='',gUrls=[],gSeq=0,galOn=false;
 const lk=id=>{const o=D.ops.find(x=>x.id===id);return !!(o&&o.lockId)};
 async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
 async function renderGallery(){
@@ -711,16 +969,16 @@ document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.
 
 function other(o){return o.type==='in'?esc(o.from||'—'):`${esc(o.toName||'—')}<br><small style="color:var(--mu)">${esc(o.to)}</small>`}
 let fType='',fCat='';
-function filtered(){
+function filtered(ignoreCard){
  const v=id=>{const e=$('#'+id);return e?e.value.trim():''},fa=v('fAcc'),fr=v('fRec'),q=v('fQ').toLowerCase(),day=v('fDay'),df=v('fFrom'),dt=v('fTo'),mn=parseFloat(v('fMin')),mx=parseFloat(v('fMax')),am=parseFloat(v('fAmt')),rf=v('fRef').toLowerCase(),bt=v('fBatch');
- return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return !o.lockId&&(!fType||o.type===fType)&&(!fCat||cat(o)===fCat)&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
+ return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return !o.lockId&&(ignoreCard||!fType||o.type===fType)&&(ignoreCard||!fCat||cat(o)===fCat)&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
 }
 function renderOps(){
  const sel=(id,obj,all,lab)=>{const el=$(id),v=el.value;el.innerHTML=`<option value="">${all}</option>`+Object.keys(obj).map(k=>`<option value="${k}">${esc(lab(k))}</option>`).join('');if(v&&obj[v])el.value=v};
  sel('#fAcc',D.mine,'كل حساباتي',an);sel('#fRec',D.rec,'كل المستلمين',k=>(D.rec[k].name||'—')+' — '+k);
  const l=filtered(),n=['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].filter(i=>{const e=$('#'+i);return e&&e.value.trim()}).length;
  $('#advBtn').innerHTML=ic('filter')+' تصفية متقدمة'+(n?` <span class="tag">${n}</span>`:'');
- const lt=l.filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
+ const lt=filtered(true).filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
  $('#tot').innerHTML=kpi('blue','list','عدد النتائج',lt.length,'','عدد العمليات المعروضة (الدفعة الحالية)','data-kf="all"')+kpi('green','arrow','إجمالي الوارد','<span dir="ltr">'+fmt(ti)+'</span>','','مجموع المبالغ المستلمة (SDG)','data-kf="in"')+kpi('red','trend','إجمالي الصادر','<span dir="ltr">'+fmt(to)+'</span>','','مجموع المبالغ المحوَّلة (SDG)','data-kf="out"')+kpi('gold','coins','الصافي (وارد − صادر)',money(ti-to),ti-to<0?'n-rd':'n-go','الوارد ناقص الصادر','data-kf="all"');
  const gm={};l.forEach(o=>{if(o.grp)(gm[o.grp]=gm[o.grp]||[]).push(o)});const seen={};
  const rowOf=o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}" title="حذف" aria-label="حذف">${ic('trash')} حذف</button></td></tr>`;
@@ -1147,6 +1405,453 @@ try{const mo=new MutationObserver(fitSoon);['#tot','#auditBox','#admStats'].forE
 addEventListener('resize',fitSoon);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
 fillIcons();applyTheme();boot();
+</script>
+<script>
+(function(){
+const host = document.getElementById('maHost');
+const root = host.attachShadow({mode:'open'});
+root.appendChild(document.getElementById('maTpl').content.cloneNode(true));
+(function(root, host){
+
+// ---------- الأدوات ----------
+const $ = id => root.getElementById(id);
+const LABEL = {
+  matched:'مطابق', amount_diff:'اختلاف في المبلغ', only1:'في الإشعارات فقط', only2:'في الصور فقط',
+  duplicate:'رقم مكرر', invalid:'بيانات ناقصة', excluded:'مستبعد', out:'صادر (لا يُطابَق)'
+};
+const ORDER = ['matched','amount_diff','duplicate','invalid','only1','only2','excluded'];
+const ERR = {
+  not_granted:'لم يُسمح للتطبيق باستخدام Claude', sampling_disabled:'Claude غير متاح لهذا الحساب',
+  rate_limited:'طلبات كثيرة، انتظر ثم أعد المحاولة', image_rejected:'الصورة غير مقبولة (نوع أو حجم)',
+  refused:'رفض النموذج هذا الطلب', invalid_json:'تعذّر قراءة الرد، أعد المحاولة',
+  upstream_error:'خطأ مؤقت في الاتصال، أعد المحاولة', images_unavailable:'هذا العرض لا يدعم إرسال الصور',
+  prompt_too_large:'النص أطول من الحد المسموح'
+};
+function normDigits(s) {
+  return String(s ?? '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+}
+function normTx(s) { return normDigits(s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function normAmt(v) {
+  const n = parseFloat(normDigits(String(v ?? '')).replace(/[,\s]/g, ''));
+  return isNaN(n) ? NaN : n;
+}
+function fmt(n) { return isFinite(n) ? n.toLocaleString('en-US') : '—'; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function setLog(msg, err = false) { const l = $('log'); l.textContent = msg; l.className = 'log' + (err ? ' err' : ''); }
+function errMsg(e) { return ERR[e?.code] || e?.message || 'خطأ غير متوقع'; }
+
+// ---------- Claude (capability: sample) ----------
+let sample = null, downloads = null, limits = null;
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use) return;
+  try { sample = await c.use('sample'); } catch (_) {}
+  try { downloads = await c.use('downloads'); } catch (_) {}
+  if (!downloads) $('btnCsv').classList.add('hidden');
+  if (sample && sample.limits) { try { limits = await sample.limits(); } catch (_) {} }
+  if (!sample) setLog('خاصية Claude غير متاحة في هذا العرض. الإدخال اليدوي متاح.', true);
+})();
+
+const RULES = `أعد النتيجة كمصفوفة JSON فقط بلا أي نص أو Markdown. كل عنصر بالشكل:
+{"txId":"...","amount":0,"sign":"+","confidence":"high","raw":"..."}
+- txId: أرقام رقم العملية فقط. في كشف بنك كاش يأتي بعد "Transfe," مثل Transfe,20043452681 فيكون "20043452681".
+- amount: رقم بلا فواصل، والأرقام العربية تُحوَّل إلى لاتينية.
+- sign: "+" للوارد و"-" للصادر (وإن لم يظهر الاتجاه فـ "+").
+- confidence: "low" إن كانت الأرقام غير واضحة، "medium" إن وُجد احتمال خطأ، "high" إن كانت واضحة.
+- raw: النص الذي قرأته لهذا السجل.
+استخرج كل السجلات الظاهرة فقط ولا تخترع سجلات. إن لم يوجد شيء فأعد [].`;
+
+async function askClaude(prompt, images = []) {
+  const key = (typeof S !== 'undefined' && S && S.claudeKey) ? String(S.claudeKey).trim() : '';
+  if (key) {
+    if (/[^\x21-\x7E]/.test(key)) throw { code: 'bad_key', message: 'مفتاح Claude API يحتوي على أحرف غير إنجليزية' };
+    const content = [];
+    for (const b of images) {
+      const data = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result).split(',')[1]);
+        r.onerror = () => rej(new Error('تعذر قراءة الصورة'));
+        r.readAsDataURL(b);
+      });
+      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
+    }
+    content.push({ type: 'text', text: prompt });
+    let res;
+    try {
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({ model: (typeof MODEL !== 'undefined' ? MODEL : 'claude-sonnet-5-5'), max_tokens: 3000, messages: [{ role: 'user', content }] })
+      });
+    } catch (e) { throw { code: 'network', message: 'تعذر الاتصال بـ Claude API' }; }
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw { code: 'http', message: 'خطأ من Claude API (' + res.status + '): ' + ((j.error && j.error.message) || '') };
+    }
+    const data = await res.json();
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const s = text.replace(/```json|```/g, '').trim();
+    const a = s.indexOf('['), z = s.lastIndexOf(']');
+    if (a < 0 || z < 0) throw { code: 'invalid_json', message: 'تعذّر قراءة الرد، أعد المحاولة' };
+    return JSON.parse(s.slice(a, z + 1));
+  }
+  // لا يوجد مفتاح في الإعدادات الرئيسية: استخدام Claude المرتبط بالمنصة (كما في المدقق المالي)
+  if (!sample) throw { code: 'not_granted', message: 'لا يوجد مفتاح Claude API في الإعدادات الرئيسية' };
+  const opts = { modelTier: 'default' };
+  if (images.length) opts.images = images;
+  const data = await sample.json(prompt, opts);
+  return Array.isArray(data) ? data : (data?.records || []);
+}
+
+function toRecord(x, col, src) {
+  const sign = x.sign === '-' ? '-' : '+';
+  return {
+    id: ++uid, col, src,
+    txId: normTx(x.txId),
+    amount: normAmt(x.amount),
+    sign,
+    confidence: ['high','medium','low'].includes(x.confidence) ? x.confidence : 'low',
+    raw: String(x.raw || ''),
+    include: !(col === 2 && sign === '-'),
+    status: '', stKey: ''
+  };
+}
+
+// ---------- الصور ----------
+function fileToJpegBlob(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('تعذر تجهيز الصورة')), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => reject(new Error('تعذر قراءة الصورة ' + file.name));
+    img.src = url;
+  });
+}
+
+const pending = { 1: [], 2: [] };
+async function addFiles(col, files) {
+  for (const f of files) {
+    try { pending[col].push({ name: f.name, blob: await fileToJpegBlob(f) }); }
+    catch (e) { setLog(e.message, true); }
+  }
+  renderPending();
+}
+function renderPending() {
+  $('pendN').textContent = pending[1].length ? 'بانتظار الاستخراج: ' + pending[1].map(p => p.name).join('، ') : '';
+  $('pendA').textContent = pending[2].length ? 'بانتظار الاستخراج: ' + pending[2].map(p => p.name).join('، ') : '';
+}
+
+// ---------- الاستخراج ----------
+let busy = false;
+async function extractText() {
+  const txt = $('notifText').value.trim();
+  if (!txt) return setLog('الصق نص الإشعار أولًا', true);
+  if (busy) return;
+  busy = true; setLog('جارٍ استخراج الإشعارات من النص...');
+  try {
+    const arr = await askClaude('هذه إشعارات بنكية بالجنيه السوداني:\n' + txt + '\n' + RULES);
+    arr.forEach(x => records.push(toRecord(x, 1, 'نص إشعار')));
+    $('notifText').value = '';
+    setLog(`تم استخراج ${arr.length} سجل من النص`);
+    renderAll();
+  } catch (e) { setLog(errMsg(e), true); }
+  finally { busy = false; }
+}
+
+async function extractImages(col) {
+  if (busy) return;
+  const list = pending[col];
+  if (!list.length) return setLog('لا توجد صور مرفوعة في هذا العمود', true);
+  busy = true;
+  const src = col === 1 ? 'صورة إشعار' : 'صورة مبالغ';
+  for (const img of list) {
+    setLog(`جارٍ قراءة ${img.name} ...`);
+    try {
+      const arr = await askClaude('هذه صورة كشف حساب أو إشعارات بنكية بالجنيه السوداني.\n' + RULES, [img.blob]);
+      arr.forEach(x => records.push(toRecord(x, col, src)));
+      setLog(`تم استخراج ${arr.length} سجل من ${img.name}`);
+    } catch (e) { setLog(`فشل ${img.name}: ${errMsg(e)}`, true); }
+  }
+  pending[col] = [];
+  $(col === 1 ? 'notifFiles' : 'amountFiles').value = '';
+  busy = false;
+  renderPending(); renderAll();
+}
+
+// ---------- السجلات والمطابقة ----------
+let records = [];
+let uid = 0;
+
+function compute() {
+  records.forEach(r => { r.status = ''; r.stKey = ''; });
+  const groups = new Map();
+  records.forEach(r => {
+    const key = r.txId || ('_' + r.id);
+    if (!groups.has(key)) groups.set(key, { txId: r.txId, a: [], b: [], first: r.id });
+    (r.col === 1 ? groups.get(key).a : groups.get(key).b).push(r);
+  });
+
+  const counts = { matched:0, amount_diff:0, only1:0, only2:0, duplicate:0, invalid:0, excluded:0 };
+  const rows = [];
+  for (const g of groups.values()) {
+    g.a.concat(g.b).forEach(r => {
+      if (!r.include) { r.stKey = (r.col === 2 && r.sign === '-') ? 'out' : 'excluded'; r.status = LABEL[r.stKey]; }
+    });
+    const a = g.a.filter(r => r.include);
+    const b = g.b.filter(r => r.include && r.sign !== '-');
+    const all = [...a, ...b];
+    let st;
+    if (!all.length) st = 'excluded';
+    else if (all.some(r => !g.txId || !isFinite(r.amount))) st = 'invalid';
+    else if (a.length > 1 || b.length > 1) st = 'duplicate';
+    else if (a.length && b.length) st = Math.abs(a[0].amount - b[0].amount) < 0.5 ? 'matched' : 'amount_diff';
+    else st = a.length ? 'only1' : 'only2';
+    all.forEach(r => { r.stKey = st; r.status = LABEL[st]; });
+    counts[st]++;
+    rows.push({
+      key: g.txId || 'x' + g.first, st, a: g.a, b: g.b,
+      sumA: a.reduce((s, r) => s + (isFinite(r.amount) ? r.amount : 0), 0),
+      sumB: b.reduce((s, r) => s + (isFinite(r.amount) ? r.amount : 0), 0),
+      hasA: a.length > 0, hasB: b.length > 0, first: g.first
+    });
+  }
+  rows.sort((x, y) => ORDER.indexOf(x.st) - ORDER.indexOf(y.st) || x.first - y.first);
+  const col1Sum = records.filter(r => r.col === 1 && r.include && isFinite(r.amount)).reduce((s, r) => s + r.amount, 0);
+  const col2Sum = records.filter(r => r.col === 2 && r.include && r.sign !== '-' && isFinite(r.amount)).reduce((s, r) => s + r.amount, 0);
+  return { rows, counts, col1Sum, col2Sum };
+}
+
+function recHTML(r) {
+  const confTxt = {high:'ثقة عالية', medium:'ثقة متوسطة', low:'ثقة منخفضة', manual:'يدوي'}[r.confidence] || '';
+  return `<div class="rec ${r.confidence === 'low' ? 'low' : ''} ${r.include ? '' : 'off'}">
+    <div class="rec-top">
+      <label><input type="checkbox" data-id="${r.id}" data-f="include" ${r.include ? 'checked' : ''}> ضمن المطابقة</label>
+      <button class="btn x" data-del="${r.id}" title="حذف">✕</button>
+    </div>
+    <div class="rec-mid">
+      <input class="txid" type="text" dir="ltr" value="${esc(r.txId)}" placeholder="رقم العملية" data-id="${r.id}" data-f="txId">
+      <input class="amt" type="number" dir="ltr" value="${isFinite(r.amount) ? r.amount : ''}" placeholder="المبلغ" data-id="${r.id}" data-f="amount">
+    </div>
+    <div class="rec-bot">
+      <span class="src" title="${esc(r.src)}">${esc(r.src)}${confTxt ? ' · ' + confTxt : ''}</span>
+      <span class="st st-${r.stKey}">${esc(r.status)}</span>
+    </div>
+  </div>`;
+}
+
+function renderRows(res) {
+  const empty = '<div class="empty">—</div>';
+  $('rows').innerHTML = res.rows.map(row => `
+    <div class="pair p-${row.st}">
+      <div class="cell r">${row.a.map(recHTML).join('') || empty}</div>
+      <div class="cell">${row.b.map(recHTML).join('') || empty}</div>
+    </div>`).join('') || '<div class="empty" style="min-height:120px">لا توجد سجلات بعد</div>';
+}
+
+function renderSummary(res) {
+  const c = res.counts;
+  $('sum').innerHTML = [
+    `<span class="st st-matched">مطابق: ${c.matched}</span>`,
+    `<span class="st st-amount_diff">اختلاف مبلغ: ${c.amount_diff}</span>`,
+    `<span class="st st-only1">إشعارات فقط: ${c.only1}</span>`,
+    `<span class="st st-only2">صور فقط: ${c.only2}</span>`
+  ].join('');
+}
+
+function renderReport(res) {
+  const c = res.counts;
+  $('stats').innerHTML = [
+    ['مطابق', c.matched, 'matched'], ['اختلاف في المبلغ', c.amount_diff, 'amount_diff'],
+    ['في الإشعارات فقط', c.only1, 'only1'], ['في الصور فقط', c.only2, 'only2'],
+    ['مكرر / ناقص', c.duplicate + c.invalid, 'duplicate']
+  ].map(([l, n, k]) => `<span class="st st-${k}">${l}: ${n}</span>`).join('');
+
+  const m = [];
+  if (c.only1) m.push(`في العمود الأول ${c.only1 === 1 ? 'توجد عملية واحدة' : 'توجد عدد ' + c.only1 + ' من العمليات'} لم تجد ما يطابقها.`);
+  if (c.only2) m.push(`في العمود الثاني ${c.only2 === 1 ? 'توجد عملية واحدة' : 'توجد عدد ' + c.only2 + ' من العمليات'} لم تجد ما يطابقها.`);
+  if (c.amount_diff) m.push(`يوجد ${c.amount_diff} من أرقام العمليات المتطابقة لكن بمبالغ مختلفة.`);
+  if (c.duplicate) m.push(`يوجد ${c.duplicate} من أرقام العمليات المكررة داخل أحد العمودين.`);
+  if (c.invalid) m.push(`يوجد ${c.invalid} من السجلات الناقصة (رقم عملية أو مبلغ غير صالح).`);
+  if (!m.length && res.rows.length) m.push('تمت مطابقة جميع العمليات وأرقامها.');
+  $('msgs').innerHTML = m.map(x => `<li>${esc(x)}</li>`).join('');
+
+  const diff = res.col1Sum - res.col2Sum;
+  $('totals').innerHTML = `مجموع الإشعارات: <b>${fmt(res.col1Sum)}</b> جنيه — مجموع الوارد في الصور: <b>${fmt(res.col2Sum)}</b> جنيه — ` +
+    (Math.abs(diff) < 0.5 ? `<span class="st st-matched">المجموعان متساويان</span>`
+                          : `<span class="st st-amount_diff">الفرق: ${fmt(diff)} جنيه</span>`);
+}
+
+function renderAll() {
+  const res = compute();
+  renderSummary(res);
+  renderRows(res);
+  renderReport(res);
+}
+
+// ---------- الأحداث ----------
+$('rows').addEventListener('change', e => {
+  const t = e.target, id = +t.dataset.id;
+  const r = records.find(x => x.id === id);
+  if (!r || !t.dataset.f) return;
+  if (t.dataset.f === 'include') r.include = t.checked;
+  else if (t.dataset.f === 'txId') r.txId = normTx(t.value);
+  else if (t.dataset.f === 'amount') r.amount = normAmt(t.value);
+  renderAll();
+});
+$('rows').addEventListener('click', e => {
+  const id = e.target.dataset.del;
+  if (!id) return;
+  records = records.filter(r => r.id !== +id);
+  renderAll();
+});
+
+root.querySelectorAll('[data-manual]').forEach(btn => btn.addEventListener('click', () => {
+  const col = +btn.dataset.manual;
+  const txId = normTx($(col === 1 ? 'mTx1' : 'mTx2').value);
+  const amount = normAmt($(col === 1 ? 'mAmt1' : 'mAmt2').value);
+  if (!txId && isNaN(amount)) return setLog('أدخل رقم العملية أو المبلغ', true);
+  records.push({ id: ++uid, col, src: 'إدخال يدوي', txId, amount, sign: '+',
+                 confidence: 'manual', raw: '', include: true, status: '', stKey: '' });
+  $(col === 1 ? 'mTx1' : 'mTx2').value = ''; $(col === 1 ? 'mAmt1' : 'mAmt2').value = '';
+  renderAll();
+}));
+
+$('notifFiles').addEventListener('change', e => addFiles(1, [...e.target.files]));
+$('amountFiles').addEventListener('change', e => addFiles(2, [...e.target.files]));
+$('btnText').onclick = extractText;
+$('btnNImg').onclick = () => extractImages(1);
+$('btnAImg').onclick = () => extractImages(2);
+
+$('btnCsv').onclick = async () => {
+  if (!records.length) return setLog('لا توجد بيانات للتصدير', true);
+  if (!downloads) return setLog('التنزيل غير متاح في هذا العرض', true);
+  const head = ['العمود','رقم العملية','المبلغ','الاتجاه','الثقة','المصدر','ضمن المطابقة','الحالة'];
+  const lines = [head.join(',')];
+  [...records].sort((a, b) => a.col - b.col || a.id - b.id).forEach(r => {
+    const cells = [r.col === 1 ? 'الإشعارات' : 'صور المبالغ', r.txId, isFinite(r.amount) ? r.amount : '',
+                   r.sign, r.confidence, r.src, r.include ? 'نعم' : 'لا', r.status];
+    lines.push(cells.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(','));
+  });
+  try {
+    await downloads.save({ filename: 'مطابقة-العمليات.csv', data: '\uFEFF' + lines.join('\n') });
+    setLog('تم حفظ الملف');
+  } catch (e) {
+    if (e?.code !== 'declined') setLog('تعذر حفظ الملف: ' + (e?.code || ''), true);
+  }
+};
+
+let clearArmed = false;
+$('btnClear').onclick = () => {
+  if (!clearArmed) {
+    clearArmed = true;
+    $('btnClear').textContent = 'اضغط مرة أخرى للتأكيد';
+    setTimeout(() => { clearArmed = false; $('btnClear').textContent = 'مسح الدفعة'; }, 3000);
+    return;
+  }
+  clearArmed = false;
+  $('btnClear').textContent = 'مسح الدفعة';
+  records = []; pending[1] = []; pending[2] = [];
+  $('notifFiles').value = ''; $('amountFiles').value = '';
+  renderPending(); renderAll(); setLog('');
+};
+
+// ---------- التقرير النهائي المفصل ----------
+function buildReport(res) {
+  const c = res.counts, L = [], diff = res.col1Sum - res.col2Sum;
+  const nm = k => k.startsWith('x') ? '(بدون رقم عملية)' : k;
+  L.push('تقرير مطابقة العمليات');
+  L.push('تاريخ الإنشاء: ' + new Date().toLocaleString('ar'));
+  L.push('');
+  L.push('أولًا: ملخص المطابقة');
+  L.push(`- عمليات متطابقة: ${c.matched}`);
+  L.push(`- اختلاف في المبلغ: ${c.amount_diff}`);
+  L.push(`- موجودة في الإشعارات فقط: ${c.only1}`);
+  L.push(`- موجودة في صور المبالغ فقط: ${c.only2}`);
+  L.push(`- أرقام مكررة أو بيانات ناقصة: ${c.duplicate + c.invalid}`);
+  L.push(`- مستبعدة أو صادرة: ${c.excluded}`);
+  L.push('');
+  L.push('ثانيًا: الإجماليات');
+  L.push(`- مجموع العمود الأول (الإشعارات): ${fmt(res.col1Sum)} جنيه`);
+  L.push(`- مجموع العمود الثاني (الوارد من الصور): ${fmt(res.col2Sum)} جنيه`);
+  L.push(Math.abs(diff) < 0.5 ? '- النتيجة: المجموعان متساويان' : `- النتيجة: يوجد فرق قدره ${fmt(Math.abs(diff))} جنيه`);
+  L.push('');
+  L.push('ثالثًا: العمليات غير المتطابقة ومواقعها');
+  const bad = res.rows.filter(r => r.st !== 'matched' && r.st !== 'excluded');
+  if (!bad.length) L.push('- لا توجد عمليات غير متطابقة.');
+  bad.forEach(r => {
+    let where;
+    if (r.hasA && r.hasB) where = `موجودة في الطرفين بمبلغين مختلفين (الإشعارات: ${fmt(r.sumA)}، الصور: ${fmt(r.sumB)})`;
+    else if (r.hasA) where = `موجودة في العمود الأول (الإشعارات) فقط، مبلغها ${fmt(r.sumA)}`;
+    else where = `موجودة في العمود الثاني (صور المبالغ) فقط، مبلغها ${fmt(r.sumB)}`;
+    L.push(`- ${nm(r.key)} | ${LABEL[r.st]} | ${where}`);
+  });
+  L.push('');
+  L.push('رابعًا: العمليات المتطابقة');
+  const ok = res.rows.filter(r => r.st === 'matched');
+  if (!ok.length) L.push('- لا توجد عمليات متطابقة.');
+  ok.forEach(r => L.push(`- ${r.key} | ${fmt(r.sumA)} جنيه`));
+  return L.join('\n');
+}
+function showFullReport() {
+  if (!records.length) return setLog('لا توجد بيانات لإنشاء تقرير', true);
+  $('reportText').value = buildReport(compute());
+  $('fullReport').classList.remove('hidden');
+  $('fullReport').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function copyReport() {
+  const ta = $('reportText');
+  try { await navigator.clipboard.writeText(ta.value); setLog('تم نسخ التقرير'); }
+  catch (_) {
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); setLog('تم نسخ التقرير'); }
+    catch (__) { setLog('انسخ النص يدويًا من المربع', true); }
+  }
+}
+$('btnFull').onclick = showFullReport;
+$('btnRefresh').onclick = showFullReport;
+$('btnCopy').onclick = copyReport;
+$('btnTxt').onclick = async () => {
+  if (!downloads) return setLog('التنزيل غير متاح في هذا العرض', true);
+  try { await downloads.save({ filename: 'تقرير-المطابقة.txt', data: '\uFEFF' + $('reportText').value }); setLog('تم حفظ التقرير'); }
+  catch (e) { if (e?.code !== 'declined') setLog('تعذر حفظ الملف', true); }
+};
+
+// ---------- الوضع النهاري / الليلي ----------
+(function () {
+  const el = host;
+  const apply = t => {
+    el.dataset.theme = t;
+    $('btnTheme').textContent = t === 'dark' ? '☀️ نهاري' : '🌙 ليلي';
+  };
+  let saved = 'light';
+  try { saved = localStorage.getItem('ma-theme') || 'light'; } catch (_) {}
+  apply(saved === 'dark' ? 'dark' : 'light');
+  $('btnTheme').onclick = () => {
+    const t = el.dataset.theme === 'dark' ? 'light' : 'dark';
+    apply(t);
+    try { localStorage.setItem('ma-theme', t); } catch (_) {}
+  };
+})();
+
+renderPending();
+renderAll();
+
+})(root, host);
+})();
 </script>
 </body>
 </html>
