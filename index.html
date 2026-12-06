@@ -878,6 +878,7 @@ function addMulti(o){
   const t=(x&&x.type)==='out'?'out':(x&&x.type)==='in'?'in':(o.type==='out'?'out':'in');
   pt[t].push({amount,ref:String((x&&x.ref)||'').trim(),date:String((x&&x.datetime)||o.datetime||'').slice(0,16)||today(),note})});
  const groups=[];let skipped=0;
+ const isInt=!!(from&&to&&from!==to&&D.mine[from]&&D.mine[to]);
  for(const type of ['in','out']){
   let items=pt[type].filter(x=>{if(x.ref&&D.ops.some(y=>y.ref===x.ref)){skipped++;return false}return true});
   if(!items.length)continue;
@@ -887,7 +888,9 @@ function addMulti(o){
   if(!D.mine[acct])D.mine[acct]={name:'',opening:0,batch:1};
   if(type==='out'&&to){if(!D.rec[to])D.rec[to]={name:nm};else if(!D.rec[to].name&&nm)D.rec[to].name=nm}
   const gid=uid(),ops=items.map((x,i)=>({id:i?uid():gid,type,amount:x.amount,date:x.date,acct,from:type==='in'?from:acct,to:type==='out'?to:acct,toName:type==='out'?(nm||(D.rec[to]||{}).name||''):'',ref:x.ref,note:x.note,batch:D.mine[acct].batch||1,hash:i?'':(o.hash||''),img:false,grp:gid}));
-  D.ops.push(...ops);groups.push({gid,ops})}
+  D.ops.push(...ops);
+  if(isInt&&type==='out'){const legs=ops.map(op=>{const xi=uid();op.xfer=xi;return {id:xi,type:'in',amount:op.amount,date:op.date,acct:to,from,to,toName:'',ref:op.ref,note:op.note,batch:D.mine[to].batch||1,hash:'',img:false,grp:gid,xfer:op.id}});D.ops.push(...legs)}
+  groups.push({gid,ops})}
  if(!groups.length)return skipped?'dup':null;
  persist();renderAll();return {groups,n:groups.reduce((s,g)=>s+g.ops.length,0)};
 }
@@ -896,6 +899,12 @@ function addOp(o){
  if(!(amount>0)||(!from&&!to))return null;
  if(ref&&D.ops.some(x=>x.ref===ref))return 'dup';
  let note=String(o.note||'').trim();if(/^n\/?a$/i.test(note))note='';
+ if(from&&to&&from!==to&&D.mine[from]&&D.mine[to]){
+  const xo=uid(),xi=uid(),dt=String(o.datetime||'').slice(0,16)||today();
+  const out={id:xo,type:'out',amount,date:dt,acct:from,from,to,toName:D.mine[to].name||to,ref,note,batch:D.mine[from].batch||1,hash:o.hash||'',img:false,xfer:xi};
+  const inn={id:xi,type:'in',amount,date:dt,acct:to,from,to,toName:'',ref,note,batch:D.mine[to].batch||1,hash:'',img:false,xfer:xo};
+  D.ops.push(out,inn);persist();renderAll();return out;
+ }
  const type=(D.mine[to]&&!D.mine[from])?'in':'out',acct=type==='in'?to:from;
  if(!acct)return null;
  if(!D.mine[acct])D.mine[acct]={name:'',opening:0,batch:1};
@@ -1201,7 +1210,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='restore'){toast('⚠ اختر ملفين معاً من مجلد التنزيلات: ملف JSON وملف ZIP');$('#restoreFile').click()}
  else if(act==='viewAcc'){showTab('ops');renderOps();$('#fAcc').value=id;$('#fRec').value='';renderOps()}
  else if(act==='viewRec'){showTab('ops');renderOps();$('#fRec').value=id;$('#fAcc').value='';renderOps()}
- else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){D.ops=D.ops.filter(o=>o.id!==id);IMG.del(id).catch(()=>{});persist();renderAll()}}
+ else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){const victims=new Set([id]);const self=D.ops.find(o=>o.id===id);if(self&&self.xfer)victims.add(self.xfer);D.ops.forEach(o=>{if(o.xfer===id)victims.add(o.id)});D.ops=D.ops.filter(o=>!victims.has(o.id));victims.forEach(v=>IMG.del(v).catch(()=>{}));persist();renderAll()}}
  else if(act==='delMine'){const n=D.ops.filter(o=>o.acct===id).length;if(await ask('حذف الحساب'+(n?` و${n} عملية مرتبطة به`:'')+'؟')){D.ops.filter(o=>o.acct===id).forEach(o=>IMG.del(o.id).catch(()=>{}));delete D.mine[id];D.ops=D.ops.filter(o=>o.acct!==id);persist();renderAll()}}
  else if(act==='delRec'){if(await ask('حذف المستلم من القائمة؟ (تبقى عملياته المسجلة)')){delete D.rec[id];persist();renderAll()}}
  else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IMG.clear().catch(()=>{});persist();renderAll()}}
