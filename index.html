@@ -213,6 +213,25 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 .kpi b{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .kpi.h .kt{min-width:0}
 </style>
+<style id="acc-picker-css">
+.ap{position:relative;width:100%;min-width:0}
+.ap input.ap-in{padding-inline-start:36px;padding-inline-end:36px;text-overflow:ellipsis}
+.ap .ap-btn{position:absolute;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:0;padding:0;margin:0;border:0;border-radius:8px;background:transparent;color:var(--mu);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.ap .ap-btn:hover{background:var(--soft);color:var(--tx)}
+.ap .ap-x{inset-inline-start:5px;display:none}
+.ap.has .ap-x{display:flex}
+.ap .ap-arr{inset-inline-end:5px}
+.ap .ap-arr svg{transition:transform .18s}
+.ap.open .ap-arr svg{transform:rotate(180deg)}
+.ap .ap-list{position:absolute;top:calc(100% + 6px);inset-inline:0;z-index:80;display:none;max-height:280px;overflow:auto;padding:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.ap.open .ap-list{display:block}
+.ap .ap-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:400;color:var(--tx);margin:0}
+.ap .ap-item:hover{background:var(--soft)}
+.ap .ap-item.on{font-weight:600}
+.ap .ap-item input[type=radio]{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:var(--pr);box-shadow:none;border:0}
+.ap .ap-item span{min-width:0;overflow-wrap:anywhere}
+.ap .ap-empty{padding:12px;text-align:center;color:var(--mu);font-size:13px}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1860,6 +1879,123 @@ renderPending();
 renderAll();
 
 })(root, host);
+})();
+</script>
+<script id="acc-picker-js">
+(function(){
+  const AR='٠١٢٣٤٥٦٧٨٩';
+  const norm=s=>String(s==null?'':s).toLowerCase().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>String(AR.indexOf(d))).replace(/\s+/g,' ').trim();
+  const eh=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const DESC=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+  const ICON_X='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const ICON_ARR='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+  function enhance(sel){
+    const uid='apk'+Math.random().toString(36).slice(2,9);
+    const wrap=document.createElement('div');
+    wrap.className='ap';
+    wrap.innerHTML='<input type="text" class="ap-in" autocomplete="off" role="combobox" aria-expanded="false">'
+      +'<button type="button" class="ap-btn ap-x" aria-label="مسح الاختيار">'+ICON_X+'</button>'
+      +'<button type="button" class="ap-btn ap-arr" aria-label="فتح القائمة">'+ICON_ARR+'</button>'
+      +'<div class="ap-list" role="listbox"></div>';
+    sel.insertAdjacentElement('afterend',wrap);
+    sel.style.display='none';
+    const input=wrap.querySelector('.ap-in'),list=wrap.querySelector('.ap-list'),bx=wrap.querySelector('.ap-x'),ba=wrap.querySelector('.ap-arr');
+    let items=[],typing=false;
+
+    const labelOf=v=>{const o=[...sel.options].find(x=>x.value===v);return o?o.textContent.trim():''};
+    const placeholderOf=()=>{const o=sel.options[0];return o?o.textContent.trim():''};
+
+    function build(){
+      items=[...sel.options].map(o=>({value:o.value,text:o.textContent.trim(),key:norm(o.textContent+' '+o.value)}));
+    }
+    function render(q){
+      const nq=norm(q),cur=sel.value;
+      const vis=nq?items.filter(it=>it.value!==''&&it.key.includes(nq)):items;
+      list.innerHTML=vis.length
+        ? vis.map(it=>'<label class="ap-item'+(it.value===cur?' on':'')+'"><input type="radio" name="'+uid+'" value="'+eh(it.value)+'"'+(it.value===cur?' checked':'')+'><span>'+eh(it.text||'—')+'</span></label>').join('')
+        : '<div class="ap-empty">لا توجد نتائج</div>';
+    }
+    function setState(){
+      wrap.classList.toggle('has',!!sel.value||input.value.trim()!=='');
+      input.placeholder=placeholderOf();
+    }
+    function open(){
+      wrap.classList.add('open');
+      input.setAttribute('aria-expanded','true');
+      render(typing?input.value:'');
+    }
+    function close(){
+      wrap.classList.remove('open');
+      input.setAttribute('aria-expanded','false');
+      typing=false;
+      input.value=sel.value?labelOf(sel.value):'';
+      setState();
+    }
+    function refresh(){
+      typing=false;
+      input.value=sel.value?labelOf(sel.value):'';
+      setState();
+      if(wrap.classList.contains('open')) render('');
+    }
+    function pick(v){
+      sel.value=v;                      // يمر عبر الـ setter فيحدّث الحقل
+      typing=false;
+      wrap.classList.remove('open');
+      input.setAttribute('aria-expanded','false');
+      input.value=v?labelOf(v):'';
+      setState();
+      sel.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+
+    input.addEventListener('focus',()=>{typing=false;open();});
+    input.addEventListener('click',()=>{if(!wrap.classList.contains('open'))open();});
+    input.addEventListener('input',()=>{
+      typing=true;wrap.classList.add('open');input.setAttribute('aria-expanded','true');
+      render(input.value);setState();
+    });
+    input.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){close();input.blur();}
+      else if(e.key==='Enter'){
+        e.preventDefault();
+        const first=list.querySelector('input[type=radio]');
+        if(first){pick(first.value);input.blur();}
+      }
+    });
+    input.addEventListener('blur',()=>{setTimeout(()=>{if(!wrap.contains(document.activeElement))close();},150);});
+
+    list.addEventListener('mousedown',e=>e.preventDefault());
+    list.addEventListener('change',e=>{if(e.target.matches('input[type=radio]'))pick(e.target.value);});
+
+    bx.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      if(sel.value){pick('');}
+      else{typing=false;input.value='';setState();render('');}
+      input.focus();open();
+    });
+    ba.addEventListener('mousedown',e=>e.preventDefault());
+    ba.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      if(wrap.classList.contains('open')){close();}
+      else{input.focus();open();}
+    });
+
+    document.addEventListener('mousedown',e=>{
+      if(wrap.classList.contains('open')&&!wrap.contains(e.target))close();
+    });
+
+    new MutationObserver(()=>{build();refresh();}).observe(sel,{childList:true});
+    Object.defineProperty(sel,'value',{configurable:true,
+      get(){return DESC.get.call(this)},
+      set(v){DESC.set.call(this,v);refresh();}});
+
+    build();refresh();
+  }
+
+  ['fAcc','fRec','lkAcc','lockAcc'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.tagName==='SELECT'&&!el.dataset.apReady){el.dataset.apReady='1';enhance(el);}
+  });
 })();
 </script>
 </body>
