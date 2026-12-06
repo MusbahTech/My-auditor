@@ -486,7 +486,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
     .stats-bar .sum .st { height:38px; font-size:12.5px; }
     main { padding-top:16px; }
   }
-.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}</style>
+.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}.chipgrid{display:grid !important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) !important;gap:6px !important;align-items:stretch;}.chipgrid .st{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px !important;height:auto !important;padding:5px 4px !important;font-size:11px !important;line-height:1.25 !important;white-space:normal !important;overflow:hidden;border-radius:10px !important;border:1px solid transparent;font-weight:600;min-width:0;}.chipgrid .st-matched{border-color:var(--okline) !important}.chipgrid .st-amount_diff,.chipgrid .st-duplicate{border-color:var(--warnline) !important}.chipgrid .st-only1,.chipgrid .st-only2{border-color:var(--badline) !important}@media (max-width:600px){.chipgrid{gap:4px !important}.chipgrid .st{font-size:10.5px !important;padding:4px 3px !important}}</style>
 
 <div class="topwrap">
   <header class="topbar">
@@ -497,7 +497,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
     </div>
   </header>
   <div class="stats-bar">
-    <div class="sum" id="sum"></div>
+    <div class="sum chipgrid" id="sum" style="--n:4"></div>
   </div>
 </div>
 
@@ -556,7 +556,7 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
   <!-- التقرير -->
   <section class="report" id="report">
     <h2>التقرير النهائي</h2>
-    <div class="stats" id="stats"></div>
+    <div class="chipgrid" id="stats" style="--n:5"></div>
     <ul class="msgs" id="msgs"></ul>
     <p id="totals" style="margin:8px 0"></p>
     <div class="row">
@@ -793,7 +793,7 @@ async function openImg(id){
  if(b){imgUrl=URL.createObjectURL(b);const im=new Image();im.src=imgUrl;im.alt='صورة الإشعار';im.style.cssText='max-width:100%;border-radius:12px';$('#imgBox').appendChild(im)}
  else{const p=document.createElement('div');p.className='empty';p.textContent='لا توجد صورة مرفقة';$('#imgBox').appendChild(p)}
 }
-let gf='',gUrls=[],gSeq=0,galOn=true;
+let gf='',gUrls=[],gSeq=0,galOn=false;
 const lk=id=>{const o=D.ops.find(x=>x.id===id);return !!(o&&o.lockId)};
 async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
 async function renderGallery(){
@@ -1678,7 +1678,7 @@ function renderReport(res) {
     ['مطابق', c.matched, 'matched'], ['اختلاف في المبلغ', c.amount_diff, 'amount_diff'],
     ['في الإشعارات فقط', c.only1, 'only1'], ['في الصور فقط', c.only2, 'only2'],
     ['مكرر / ناقص', c.duplicate + c.invalid, 'duplicate']
-  ].map(([l, n, k]) => `<div class="stat"><b class="st st-${k}">${n}</b><span>${l}</span></div>`).join('');
+  ].map(([l, n, k]) => `<span class="st st-${k}">${l}: ${n}</span>`).join('');
 
   const m = [];
   if (c.only1) m.push(`في العمود الأول ${c.only1 === 1 ? 'توجد عملية واحدة' : 'توجد عدد ' + c.only1 + ' من العمليات'} لم تجد ما يطابقها.`);
