@@ -242,6 +242,30 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 #offBanner{display:none;position:fixed;top:0;inset-inline:0;z-index:99999;background:#b45309;color:#fff;text-align:center;padding:7px 12px;padding-top:calc(7px + env(safe-area-inset-top,0px));font:600 13px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 body.is-offline #offBanner{display:block}
 </style>
+<style id="smart-css">
+.up .mic{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;background:var(--pr);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 4px 12px color-mix(in srgb,var(--pr) 35%,transparent);transition:transform .15s}
+.up .mic:active{transform:scale(.94)}
+.up .mic.rec{background:#dc2626;animation:micPulse 1.2s infinite}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}70%{box-shadow:0 0 0 14px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.qwrap{display:flex;gap:8px;align-items:center;min-width:0}
+.qwrap input{flex:1;min-width:0}
+.qbtn{flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--pr);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.qbtn:hover{background:var(--soft)}
+.qstat{display:block;font-size:12.5px;color:var(--mu);margin-top:4px;min-height:16px}
+.qstat.err{color:#dc2626}
+.qstat.ok{color:#15803d}
+.vstat{font-size:14px;color:var(--mu);min-height:22px;margin-bottom:10px}
+.vstat.err{color:#dc2626}
+.vtxt{min-height:54px;padding:12px;border:1px dashed var(--bd);border-radius:12px;font-size:15px;line-height:1.7;direction:rtl;text-align:right;background:var(--soft);outline:none}
+.vtxt:focus{border-color:var(--pr)}
+.vform{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.vform .f{min-width:0}
+.vform .f.wide{grid-column:1/-1}
+.vform select,.vform input{width:100%;min-width:0}
+.vact{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.vact .b{min-height:44px}
+@media (max-width:600px){.vform{grid-template-columns:1fr}.vact .b{flex:1 1 140px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -310,6 +334,7 @@ body.is-offline #offBanner{display:block}
 <section id="tab-ops" class="tab on">
 <div class="card">
 <div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات التحويل</b><span class="t">صورة أو عدة صور — تُستخرج بياناتها وتُحفظ تلقائياً</span></div>
+<button id="btnMic" class="mic" type="button" title="إدخال صوتي" aria-label="إدخال صوتي"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>
 <input id="imgs" type="file" accept="image/*" multiple></div>
 <div id="stat"></div>
 </div>
@@ -319,7 +344,7 @@ body.is-offline #offBanner{display:block}
 <div class="grid">
 <label class="f">من حسابي<select id="fAcc"></select></label>
 <label class="f">إلى المستلم<select id="fRec"></select></label>
-<label class="f">بحث<input id="fQ" type="search" placeholder="اسم، رقم حساب، رقم عملية، تعليق"></label>
+<label class="f">بحث<span class="qwrap"><input id="fQ" type="search" placeholder="اسم، رقم حساب، رقم عملية، تعليق"><button type="button" id="btnQImg" class="qbtn" title="بحث برقم العملية من صورة إشعار" aria-label="بحث بصورة إشعار"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button><input type="file" id="qImg" accept="image/*" style="display:none"></span><small id="qStat" class="qstat"></small></label>
 </div>
 <div class="row"><button class="b g" id="advBtn" type="button"></button><button class="b g" type="button" data-act="lock"><span data-ic="lock"></span> قفل الجرد (تسوية)</button><button class="b g legBtn" type="button" data-act="legacy" style="display:none"></button></div>
 <div id="adv" style="display:none;margin-top:14px"><div class="grid">
@@ -2028,6 +2053,242 @@ renderAll();
       navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW:', err));
     });
   }
+})();
+</script>
+<div id="voiceDlg" class="modal" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="card" style="max-width:560px;width:100%">
+    <h2 id="vTitle">إدخال صوتي</h2>
+    <div id="vStatus" class="vstat">اضغط «تسجيل» وتكلم بالعربية، ثم توقف.</div>
+    <div id="vTxt" class="vtxt" contenteditable="true" aria-label="النص المُحوَّل" data-ph="سيظهر كلامك هنا"></div>
+    <div class="vact" style="justify-content:flex-start;margin-top:12px">
+      <button class="b g" id="vRec" type="button">🎤 تسجيل</button>
+      <button class="b g" id="vRun" type="button">استخراج البيانات من النص</button>
+    </div>
+    <div id="vForm" class="vform" style="display:none">
+      <label class="f">من حساب<select id="vAcc"></select></label>
+      <label class="f">نوع العملية<select id="vType"><option value="out">صادر (تحويل إلى مستلم)</option><option value="in">وارد (استلام من مرسل)</option></select></label>
+      <label class="f wide"><span id="vNameLbl">المستلم</span><input id="vName" type="text" list="dlRec" autocomplete="off"></label>
+      <datalist id="dlRec"></datalist>
+      <label class="f">المبلغ<input id="vAmt" type="number" step="0.01" inputmode="decimal"></label>
+      <label class="f">التاريخ والوقت<input id="vDate" type="datetime-local"></label>
+      <label class="f">رقم العملية<input id="vRef" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="f">التعليق<input id="vNote" type="text" autocomplete="off"></label>
+    </div>
+    <div class="vact">
+      <button class="b g" id="vCancel" type="button">إغلاق</button>
+      <button class="b" id="vSave" type="button" style="display:none">حفظ العملية</button>
+    </div>
+  </div>
+</div>
+<script id="smart-js">
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const pad = n => String(n).padStart(2,'0');
+  const nowLocal = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); };
+
+  /* ---------- Claude: نفس منطق extractData مع دعم النص ---------- */
+  async function claudeRun(prompt, blob){
+    if(!SAMPLE && !S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
+    if(SAMPLE){ const r = await SAMPLE(prompt, blob ? {images:[blob], cache:false} : {cache:false}); return r.text; }
+    if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
+    if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
+    const content = [];
+    if(blob){ const b64 = (await blobToData(blob)).split(',')[1]; content.push({type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}}); }
+    content.push({type:'text', text:prompt});
+    let r;
+    try{
+      r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:1500, messages:[{role:'user', content}]})});
+    }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(apiReason(r.status, j));
+    return (j.content||[]).map(c=>c.text||'').join('');
+  }
+  function parseObj(txt){
+    const s = String(txt||'').replace(/```json|```/g,'');
+    const a = s.indexOf('{'), z = s.lastIndexOf('}');
+    if(a<0 || z<0) throw new Error('تعذّر تحليل رد النموذج');
+    return JSON.parse(s.slice(a, z+1));
+  }
+
+  /* ================= 1) الإدخال الصوتي ================= */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, finalText = '', langTry = 0;
+  const LANGS = ['ar-SA','ar-EG','ar'];
+  const setVStatus = (msg, err) => { const s=$('#vStatus'); s.textContent = msg; s.className = 'vstat' + (err?' err':''); };
+  const setRecState = on => { $('#btnMic').classList.toggle('rec', on); $('#vRec').textContent = on ? '⏹ إيقاف' : '🎤 تسجيل'; };
+  const micErr = code => ({
+    'not-allowed':'لم يُسمح بالوصول إلى الميكروفون. اسمح بالإذن من إعدادات المتصفح.',
+    'service-not-allowed':'لم يُسمح بالوصول إلى الميكروفون. اسمح بالإذن من إعدادات المتصفح.',
+    'no-speech':'لم يُسمع كلام. حاول مرة أخرى.',
+    'audio-capture':'لا يوجد ميكروفون متاح على هذا الجهاز.',
+    'network':'تعذّر تحويل الصوت، ويحتاج هذا الخيار اتصالاً بالإنترنت.',
+    'aborted':'أُلغي التسجيل.'
+  })[code] || ('تعذّر التسجيل (' + code + ')');
+
+  function startVoice(){
+    if(!SR){ setVStatus('متصفحك لا يدعم الإدخال الصوتي. جرّب Chrome على أندرويد أو Safari على الآيفون.', true); return; }
+    finalText = '';
+    $('#vTxt').textContent = '';
+    $('#vForm').style.display = 'none'; $('#vSave').style.display = 'none';
+    rec = new SR();
+    rec.lang = LANGS[langTry] || 'ar';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => { setRecState(true); setVStatus('🎤 تكلم الآن...'); };
+    rec.onresult = e => {
+      let interim = '';
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        const r = e.results[i];
+        if(r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+      }
+      $('#vTxt').textContent = (finalText + ' ' + interim).trim();
+    };
+    rec.onerror = e => {
+      if(e.error === 'language-not-supported' && langTry < LANGS.length - 1){ langTry++; try{ startVoice(); }catch(_){} return; }
+      setRecState(false); setVStatus(micErr(e.error), true);
+    };
+    rec.onend = () => {
+      setRecState(false);
+      const txt = (finalText || $('#vTxt').textContent || '').trim();
+      if(txt){ $('#vTxt').textContent = txt; processVoice(txt); }
+      else if(!$('#vStatus').classList.contains('err')) setVStatus('لم يُسمع كلام. اضغط «تسجيل» وأعد المحاولة.');
+    };
+    try{ rec.start(); }catch(e){ setRecState(false); setVStatus('تعذّر بدء التسجيل، أعد المحاولة.', true); }
+  }
+  function stopVoice(){ try{ if(rec) rec.stop(); }catch(_){} }
+
+  function fillAccounts(){
+    const sel = $('#vAcc');
+    sel.innerHTML = '<option value="">— اختر الحساب —</option>' + Object.keys(D.mine).map(k=>'<option value="'+esc(k)+'">'+esc(an(k))+'</option>').join('');
+  }
+  function fillRecipients(){
+    $('#dlRec').innerHTML = Object.keys(D.rec).map(k=>'<option value="'+esc((D.rec[k]&&D.rec[k].name)||k)+'"></option>').join('');
+  }
+
+  const VOICE_PROMPT = text => 'هذا نص مُحوَّل من كلام مستخدم بالعربية عن تحويل مالي بالجنيه السوداني. استخرج منه وأعد كائن JSON واحدًا فقط بلا أي نص آخر:\n'
+    + '{"amount":0,"to_name":"اسم الطرف الآخر","type":"out","datetime":"YYYY-MM-DD HH:MM","ref":"","note":""}\n'
+    + '- amount: رقم بلا فواصل. حوّل الأرقام المنطوقة إلى أرقام (مثلاً "خمسة آلاف" = 5000).\n'
+    + '- type: "out" إذا أرسل المتكلم المال، و"in" إذا استلمه.\n'
+    + '- datetime: إن لم يُذكر تاريخ فاستخدم اليوم ' + today() + ' والوقت الحالي.\n'
+    + '- ref: رقم العملية إن ذُكر، وإلا سلسلة فارغة. note: ملاحظة إن وُجدت، وإلا سلسلة فارغة.\n'
+    + 'النص: ' + JSON.stringify(text);
+
+  async function processVoice(text){
+    text = String(text||'').trim();
+    if(!text){ setVStatus('لا يوجد نص لاستخراج البيانات منه.', true); return; }
+    setVStatus('⏳ جارٍ استخراج البيانات...');
+    try{
+      const o = parseObj(await claudeRun(VOICE_PROMPT(text)));
+      showVForm(o);
+      setVStatus('راجع البيانات، ثم اضغط «حفظ العملية».');
+    }catch(e){ setVStatus('فشل الاستخراج: ' + (e.message||e), true); }
+  }
+
+  function showVForm(o){
+    fillAccounts(); fillRecipients();
+    $('#vType').value = o.type === 'in' ? 'in' : 'out';
+    $('#vName').value = String(o.to_name||'').trim();
+    $('#vAmt').value = (parseFloat(o.amount) > 0) ? parseFloat(o.amount) : '';
+    const dt = String(o.datetime||'').trim().replace(' ','T').slice(0,16);
+    $('#vDate').value = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dt) ? dt : nowLocal();
+    $('#vRef').value = String(o.ref||'').replace(/[^A-Za-z0-9]/g,'');
+    $('#vNote').value = String(o.note||'').trim();
+    syncType();
+    $('#vForm').style.display = 'grid';
+    $('#vSave').style.display = '';
+  }
+  function syncType(){
+    $('#vNameLbl').textContent = $('#vType').value === 'in' ? 'المرسل' : 'المستلم';
+  }
+
+  function saveVoice(){
+    const acc = $('#vAcc').value;
+    const amount = parseFloat($('#vAmt').value);
+    const name = $('#vName').value.trim();
+    const dt = $('#vDate').value.replace('T',' ');
+    const ref = $('#vRef').value.trim();
+    const note = $('#vNote').value.trim();
+    const type = $('#vType').value;
+    if(!acc){ setVStatus('اختر الحساب أولاً.', true); return; }
+    if(!(amount > 0)){ setVStatus('أدخل مبلغاً صحيحاً.', true); return; }
+    if(!dt){ setVStatus('أدخل التاريخ والوقت.', true); return; }
+    const key = Object.keys(D.rec).find(k => ((D.rec[k]&&D.rec[k].name)||'').trim() === name) || '';
+    let o;
+    if(type === 'out'){
+      o = {amount, from_account:acc, to_account:key, to_name:name, datetime:dt, ref, note};
+    }else{
+      o = {amount, from_account:key, to_account:acc, to_name:name, datetime:dt, ref, note: name ? ('من: '+name+(note?' — '+note:'')) : note};
+    }
+    const r = addOp(o);
+    if(r === 'dup'){ setVStatus('رقم العملية موجود مسبقاً.', true); toast('❌ رقم العملية موجود مسبقاً'); return; }
+    if(!r){ setVStatus('بيانات غير مكتملة، تحقق من الحقول.', true); return; }
+    toast('✅ تم حفظ العملية');
+    closeVoice();
+    renderAll();
+  }
+
+  function openVoice(){
+    $('#voiceDlg').style.display = 'flex';
+    setVStatus('اضغط «تسجيل» وتكلم بالعربية، ثم توقف.');
+    $('#vTxt').textContent = '';
+    $('#vForm').style.display = 'none'; $('#vSave').style.display = 'none';
+    langTry = 0;
+    startVoice();
+  }
+  function closeVoice(){
+    stopVoice();
+    $('#voiceDlg').style.display = 'none';
+    setRecState(false);
+  }
+
+  $('#btnMic').onclick = openVoice;
+  $('#vRec').onclick = () => { if(rec && $('#btnMic').classList.contains('rec')) stopVoice(); else startVoice(); };
+  $('#vRun').onclick = () => processVoice($('#vTxt').textContent);
+  $('#vCancel').onclick = closeVoice;
+  $('#vSave').onclick = saveVoice;
+  $('#vType').onchange = syncType;
+  $('#voiceDlg').addEventListener('click', e => { if(e.target.id === 'voiceDlg') closeVoice(); });
+
+  /* ================= 2) البحث بالصورة ================= */
+  const SEARCH_PROMPT = 'اقرأ إشعار التحويل البنكي في الصورة وأعد كائن JSON واحدًا فقط بلا أي نص آخر: {"ref":"رقم العملية كما يظهر","amount":0}. '
+    + 'ref أرقام العملية فقط. amount رقم بلا فواصل. إن لم يوجد حقل فاجعل قيمته سلسلة فارغة أو 0.';
+  const qSet = (msg, cls) => { const s=$('#qStat'); s.textContent = msg; s.className = 'qstat' + (cls?' '+cls:''); };
+
+  $('#btnQImg').onclick = () => $('#qImg').click();
+  $('#qImg').onchange = async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(!f) return;
+    if(busy){ qSet('جارٍ معالجة دفعة أخرى، انتظر لحظة.', 'err'); return; }
+    qSet('⏳ جارٍ قراءة الصورة...');
+    try{
+      const blob = await toBlob(f, 1100, .72);
+      const o = parseObj(await claudeRun(SEARCH_PROMPT, blob));
+      const ref = String(o.ref||'').replace(/[^A-Za-z0-9]/g,'');
+      const amt = parseFloat(o.amount);
+      if(ref){
+        $('#fAmt').value = '';
+        $('#fQ').value = ref;
+        renderOps();
+        const found = D.ops.some(x => String(x.ref) === ref);
+        qSet(found ? '✅ تم العثور على العملية ' + ref : 'لا توجد عملية مسجّلة بالرقم ' + ref, found ? 'ok' : 'err');
+      }else if(amt > 0){
+        $('#fQ').value = '';
+        $('#fAmt').value = amt;
+        renderOps();
+        const found = D.ops.some(x => Math.abs(x.amount - amt) < 0.005);
+        qSet(found ? '✅ تمت الفلترة حسب المبلغ ' + amt.toLocaleString('en-US') : 'لا توجد عملية بهذا المبلغ', found ? 'ok' : 'err');
+      }else{
+        qSet('لم يُعثر على رقم عملية أو مبلغ في الصورة.', 'err');
+        return;
+      }
+      $('#fQ').scrollIntoView({behavior:'smooth', block:'center'});
+    }catch(err){ qSet('فشل: ' + (err.message||err), 'err'); }
+  };
+
+  /* يُعرّض للاختبار فقط */
+  window.__smart = { processVoice, saveVoice, showVForm };
 })();
 </script>
 </body>
