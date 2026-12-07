@@ -232,6 +232,16 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 .ap .ap-item span{min-width:0;overflow-wrap:anywhere}
 .ap .ap-empty{padding:12px;text-align:center;color:var(--mu);font-size:13px}
 </style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المدقق المالي">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<style id="offline-css">
+#offBanner{display:none;position:fixed;top:0;inset-inline:0;z-index:99999;background:#b45309;color:#fff;text-align:center;padding:7px 12px;padding-top:calc(7px + env(safe-area-inset-top,0px));font:600 13px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+body.is-offline #offBanner{display:block}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1316,7 +1326,12 @@ async function cloudLoad(){
 
 async function enter(session,mode){
  const uid=session.user.id;
- const {data:p,error}=await sb.from('profiles').select('*').eq('id',uid).single();
+ let p=null,error=null;
+ const PKEY='sf_prof:'+uid;
+ const netErr=e=>!navigator.onLine||/fetch|network|failed|load|timeout/i.test(String((e&&e.message)||e||''));
+ try{({data:p,error}=await sb.from('profiles').select('*').eq('id',uid).single())}catch(e){error=e}
+ if(error&&netErr(error)||!navigator.onLine){const c=load(PKEY,null);if(c){p=c;error=null;document.body.classList.add('is-offline')}}
+ else if(p&&!error){save(PKEY,p);document.body.classList.remove('is-offline')}
  if(error||!p){await sb.auth.signOut();aMsg('تعذّر تحميل بيانات الحساب'+(error?' — '+error.message:''));return false}
  if(mode==='admin'&&!(p.role==='admin'&&p.status==='active')){await sb.auth.signOut();aShow('admin');aMsg('هذا الحساب ليس حساب مدير');return false}
  ME=p;UID=uid;IMG.ensure();
@@ -1996,6 +2011,23 @@ renderAll();
     const el=document.getElementById(id);
     if(el&&el.tagName==='SELECT'&&!el.dataset.apReady){el.dataset.apReady='1';enhance(el);}
   });
+})();
+</script>
+<div id="offBanner" role="status" aria-live="polite">أنت غير متصل بالإنترنت - يتم عرض البيانات المحفوظة محلياً</div>
+<script>
+(function(){
+  const setOff = v => document.body.classList.toggle('is-offline', v);
+  setOff(!navigator.onLine);
+  window.addEventListener('offline', () => setOff(true));
+  window.addEventListener('online', () => {
+    setOff(false);
+    try { if (typeof UID !== 'undefined' && UID && typeof cloudSave === 'function') cloudSave(); } catch (e) {}
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW:', err));
+    });
+  }
 })();
 </script>
 </body>
