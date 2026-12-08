@@ -345,6 +345,32 @@ body.is-offline #offBanner{display:block}
 .msg.a .msg-tbl{display:block;width:100%;min-width:260px}
 .msg.a .msg-tbl table{min-width:100%}
 </style>
+<style id="pdf-lock-css">
+.pdf-btn{flex:0 0 auto;width:112px;min-height:56px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;line-height:1.35;text-align:center;touch-action:manipulation}
+.pdf-btn span{white-space:normal}
+.pdf-btn:hover{background:var(--soft)}
+.pdf-btn:active{transform:scale(.97)}
+.pdf-btn:disabled{opacity:.5;cursor:not-allowed}
+.pdf-card{max-width:880px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px}
+.pdf-tbl-wrap{overflow:auto;border:1px solid var(--bd);border-radius:12px;max-height:52vh}
+.pdf-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.pdf-tbl th,.pdf-tbl td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:middle}
+.pdf-tbl th{background:var(--soft);font-weight:700;position:sticky;top:0}
+.pdf-tbl input[type=text],.pdf-tbl input[type=number],.pdf-tbl select{min-height:36px;padding:6px 8px;font-size:13px;width:100%;min-width:0}
+.pdf-tbl tr.off td{opacity:.45}
+.pdf-tbl .del{width:32px;height:32px;min-height:32px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:#dc2626;cursor:pointer;padding:0}
+.lock-scr{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(900px 420px at 85% -10%,color-mix(in srgb,var(--pr) 22%,transparent),transparent),var(--bg)}
+.lock-scr[hidden]{display:none}
+.lock-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--bd);border-radius:22px;box-shadow:var(--sh);padding:28px 22px;display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}
+.lock-ic{width:64px;height:64px;border-radius:20px;margin:0 auto;background:linear-gradient(135deg,var(--pr),#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center}
+.lock-card h2{margin:4px 0 0;font-size:20px}
+.lock-sub{margin:0;color:var(--mu);font-size:13px;direction:ltr;overflow-wrap:anywhere}
+.lock-card input{min-height:50px;font-size:16px;text-align:center;border-radius:14px}
+.lock-card .b{min-height:50px;border-radius:14px}
+.lock-msg{min-height:20px;font-size:13px;color:#dc2626}
+.lock-msg.ok{color:#15803d}
+@media (max-width:600px){.pdf-btn{width:96px;min-height:52px;font-size:11px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -425,7 +451,7 @@ body.is-offline #offBanner{display:block}
 
 <div class="card">
 <div class="up-row"><div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات التحويل</b><span class="t">صورة أو عدة صور — تُستخرج بياناتها وتُحفظ تلقائياً</span></div>
-<input id="imgs" type="file" accept="image/*" multiple></div></div>
+<input id="imgs" type="file" accept="image/*" multiple></div><button id="btnPdf" class="pdf-btn" type="button" title="رفع كشف حساب (PDF)">📄<span>رفع كشف حساب (PDF)</span></button></div>
 <div id="stat"></div>
 </div>
 <div class="card" id="galCard"><h2><span data-ic="image"></span> الصور المرفوعة</h2><div class="row" id="galBar" style="margin:0 0 14px"></div><div class="gal" id="galGrid"></div></div>
@@ -723,6 +749,14 @@ body.is-offline #offBanner{display:block}
 
 </template>
 <section id="tab-set" class="tab">
+<div class="card" id="lockCard"><h2>قفل التطبيق</h2>
+  <p class="hint">يُطلب عند فتح التطبيق، وبعد فترة من عدم النشاط. يُتحقق من كلمة سر حسابك نفسها، ولا يُحفظ رمز جديد.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px">
+    <label class="f" style="flex-direction:row;align-items:center;gap:10px"><input id="lockOn" type="checkbox" style="width:auto;min-height:0"> تفعيل قفل التطبيق</label>
+    <label class="f">القفل بعد عدم النشاط<select id="lockMin"><option value="1">دقيقة واحدة</option><option value="2">دقيقتان</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option></select></label>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="b g" id="bioReg" type="button" style="display:none">تفعيل البصمة / الوجه على هذا الجهاز</button></div>
+</div>
 <div class="card" id="cfgCard"><h2>إعدادات التحويل</h2>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
     <label class="f">سقف التحويل اليومي (SDG)<input id="cfgLimit" type="number" inputmode="decimal" min="1" step="1"></label>
@@ -1495,6 +1529,7 @@ $('#logout').onclick=logout;$('#gtOut').onclick=logout;
 $('#fLogin').onsubmit=async e=>{e.preventDefault();aMsg('');if(needSb())return;const b=$('#lBtn');b.disabled=true;
  try{const {data,error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});
   if(error){aMsg(authErr(error));return}
+  window.__justSignedIn=true;
   try{if($('#rememberMe').checked)localStorage.setItem('sf_remember_email',$('#lEmail').value.trim());else localStorage.removeItem('sf_remember_email')}catch(x){}
   $('#lPass').value='';document.querySelectorAll('[data-eye]').forEach(b=>{const i=$('#'+b.dataset.eye);if(i&&i.type==='text')b.click()});await enter(data.session,aMode==='admin'?'admin':'client')}
  catch(err){aMsg(authErr(err))}finally{b.disabled=false}};
@@ -2864,6 +2899,416 @@ renderAll();
     lim.addEventListener('change', save);
     fee.addEventListener('change', save);
   }
+})();
+</script>
+<div id="lockScr" class="lock-scr" hidden role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-card">
+    <div class="lock-ic"><span data-ic="scale"></span></div>
+    <h2 id="lockTitle">التطبيق مقفل</h2>
+    <p class="lock-sub" id="lockEmail"></p>
+    <input id="lockPass" type="password" placeholder="كلمة سر الحساب" autocomplete="current-password">
+    <div class="lock-msg" id="lockMsg"></div>
+    <button class="b" id="lockGo" type="button">فتح التطبيق</button>
+    <button class="b g" id="lockBio" type="button" style="display:none">فتح بالبصمة / الوجه</button>
+  </div>
+</div>
+
+<div id="pdfDlg" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
+  <div class="card pdf-card">
+    <h2 id="pdfTitle">مراجعة كشف الحساب</h2>
+    <p class="hint" id="pdfInfo"></p>
+    <label class="f">الحساب الذي يخصه الكشف<select id="pdfAcc"></select></label>
+    <div class="pdf-tbl-wrap"><table class="pdf-tbl">
+      <thead><tr><th>تأكيد</th><th>التاريخ والوقت</th><th>النوع</th><th>المبلغ</th><th>رقم العملية</th><th>الطرف الآخر</th><th></th></tr></thead>
+      <tbody id="pdfRows"></tbody>
+    </table></div>
+    <div class="vact">
+      <button class="b g" id="pdfCancel" type="button">إلغاء</button>
+      <button class="b" id="pdfSave" type="button">تأكيد وحفظ</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="pdfIn" accept="application/pdf" style="display:none">
+<script id="pdf-js">
+(function(){
+  const $ = s => document.querySelector(s);
+  const normN = s => String(s || '').trim().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').toLowerCase();
+  const esc2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // جسور مشتركة: استدعاء Claude (نص أو صور متعددة) وتحليل JSON وتاريخ اليوم
+  window.__today = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()); };
+  window.__parseArr = raw => {
+    const s = String(raw || '').replace(/```json|```/g, '');
+    const a = s.indexOf('['), z = s.lastIndexOf(']');
+    if(a < 0 || z < 0) throw new Error('تعذّر تحليل رد النموذج، أعد المحاولة');
+    const arr = JSON.parse(s.slice(a, z + 1));
+    return Array.isArray(arr) ? arr : [];
+  };
+  window.__claudeCall = async (prompt, blobs, maxTok) => {
+    if(typeof SAMPLE === 'undefined' || !SAMPLE){
+      if(!S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
+    }
+    if(typeof SAMPLE !== 'undefined' && SAMPLE){
+      const opts = {cache: false};
+      if(blobs && blobs.length) opts.images = blobs;
+      const r = await SAMPLE(prompt, opts);
+      return r.text;
+    }
+    if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API في الإعدادات');
+    if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي أحرفًا غير إنجليزية');
+    const content = [];
+    for(const b of (blobs || [])){
+      const data = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',')[1]);
+        fr.onerror = () => rej(new Error('تعذّر قراءة الصورة'));
+        fr.readAsDataURL(b);
+      });
+      content.push({type:'image', source:{type:'base64', media_type:'image/jpeg', data}});
+    }
+    content.push({type:'text', text: prompt});
+    let r;
+    try{
+      r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{
+        'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'},
+        body: JSON.stringify({model: MODEL, max_tokens: maxTok || 2000, messages:[{role:'user', content}]})});
+    }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API، تحقق من الإنترنت'); }
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error('خطأ من Claude API (' + r.status + '): ' + ((j.error && j.error.message) || ''));
+    return (j.content || []).map(c => c.text || '').join('');
+  };
+
+  /* ================= 1) كشف الحساب PDF ================= */
+  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  function loadScript(src){
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res;
+      s.onerror = () => rej(new Error('تعذّر تحميل مكتبة قراءة PDF (تحقق من الاتصال)'));
+      document.head.appendChild(s);
+    });
+  }
+  async function ensurePdf(){
+    if(!window.pdfjsLib){
+      await loadScript(PDFJS + 'pdf.min.js');
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+    }
+    return window.pdfjsLib;
+  }
+
+  // استخراج النص مرتبًا سطرًا بسطر
+  async function pdfText(doc){
+    const out = [];
+    for(let p = 1; p <= doc.numPages; p++){
+      const pg = await doc.getPage(p);
+      const tc = await pg.getTextContent();
+      const rows = new Map();
+      tc.items.forEach(it => {
+        if(!it.str || !it.str.trim()) return;
+        const y = Math.round(it.transform[5] / 3) * 3;
+        if(!rows.has(y)) rows.set(y, []);
+        rows.get(y).push({x: it.transform[4], s: it.str});
+      });
+      [...rows.keys()].sort((a,b) => b - a).forEach(y => {
+        out.push(rows.get(y).sort((a,b) => a.x - b.x).map(i => i.s).join(' '));
+      });
+      out.push('--- صفحة ' + p + ' ---');
+    }
+    return out.join('\n');
+  }
+  // صور الصفحات للكشوف الممسوحة (بدون نص مقروء)
+  async function pdfPages(doc, max){
+    const blobs = [];
+    for(let p = 1; p <= Math.min(doc.numPages, max); p++){
+      const pg = await doc.getPage(p);
+      const vp = pg.getViewport({scale: 1.6});
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+      blobs.push(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)));
+    }
+    return blobs;
+  }
+  function chunks(text, max){
+    const parts = []; let cur = '';
+    text.split('\n').forEach(line => {
+      if((cur + line).length > max && cur){ parts.push(cur); cur = ''; }
+      cur += line + '\n';
+    });
+    if(cur.trim()) parts.push(cur);
+    return parts;
+  }
+
+  const PDF_RULES = 'أعد النتيجة كمصفوفة JSON فقط بلا أي نص أو Markdown. كل عنصر بالشكل:\n'
+    + '{"date":"YYYY-MM-DD HH:MM","amount":0,"type":"out","ref":"","party":"","note":""}\n'
+    + '- date: التاريخ والوقت كما يظهر (إن لم يوجد وقت فاكتب 00:00). حوّل التاريخ إلى هذا الشكل.\n'
+    + '- amount: رقم موجب بلا فواصل.\n'
+    + '- type: "in" للوارد (إضافة إلى الرصيد)، و"out" للصادر (خصم من الرصيد).\n'
+    + '- ref: رقم العملية كما يظهر، أو سلسلة فارغة. party: اسم الطرف الآخر (المستلم أو المرسل) إن ظهر، وإلا فارغة. note: الوصف إن وُجد، وإلا فارغة.\n'
+    + 'استخرج كل العمليات الظاهرة فقط ولا تخترع. تجاهل الأرصدة الافتتاحية والإجماليات والعناوين وأسطر الترويسة.';
+
+  async function extractPdf(file, onStatus){
+    const lib = await ensurePdf();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const doc = await lib.getDocument({data}).promise;
+    onStatus('جارٍ قراءة ' + doc.numPages + ' صفحة...');
+    const text = await pdfText(doc);
+    let items = [];
+    if(text.replace(/\s|---|صفحة|\d/g, '').length >= 120){
+      const parts = chunks(text, 6000).slice(0, 12);
+      for(let i = 0; i < parts.length; i++){
+        onStatus('استخراج العمليات: الجزء ' + (i+1) + ' من ' + parts.length + '...');
+        const raw = await window.__claudeCall(PDF_RULES + '\n\nنص كشف الحساب:\n' + parts[i], [], 4000);
+        items = items.concat(window.__parseArr(raw));
+      }
+    }else{
+      onStatus('الكشف ممسوح ضوئيًا، جارٍ قراءة الصفحات بالصور...');
+      const blobs = await pdfPages(doc, 4);
+      const raw = await window.__claudeCall(PDF_RULES + '\n\nهذه صور صفحات كشف الحساب.', blobs, 4000);
+      items = window.__parseArr(raw);
+    }
+    return items.map(x => ({
+      date: normDate(x.date),
+      amount: parseFloat(String(x.amount == null ? '' : x.amount).replace(/[,\s]/g, '')),
+      type: x.type === 'in' ? 'in' : 'out',
+      ref: String(x.ref || '').replace(/[^A-Za-z0-9]/g, ''),
+      party: String(x.party || '').trim(),
+      note: String(x.note || '').trim()
+    })).filter(r => r.amount > 0);
+  }
+  function normDate(s){
+    s = String(s || '').trim().replace('T', ' ');
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if(!m) return window.__today() + ' 00:00';
+    const hh = m[2] ? String(m[2]).padStart(2,'0') : '00';
+    return m[1] + ' ' + hh + ':' + (m[3] || '00');
+  }
+
+  function openReview(rows, title){
+    const acc = $('#pdfAcc');
+    acc.innerHTML = '<option value="">— اختر الحساب —</option>' + Object.keys(D.mine).map(k => '<option value="'+esc2(k)+'">'+esc2(D.mine[k].name || k)+'</option>').join('');
+    if(Object.keys(D.mine).length === 1) acc.value = Object.keys(D.mine)[0];
+    $('#pdfInfo').textContent = title || (rows.length + ' عملية مستخرجة. راجعها وأزل ما لا تريد حفظه، ثم اضغط تأكيد.');
+    $('#pdfRows').innerHTML = rows.map((r, i) => (
+      '<tr data-i="'+i+'">'
+      + '<td><input type="checkbox" class="inc" checked></td>'
+      + '<td><input type="text" dir="ltr" class="dt" value="'+esc2(r.date)+'"></td>'
+      + '<td><select class="ty"><option value="out"'+(r.type==='out'?' selected':'')+'>صادر</option><option value="in"'+(r.type==='in'?' selected':'')+'>وارد</option></select></td>'
+      + '<td><input type="number" step="0.01" dir="ltr" class="am" value="'+esc2(r.amount)+'"></td>'
+      + '<td><input type="text" dir="ltr" class="rf" value="'+esc2(r.ref)+'"></td>'
+      + '<td><input type="text" class="pt" value="'+esc2(r.party)+'"></td>'
+      + '<td><button class="del" type="button" title="حذف">✕</button></td>'
+      + '</tr>'
+    )).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--mu);padding:16px">لم تُستخرج عمليات من هذا الملف</td></tr>';
+    $('#pdfDlg').style.display = 'flex';
+  }
+  function closeReview(){ $('#pdfDlg').style.display = 'none'; $('#pdfRows').innerHTML = ''; }
+
+  function saveReview(){
+    const acct = $('#pdfAcc').value;
+    if(!acct) return toast('اختر الحساب أولًا');
+    const stats = {ok:0, dup:0, cancel:0, bad:0, internalSkipped:0};
+    const recByName = new Map(Object.keys(D.rec).map(k => [normN((D.rec[k] && D.rec[k].name) || k), k]));
+    const mineByName = new Map(Object.keys(D.mine).map(k => [normN(D.mine[k].name || k), k]));
+    [...document.querySelectorAll('#pdfRows tr[data-i]')].forEach(tr => {
+      if(!tr.querySelector('.inc').checked){ return; }
+      const amount = parseFloat(tr.querySelector('.am').value);
+      const date = String(tr.querySelector('.dt').value || '').trim().replace('T',' ');
+      const type = tr.querySelector('.ty').value;
+      const ref = String(tr.querySelector('.rf').value || '').replace(/[^A-Za-z0-9]/g,'');
+      const party = tr.querySelector('.pt').value.trim();
+      if(!(amount > 0) || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(date)){ stats.bad++; return; }
+      const pk = recByName.get(normN(party)) || '';
+      const selfKey = mineByName.get(normN(party)) || '';
+      let o;
+      if(type === 'out'){
+        if(selfKey === acct) { stats.bad++; return; }
+        o = {amount, from_account: acct, to_account: selfKey || pk, to_name: party, datetime: date, ref, note: ''};
+      }else{
+        if(selfKey){ stats.internalSkipped++; return; }
+        o = {amount, from_account: pk, to_account: acct, to_name: party, datetime: date, ref, note: party ? ('من: ' + party) : ''};
+      }
+      const r = addOp(o);
+      if(r === 'dup') stats.dup++;
+      else if(r === 'cancelled') stats.cancel++;
+      else if(!r) stats.bad++;
+      else stats.ok++;
+    });
+    closeReview();
+    renderAll();
+    toast('✅ حُفظ ' + stats.ok + ' عملية' + (stats.dup ? ' · مكررة ' + stats.dup : '') + (stats.cancel ? ' · ملغاة ' + stats.cancel : '') + (stats.bad ? ' · غير صالحة ' + stats.bad : '') + (stats.internalSkipped ? ' · تحويلات داخلية مسجّلة من الكشف الآخر ' + stats.internalSkipped : ''));
+  }
+
+  $('#btnPdf').onclick = () => {
+    if(!Object.keys(D.mine).length){ toast('أضف حسابًا أولًا من الإعدادات'); return; }
+    if(!(window.__claudeCall)){ toast('المساعد غير جاهز بعد'); return; }
+    if(!S.claudeKey && !window.SAMPLE && !(window.claude && claude.use)){ toast('أضف مفتاح Claude في الإعدادات أولًا'); return; }
+    $('#pdfIn').click();
+  };
+  $('#pdfIn').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(!f) return;
+    if(busy){ toast('جارٍ معالجة دفعة سابقة'); return; }
+    const btn = $('#btnPdf');
+    btn.disabled = true;
+    const st = msg => btn.querySelector('span').textContent = msg;
+    try{
+      const items = await extractPdf(f, st);
+      if(!items.length){ toast('لم يُعثر على عمليات في هذا الملف'); return; }
+      openReview(items, items.length + ' عملية مستخرجة من ' + f.name + '. راجعها ثم اضغط «تأكيد وحفظ».');
+    }catch(err){
+      toast('تعذّر تحليل الكشف: ' + (err.message || err));
+    }finally{
+      btn.disabled = false;
+      btn.querySelector('span').textContent = 'رفع كشف حساب (PDF)';
+    }
+  });
+  $('#pdfCancel').onclick = closeReview;
+  $('#pdfSave').onclick = saveReview;
+  $('#pdfRows').addEventListener('click', e => {
+    const b = e.target.closest('.del'); if(!b) return;
+    b.closest('tr').remove();
+    if(!$('#pdfRows tr[data-i]')) $('#pdfRows').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--mu);padding:16px">لا توجد عمليات</td></tr>';
+  });
+  $('#pdfRows').addEventListener('change', e => {
+    if(e.target.classList.contains('inc')) e.target.closest('tr').classList.toggle('off', !e.target.checked);
+  });
+
+  /* ================= 2) قفل التطبيق ================= */
+  const KEY_EN = 'sf_lock_on', KEY_MIN = 'sf_lock_min';
+  const bioKey = () => 'sf_bio_id:' + UID;
+  let unlocked = false, shown = false, lastAct = Date.now(), fails = 0, lockedUntil = 0;
+
+  const enabled = () => localStorage.getItem(KEY_EN) === '1';
+  const idleMin = () => { const v = parseInt(localStorage.getItem(KEY_MIN), 10); return v > 0 ? v : 5; };
+  ['pointerdown','keydown','touchstart','scroll'].forEach(ev =>
+    document.addEventListener(ev, () => { lastAct = Date.now(); }, {passive: true, capture: true}));
+
+  async function userEmail(){
+    try{ const {data:{session}} = await sb.auth.getSession(); return (session && session.user && session.user.email) || (ME && ME.email) || ''; }
+    catch(e){ return (ME && ME.email) || ''; }
+  }
+  function showLock(){
+    if(shown) return;
+    shown = true;
+    $('#lockScr').hidden = false;
+    $('#lockEmail').textContent = (ME && ME.email) || '';
+    $('#lockMsg').textContent = '';
+    $('#lockMsg').className = 'lock-msg';
+    setTimeout(() => $('#lockPass').focus(), 120);
+    bioStatus();
+  }
+  function hideLock(){
+    shown = false; unlocked = true; lastAct = Date.now(); fails = 0;
+    $('#lockScr').hidden = true;
+    $('#lockPass').value = '';
+  }
+  function check(){
+    if(!enabled()){ if(shown) hideLock(); return; }
+    if(!UID || !ME) return;
+    if(window.__justSignedIn){ window.__justSignedIn = false; unlocked = true; lastAct = Date.now(); return; }
+    if(!unlocked && !shown){ showLock(); return; }
+    if(unlocked && !shown && Date.now() - lastAct > idleMin() * 60000){ unlocked = false; showLock(); }
+  }
+  setInterval(check, 1000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') check(); });
+
+  async function unlockWithPassword(){
+    const pw = $('#lockPass').value;
+    const msg = $('#lockMsg');
+    if(!pw){ msg.textContent = 'أدخل كلمة سر الحساب'; return; }
+    if(Date.now() < lockedUntil){ msg.textContent = 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة'; return; }
+    const btn = $('#lockGo'); btn.disabled = true; msg.textContent = 'جارٍ التحقق...'; msg.className = 'lock-msg';
+    try{
+      const email = await userEmail();
+      if(!email){ msg.textContent = 'تعذّر تحديد الحساب، أعد تسجيل الدخول'; return; }
+      const {error} = await sb.auth.signInWithPassword({email, password: pw});
+      if(error){
+        const net = /fetch|network|failed/i.test(String(error.message || ''));
+        if(net){ msg.textContent = 'لا يوجد اتصال بالإنترنت للتحقق من كلمة السر'; return; }
+        fails++;
+        if(fails >= 5){ lockedUntil = Date.now() + 30000; fails = 0; msg.textContent = 'محاولات كثيرة، انتظر 30 ثانية'; }
+        else msg.textContent = 'كلمة السر غير صحيحة';
+        return;
+      }
+      hideLock();
+    }catch(e){
+      msg.textContent = 'تعذّر التحقق، حاول مرة أخرى';
+    }finally{ btn.disabled = false; }
+  }
+  $('#lockGo').onclick = unlockWithPassword;
+  $('#lockPass').addEventListener('keydown', e => { if(e.key === 'Enter') unlockWithPassword(); });
+
+  // البصمة / الوجه (WebAuthn): بديل سريع اختياري، وكلمة السر تبقى الأساس
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function bioSupported(){
+    try{
+      return !!(window.PublicKeyCredential && navigator.credentials && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable &&
+        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    }catch(e){ return false; }
+  }
+  async function bioStatus(){
+    const ok = await bioSupported();
+    const registered = !!(UID && localStorage.getItem(bioKey()));
+    $('#lockBio').style.display = (ok && registered) ? '' : 'none';
+    $('#bioReg').style.display = ok ? '' : 'none';
+  }
+  async function bioRegister(){
+    try{
+      const cred = await navigator.credentials.create({publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: {name: 'المدقق المالي الذكي'},
+        user: {id: new TextEncoder().encode(UID), name: (ME && ME.email) || 'user', displayName: (ME && (ME.full_name || ME.email)) || 'user'},
+        pubKeyCredParams: [{type:'public-key', alg:-7}, {type:'public-key', alg:-257}],
+        authenticatorSelection: {authenticatorAttachment: 'platform', userVerification: 'required'},
+        timeout: 60000
+      }});
+      localStorage.setItem(bioKey(), b64(cred.rawId));
+      toast('✅ تم تفعيل البصمة على هذا الجهاز');
+      bioStatus();
+    }catch(e){
+      toast(e && e.name === 'NotAllowedError' ? 'أُلغي تفعيل البصمة' : 'تعذّر تفعيل البصمة على هذا الجهاز، استخدم كلمة السر');
+    }
+  }
+  async function bioUnlock(){
+    const id = localStorage.getItem(bioKey());
+    if(!id){ $('#lockMsg').textContent = 'فعّل البصمة أولًا من الإعدادات'; return; }
+    try{
+      await navigator.credentials.get({publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: [{type:'public-key', id: unb64(id)}],
+        userVerification: 'required',
+        timeout: 60000
+      }});
+      hideLock();
+    }catch(e){
+      $('#lockMsg').textContent = e && e.name === 'NotAllowedError' ? 'أُلغي التحقق بالبصمة، أو استخدم كلمة السر' : 'تعذّر التحقق بالبصمة، استخدم كلمة السر';
+    }
+  }
+  $('#lockBio').onclick = bioUnlock;
+  $('#bioReg').onclick = bioRegister;
+
+  // إعدادات القفل
+  const on = $('#lockOn'), mn = $('#lockMin');
+  if(on && mn){
+    on.checked = enabled();
+    mn.value = String(idleMin());
+    on.addEventListener('change', () => {
+      localStorage.setItem(KEY_EN, on.checked ? '1' : '0');
+      if(on.checked){ unlocked = true; lastAct = Date.now(); toast('✅ تم تفعيل قفل التطبيق'); }
+      else toast('تم إيقاف قفل التطبيق');
+    });
+    mn.addEventListener('change', () => { localStorage.setItem(KEY_MIN, mn.value); lastAct = Date.now(); });
+  }
+  bioSupported().then(ok => { const b = $('#bioReg'); if(b) b.style.display = ok ? '' : 'none'; });
+
+  // أيقونة شاشة القفل: تُملأ بعد تحميل مكتبة الأيقونات
+  try{ if(typeof fillIcons === 'function') fillIcons(); }catch(e){}
+  window.__lock = {check, showLock, hideLock, state: () => ({unlocked, shown})};
+  window.__pdf = {openReview, saveReview, extractPdf};
 })();
 </script>
 </body>
