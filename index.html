@@ -2536,10 +2536,20 @@ renderAll();
     L.push('الرصيد الإجمالي: '+fmtN(totalBalance()));
     L.push('');
     const LIM = (function(){ const v = parseFloat(localStorage.getItem('sf_daily_limit')); return (isNaN(v) || v <= 0) ? 15000000 : v; })();
-    L.push('سقف التحويل اليومي (من الإعدادات): '+fmtN(LIM)+' SDG لكل حساب.');
-    Object.keys(D.mine).forEach(k=>{
+    // المتبقي القابل للتحويل لكل حساب = min(سقف اليوم − المُحوَّل اليوم، الرصيد الفعلي)، ويُحسب برمجيًا بالكامل
+    const remRows = Object.keys(D.mine).map(k=>{
       const used = D.ops.filter(o=>o.type==='out' && o.acct===k && String(o.date).slice(0,10)===td).reduce((s,o)=>s+(+o.amount||0),0);
-      L.push('- '+an(k)+': مُحوَّل اليوم '+fmtN(used)+'، المتبقي من السقف '+fmtN(Math.max(0, LIM-used)));
+      const bal = balOf(k);
+      const byLimit = Math.max(0, LIM - used);
+      const eff = Math.max(0, Math.min(byLimit, bal));
+      return {k, name: an(k), used, bal, byLimit, eff, capped: bal < byLimit};
+    });
+    const totalEff = remRows.reduce((s,r)=>s+r.eff, 0);
+    L.push('سقف التحويل اليومي (من الإعدادات): '+fmtN(LIM)+' SDG لكل حساب.');
+    L.push('--- المتبقي القابل للتحويل (محسوب برمجيًا، جاهز للعرض كما هو) ---');
+    L.push('إجمالي المتبقي القابل للتحويل لكل الحسابات: '+fmtN(totalEff)+' SDG');
+    remRows.forEach(r=>{
+      L.push('- '+r.name+' ('+r.k+'): مُحوَّل اليوم '+fmtN(r.used)+' | المتبقي من السقف '+fmtN(r.byLimit)+' | الرصيد الفعلي '+fmtN(r.bal)+' | المتبقي المعتمد '+fmtN(r.eff)+(r.capped?' (مقيّد بالرصيد الفعلي)':''));
     });
     L.push('');
     const withImg = new Set(D.ops.filter(o=>o.img||o.imgPath).map(o=>o.grp||o.id));
@@ -2590,7 +2600,9 @@ renderAll();
       + 'لا تخترع عمليات أو أرقامًا. إن لم تكفِ البيانات للإجابة فاذكر ذلك صراحةً.\n'
       + 'تعريفات: المتبقي من السقف = سقف التحويل اليومي − مجموع تحويلات الحساب الصادرة اليوم (على مبالغ التحويل دون الرسوم). '
       + 'الرصيد = الافتتاحي + الوارد − الصادر − الرسوم.\n'
-      + 'عند السؤال عن الأرصدة أو سقف التحويل اذكر كل حساب على حدة مع تفصيله.\n\n'
+      + 'المتبقي القابل للتحويل لكل حساب محسوب برمجيًا = الأصغر بين (السقف − المُحوَّل اليوم) والرصيد الفعلي. استخدم الأرقام المحسوبة كما هي ولا تعد حسابها.\n'
+      + 'عند السؤال عن متبقي السقف بشكل عام: اذكر أولًا "إجمالي المتبقي لكل الحسابات"، ثم تفصيل كل حساب على حدة. عند السؤال عن حساب بعينه: اذكر متبقيه المعتمد فقط مع توضيح الرقم.\n'
+      + 'عند السؤال عن الأرصدة اذكر كل حساب على حدة مع تفصيله.\n\n'
       + '=== بيانات المستخدم ===\n' + ctx + '\n=== نهاية البيانات ===\n'
       + (past ? '\nالمحادثة السابقة:\n' + past + '\n' : '')
       + '\nسؤال المستخدم: ' + q;
