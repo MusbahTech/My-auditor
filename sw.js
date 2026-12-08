@@ -1,5 +1,9 @@
+/* Service Worker — المدقق المالي الذكي
+   - الصفحات (index.html): Network First ثم الكاش عند انقطاع الاتصال، حتى تصل التحديثات فورًا.
+   - الملفات الثابتة والـ CDN: Cache First.
+   مهم: غيّر CACHE_VERSION في كل تحديث. */
 
-const CACHE_VERSION = 'my-auditor-v1';   // غيّر هذا الرقم في كل تحديث
+const CACHE_VERSION = 'my-auditor-v14';
 const CACHE_NAME = CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -32,28 +36,43 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
   const isCdn = CDN_HOSTS.includes(url.hostname);
+
   // Supabase وGoogle لا تُخزَّن أبدًا
   if (!sameOrigin && !isCdn) return;
-  event.respondWith(cacheFirst(req));
+
+  if (req.mode === 'navigate') {
+    event.respondWith(networkFirst(req));
+  } else {
+    event.respondWith(cacheFirst(req));
+  }
 });
+
+async function networkFirst(req) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) cache.put('./index.html', res.clone());
+    return res;
+  } catch (err) {
+    const cached = await cache.match('./index.html') || await cache.match('./');
+    if (cached) return cached;
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
+  }
+}
 
 async function cacheFirst(req) {
   const cache = await caches.open(CACHE_NAME);
-  const isNav = req.mode === 'navigate';
-  const cached = await cache.match(req, { ignoreSearch: isNav });
+  const cached = await cache.match(req);
   if (cached) return cached;
   try {
     const res = await fetch(req);
     if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
     return res;
   } catch (err) {
-    if (isNav) {
-      const home = await cache.match('./index.html') || await cache.match('./');
-      if (home) return home;
-    }
     return new Response('Offline', { status: 503, statusText: 'Offline' });
   }
 }
