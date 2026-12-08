@@ -3,7 +3,7 @@
    - الملفات الثابتة والـ CDN: Cache First.
    مهم: غيّر CACHE_VERSION في كل تحديث. */
 
-const CACHE_VERSION = 'my-auditor-v3';
+const CACHE_VERSION = 'my-auditor-v4';
 const CACHE_NAME = CACHE_VERSION;
 
 const PRECACHE_URLS = [
