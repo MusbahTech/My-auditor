@@ -333,6 +333,18 @@ body.is-offline #offBanner{display:block}
 .chat-msg-mic.ok{color:#15803d}
 .chat-msg-mic.err{color:#dc2626}
 </style>
+<style id="tbl-css">
+.msg-txt{white-space:pre-wrap;line-height:1.7}
+.msg-tbl{overflow-x:auto;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.msg-tbl table{width:100%;border-collapse:collapse;font-size:13px}
+.msg-tbl th,.msg-tbl td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.msg-tbl th{background:var(--soft);font-weight:700}
+.msg-tbl tr:last-child td{border-bottom:0}
+.msg.a{display:block !important;width:fit-content;max-width:92%;min-width:0}
+.msg.a .msg-txt{display:block;width:100%}
+.msg.a .msg-tbl{display:block;width:100%;min-width:260px}
+.msg.a .msg-tbl table{min-width:100%}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -2507,10 +2519,49 @@ renderAll();
   fab.onclick = () => chat.classList.contains('open') ? closeChat() : openChat();
   $('#chatClose').onclick = closeChat;
 
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const clean = s => String(s).replace(/\*\*/g, '').trim();
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = l => /^\s*\|?\s*:?-{2,}/.test(l);
+  function renderRich(d, text){
+    const lines = String(text).split('\n');
+    let buf = [];
+    const flush = () => {
+      if(!buf.length) return;
+      const p = document.createElement('div');
+      p.className = 'msg-txt';
+      p.textContent = clean(buf.join('\n'));
+      d.appendChild(p);
+      buf = [];
+    };
+    const cells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => clean(c));
+    let i = 0;
+    while(i < lines.length){
+      if(isRow(lines[i]) && i + 1 < lines.length && isSep(lines[i+1])){
+        flush();
+        let j = i;
+        const rows = [];
+        while(j < lines.length && isRow(lines[j])){ rows.push(lines[j]); j++; }
+        const head = cells(rows[0]);
+        const body = rows.slice(2).map(cells);
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-tbl';
+        wrap.innerHTML = '<table><thead><tr>' + head.map(c => '<th>' + escH(c) + '</th>').join('') +
+          '</tr></thead><tbody>' + body.map(r => '<tr>' + r.map(c => '<td>' + escH(c) + '</td>').join('') + '</tr>').join('') +
+          '</tbody></table>';
+        d.appendChild(wrap);
+        i = j;
+        continue;
+      }
+      buf.push(lines[i]);
+      i++;
+    }
+    flush();
+  }
   function addMsg(role, text, err){
     const d = document.createElement('div');
     d.className = 'msg ' + role + (err?' err':'');
-    d.textContent = text;
+    if(role === 'a' && !err) renderRich(d, text); else d.textContent = text;
     body.appendChild(d);
     body.scrollTop = body.scrollHeight;
     return d;
@@ -2595,14 +2646,12 @@ renderAll();
     const ctx = buildData();
     const past = history.slice(-4).map(h=>(h.role==='u'?'المستخدم: ':'المساعد: ')+h.text).join('\n');
     return 'أنت مساعد مالي داخل تطبيق لتدقيق التحويلات بالجنيه السوداني.\n'
-      + 'أجب بالعربية إجابة كاملة وواضحة ومنظمة، واذكر الأرقام بالتفصيل حين يطلبها المستخدم.\n'
-      + 'قواعد الدقة: اعتمد على البيانات أدناه فقط، واستخدم الأرقام المحسوبة فيها كما هي دون إعادة حساب تقريبية. '
-      + 'لا تخترع عمليات أو أرقامًا. إن لم تكفِ البيانات للإجابة فاذكر ذلك صراحةً.\n'
-      + 'تعريفات: المتبقي من السقف = سقف التحويل اليومي − مجموع تحويلات الحساب الصادرة اليوم (على مبالغ التحويل دون الرسوم). '
-      + 'الرصيد = الافتتاحي + الوارد − الصادر − الرسوم.\n'
-      + 'المتبقي القابل للتحويل لكل حساب محسوب برمجيًا = الأصغر بين (السقف − المُحوَّل اليوم) والرصيد الفعلي. استخدم الأرقام المحسوبة كما هي ولا تعد حسابها.\n'
-      + 'عند السؤال عن متبقي السقف بشكل عام: اذكر أولًا "إجمالي المتبقي لكل الحسابات"، ثم تفصيل كل حساب على حدة. عند السؤال عن حساب بعينه: اذكر متبقيه المعتمد فقط مع توضيح الرقم.\n'
-      + 'عند السؤال عن الأرصدة اذكر كل حساب على حدة مع تفصيله.\n\n'
+      + 'أسلوبك: مهني وموجز ومرتّب، ولست جافًا. ابدأ بالإجابة مباشرة (الرقم أو الجدول) دون مقدمات إنشائية أو تحيات.\n'
+      + 'إذا كانت النتيجة متعددة الحسابات أو التفاصيل فاعرضها في جدول markdown بأعمدة واضحة. لا تكرر في فقرة تحت الجدول الأرقام نفسها حرفيًا. '
+      + 'وإن كان السؤال عن الإجمالي فاذكره في سطر قبل الجدول.\n'
+      + 'يمكنك إضافة ملاحظة قصيرة من سطر إلى ثلاثة أسطر فقط عند الحاجة لتوضيح السبب، مثل: "الحساب مقيّد بالرصيد الفعلي لأنه أقل من السقف"، دون تفاصيل حسابية مكررة.\n'
+      + 'الدقة: الأرقام المحسوبة في البيانات معتمدة. انقلها كما هي دون تقريب أو إعادة حساب، ولا تخترع عمليات أو أرقامًا. إن لم تكفِ البيانات فقل ذلك في سطر واحد.\n'
+      + 'تعريفات: المتبقي من السقف = سقف التحويل اليومي − المُحوَّل اليوم (دون الرسوم). المتبقي المعتمد = الأصغر بين المتبقي من السقف والرصيد الفعلي. الرصيد = الافتتاحي + الوارد − الصادر − الرسوم.\n\n'
       + '=== بيانات المستخدم ===\n' + ctx + '\n=== نهاية البيانات ===\n'
       + (past ? '\nالمحادثة السابقة:\n' + past + '\n' : '')
       + '\nسؤال المستخدم: ' + q;
