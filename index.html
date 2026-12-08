@@ -705,6 +705,13 @@ body.is-offline #offBanner{display:block}
 
 </template>
 <section id="tab-set" class="tab">
+<div class="card" id="cfgCard"><h2>إعدادات التحويل</h2>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+    <label class="f">سقف التحويل اليومي (SDG)<input id="cfgLimit" type="number" inputmode="decimal" min="1" step="1"></label>
+    <label class="f">رسوم التحويل (SDG)<input id="cfgFee" type="number" inputmode="decimal" min="0" step="1"></label>
+  </div>
+  <div class="hint" style="margin-top:10px">تُخصم الرسوم من الحساب المحوِّل تلقائيًا مع كل تحويل بين حساباتك، دون إنشاء عملية منفصلة.</div>
+</div>
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
 
 
@@ -1005,6 +1012,8 @@ function addMulti(o){
   pt[t].push({amount,ref:String((x&&x.ref)||'').trim(),date:String((x&&x.datetime)||o.datetime||'').slice(0,16)||today(),note})});
  const groups=[];let skipped=0;
  const isInt=!!(from&&to&&from!==to&&D.mine[from]&&D.mine[to]);
+ const FEE_ON=isInt?getFee():0;
+ if(from&&D.mine[from]){const byDay={};pt.out.forEach(x=>{const d=x.date.slice(0,10);byDay[d]=(byDay[d]||0)+x.amount});for(const d of Object.keys(byDay)){if(!limitOk(from,byDay[d],d))return null}}
  for(const type of ['in','out']){
   let items=pt[type].filter(x=>{if(x.ref&&D.ops.some(y=>y.ref===x.ref)){skipped++;return false}return true});
   if(!items.length)continue;
@@ -1013,7 +1022,7 @@ function addMulti(o){
   if(!acct)return null;
   if(!D.mine[acct])D.mine[acct]={name:'',opening:0,batch:1};
   if(type==='out'&&to){if(!D.rec[to])D.rec[to]={name:nm};else if(!D.rec[to].name&&nm)D.rec[to].name=nm}
-  const gid=uid(),ops=items.map((x,i)=>({id:i?uid():gid,type,amount:x.amount,date:x.date,acct,from:type==='in'?from:acct,to:type==='out'?to:acct,toName:type==='out'?(nm||(D.rec[to]||{}).name||''):'',ref:x.ref,note:x.note,batch:D.mine[acct].batch||1,hash:i?'':(o.hash||''),img:false,grp:gid}));
+  const gid=uid(),ops=items.map((x,i)=>({id:i?uid():gid,type,amount:x.amount,date:x.date,acct,from:type==='in'?from:acct,to:type==='out'?to:acct,toName:type==='out'?(nm||(D.rec[to]||{}).name||''):'',ref:x.ref,note:x.note,batch:D.mine[acct].batch||1,hash:i?'':(o.hash||''),img:false,grp:gid,fee:(type==='out'&&isInt)?FEE_ON:0}));
   D.ops.push(...ops);
   if(isInt&&type==='out'){const legs=ops.map(op=>{const xi=uid();op.xfer=xi;return {id:xi,type:'in',amount:op.amount,date:op.date,acct:to,from,to,toName:'',ref:op.ref,note:op.note,batch:D.mine[to].batch||1,hash:'',img:false,grp:gid,xfer:op.id}});D.ops.push(...legs)}
   groups.push({gid,ops})}
@@ -1024,10 +1033,11 @@ function addOp(o){
  const amount=parseFloat(String(o.amount).replace(/,/g,'')),from=nz(o.from_account),to=nz(o.to_account),ref=String(o.ref||'').trim();
  if(!(amount>0)||(!from&&!to))return null;
  if(ref&&D.ops.some(x=>x.ref===ref))return 'dup';
+ if(from&&D.mine[from]&&!limitOk(from,amount,String(o.datetime||'').slice(0,10)||today()))return 'cancelled';
  let note=String(o.note||'').trim();if(/^n\/?a$/i.test(note))note='';
  if(from&&to&&from!==to&&D.mine[from]&&D.mine[to]){
   const xo=uid(),xi=uid(),dt=String(o.datetime||'').slice(0,16)||today();
-  const out={id:xo,type:'out',amount,date:dt,acct:from,from,to,toName:D.mine[to].name||to,ref,note,batch:D.mine[from].batch||1,hash:o.hash||'',img:false,xfer:xi};
+  const out={id:xo,type:'out',amount,date:dt,acct:from,from,to,toName:D.mine[to].name||to,ref,note,batch:D.mine[from].batch||1,hash:o.hash||'',img:false,xfer:xi,fee:getFee()};
   const inn={id:xi,type:'in',amount,date:dt,acct:to,from,to,toName:'',ref,note,batch:D.mine[to].batch||1,hash:'',img:false,xfer:xo};
   D.ops.push(out,inn);persist();renderAll();return out;
  }
@@ -1127,7 +1137,7 @@ function renderOps(){
 ['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e){e.oninput=renderOps;e.onchange=renderOps}});
 $('#advBtn').onclick=()=>{const a=$('#adv');a.style.display=a.style.display==='none'?'block':'none'};
 $('#advClr').onclick=()=>{fType='';fCat='';['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});renderOps()};
-function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:(+D.mine[a].opening||0)+i-u}}
+function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:balOf(a)}}
 function renderAudit(){
  const all=Object.keys(D.mine),el=$('#auFilter'),lbl=a=>`${an(a)} — ${a}`;
   const q=el.value.trim().toLowerCase(),k=all.filter(a=>!q||lbl(a).toLowerCase().includes(q)||String(D.mine[a].name||'').toLowerCase().includes(q));
@@ -2198,7 +2208,8 @@ renderAll();
     'aborted':'أُلغي التسجيل.'
   })[code] || ('تعذّر التسجيل (' + code + ')');
 
-  function startVoice(){
+  async function startVoice(){
+    if(window.ensureMic && !(await window.ensureMic())) return;
     if(!SR){ setVStatus('متصفحك لا يدعم الإدخال الصوتي. جرّب Chrome على أندرويد أو Safari على الآيفون.', true); return; }
     finalText = '';
     $('#vTxt').textContent = '';
@@ -2295,6 +2306,7 @@ renderAll();
     }
     const r = addOp(o);
     if(r === 'dup'){ setVStatus('رقم العملية موجود مسبقاً.', true); toast('❌ رقم العملية موجود مسبقاً'); return; }
+     if(r === 'cancelled'){ setVStatus('أُلغي الحفظ بعد تنبيه سقف التحويل.', true); return; }
     if(!r){ setVStatus('بيانات غير مكتملة، تحقق من الحقول.', true); return; }
     toast('✅ تم حفظ العملية');
     closeVoice();
@@ -2395,7 +2407,7 @@ renderAll();
   /* ---------- حسابات مشتركة ---------- */
   function balOf(k){
     const ops = D.ops.filter(o=>o.acct===k);
-    return (+D.mine[k].opening||0) + sumOf(ops.filter(o=>o.type==='in')) - sumOf(ops.filter(o=>o.type==='out'));
+    return (+D.mine[k].opening||0) + sumOf(ops.filter(o=>o.type==='in')) - sumOf(ops.filter(o=>o.type==='out')) - ops.filter(o=>o.type==='out').reduce((s,o)=>s+(+o.fee||0),0);
   }
   function totalBalance(){ return Object.keys(D.mine).reduce((s,k)=>s+balOf(k),0); }
   const externalOps = () => D.ops.filter(o=>!o.xfer);   // التحويلات الداخلية تُستبعد من الإجماليات
@@ -2425,7 +2437,8 @@ renderAll();
     const now = new Date(), td = isoDay(now), start = isoDay(addDays(now,-29));
     const win = externalOps().filter(o=>{const d=o.date.slice(0,10);return d>=start && d<=td});
     const avgIn = sumOf(win.filter(o=>o.type==='in'))/30;
-    const avgOut = sumOf(win.filter(o=>o.type==='out'))/30;
+    const feesWin = D.ops.filter(o=>o.type==='out'&&o.fee&&o.date.slice(0,10)>=start&&o.date.slice(0,10)<=td).reduce((s,o)=>s+(+o.fee||0),0);
+    const avgOut = (sumOf(win.filter(o=>o.type==='out')) + feesWin)/30;
     const dim = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
     const remaining = dim - now.getDate();
     const expIn = avgIn*remaining, expOut = avgOut*remaining;
@@ -2642,10 +2655,12 @@ renderAll();
       mic.disabled = true;
       mic.title = 'الإدخال الصوتي غير مدعوم في هذا المتصفح';
     }else{
-      mic.addEventListener('click', e => {
+      mic.addEventListener('click', async e => {
         e.preventDefault();
-        if(listening){ try{ rec && rec.stop(); }catch(_){} }
-        else{ langTry = 0; start(); }
+        if(listening){ try{ rec && rec.stop(); }catch(_){} return; }
+        langTry = 0;
+        const ok = window.ensureMic ? await window.ensureMic() : true;
+        if(ok) start();
       });
     }
   }
@@ -2657,6 +2672,64 @@ renderAll();
       const open = card.classList.toggle('collapsed') === false;
       tog.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
+  }
+})();
+</script>
+<script id="settings-js">
+(function(){
+  const LIM_KEY = 'sf_daily_limit', FEE_KEY = 'sf_transfer_fee';
+  const DEF_LIM = 15000000, DEF_FEE = 110;
+  window.getFee = () => { const v = parseFloat(localStorage.getItem(FEE_KEY)); return (isNaN(v) || v < 0) ? DEF_FEE : v; };
+  window.getLimit = () => { const v = parseFloat(localStorage.getItem(LIM_KEY)); return (isNaN(v) || v <= 0) ? DEF_LIM : v; };
+
+  const fm = n => Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 2});
+  // يتحقق من مجموع تحويلات الحساب في اليوم، ويسمح بالمتابعة بعد التنبيه
+  window.limitOk = (acct, amount, day) => {
+    const lim = window.getLimit();
+    const used = D.ops.filter(o => o.type === 'out' && o.acct === acct && String(o.date).slice(0,10) === day)
+                      .reduce((s,o) => s + (+o.amount || 0), 0);
+    const total = used + (+amount || 0);
+    if(total <= lim) return true;
+    return confirm('⚠ تجاوز سقف التحويل اليومي\n\nمجموع تحويلات هذا الحساب في ' + day + ': ' + fm(total) +
+      '\nالسقف المحدد: ' + fm(lim) + '\n\nهل تريد إتمام العملية؟');
+  };
+
+  // صلاحية الميكروفون: طلب صريح قبل التعرف على الصوت
+  window.ensureMic = async () => {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      alert('متصفحك لا يدعم الوصول إلى الميكروفون. جرّب Chrome على أندرويد أو Safari على الآيفون.');
+      return false;
+    }
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      stream.getTracks().forEach(tr => tr.stop());
+      return true;
+    }catch(e){
+      const name = e && e.name;
+      if(name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'){
+        alert('لم يُسمح باستخدام الميكروفون.\n\nلتفعيله:\n• اضغط على أيقونة القفل (🔒) بجوار الرابط في شريط العنوان.\n• اختر «الأذونات» ثم «الميكروفون»، واجعله «سماح».\n• أعد تحميل الصفحة ثم جرّب المايك مرة أخرى.\n\nفي أندرويد: الإعدادات ← التطبيقات ← المتصفح ← الأذونات ← الميكروفون.');
+      }else if(name === 'NotFoundError' || name === 'OverconstrainedError'){
+        alert('لا يوجد ميكروفون متصل بهذا الجهاز.');
+      }else{
+        alert('تعذّر تفعيل الميكروفون: ' + ((e && e.message) || name || 'خطأ غير معروف'));
+      }
+      return false;
+    }
+  };
+
+  const lim = document.getElementById('cfgLimit'), fee = document.getElementById('cfgFee');
+  if(lim && fee){
+    lim.value = window.getLimit();
+    fee.value = window.getFee();
+    const save = () => {
+      const l = parseFloat(lim.value), f = parseFloat(fee.value);
+      if(!(l > 0)){ toast('أدخل سقفًا صحيحًا أكبر من صفر'); lim.value = window.getLimit(); return; }
+      if(isNaN(f) || f < 0){ toast('أدخل رسومًا صحيحة (صفر أو أكثر)'); fee.value = window.getFee(); return; }
+      try{ localStorage.setItem(LIM_KEY, String(l)); localStorage.setItem(FEE_KEY, String(f)); toast('✅ تم حفظ إعدادات التحويل'); }
+      catch(e){ toast('تعذّر الحفظ المحلي'); }
+    };
+    lim.addEventListener('change', save);
+    fee.addEventListener('change', save);
   }
 })();
 </script>
