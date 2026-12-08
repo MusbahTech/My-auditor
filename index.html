@@ -723,7 +723,7 @@ body.is-offline #offBanner{display:block}
 
 </template>
 <section id="tab-set" class="tab">
-<div class="card" id="cfgCard"><h2>إعدادات التحويل</h2>
+<h2>إعدادات التحويل</h2>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
     <label class="f">سقف التحويل اليومي (SDG)<input id="cfgLimit" type="number" inputmode="decimal" min="1" step="1"></label>
     <label class="f">رسوم التحويل (SDG)<input id="cfgFee" type="number" inputmode="decimal" min="0" step="1"></label>
@@ -1155,7 +1155,7 @@ function renderOps(){
 ['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e){e.oninput=renderOps;e.onchange=renderOps}});
 $('#advBtn').onclick=()=>{const a=$('#adv');a.style.display=a.style.display==='none'?'block':'none'};
 $('#advClr').onclick=()=>{fType='';fCat='';['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});renderOps()};
-function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:balOf(a)}}
+function stats(a){let i=0,u=0,p=0,w=0,ci=0,cu=0;const o=D.ops.filter(x=>x.acct===a);o.forEach(x=>{const c=cur(x);if(x.type==='in'){i+=x.amount;if(c)ci+=x.amount}else{u+=x.amount;if(c)cu+=x.amount;cat(x)==='private'?p+=x.amount:w+=x.amount}});return{o,i,u,p,w,ci,cu,bal:(+D.mine[a].opening||0)+i-u-o.reduce((s,x)=>s+(x.type==='out'?(+x.fee||0):0),0)}}
 function renderAudit(){
  const all=Object.keys(D.mine),el=$('#auFilter'),lbl=a=>`${an(a)} — ${a}`;
   const q=el.value.trim().toLowerCase(),k=all.filter(a=>!q||lbl(a).toLowerCase().includes(q)||String(D.mine[a].name||'').toLowerCase().includes(q));
@@ -2864,6 +2864,14 @@ renderAll();
     lim.addEventListener('change', save);
     fee.addEventListener('change', save);
   }
+})();
+</script>
+<script id="cleanup-js">
+(function(){
+  try{
+    ['sf_lock_on','sf_lock_min'].forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => k.indexOf('sf_bio_id') === 0).forEach(k => localStorage.removeItem(k));
+  }catch(e){}
 })();
 </script>
 </body>
