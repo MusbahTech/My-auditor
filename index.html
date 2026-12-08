@@ -266,6 +266,49 @@ body.is-offline #offBanner{display:block}
 .vact .b{min-height:44px}
 @media (max-width:600px){.vform{grid-template-columns:1fr}.vact .b{flex:1 1 140px}}
 </style>
+<style id="ai-css">
+.fc-note{font-size:12.5px;color:var(--mu);margin-top:4px}
+.fc-main{font-size:26px;font-weight:800;margin-top:12px;line-height:1.2}
+.fc-main small{font-size:12px;font-weight:600;color:var(--mu);margin-inline-start:4px}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.fc-item{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--card);min-width:0}
+.fc-item .l{font-size:12.5px;color:var(--mu)}
+.fc-item .v{font-size:15px;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+.fc-ai-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.fc-ai{font-size:14px;line-height:1.75;padding:10px 12px;background:var(--soft);border-radius:12px;border-inline-start:4px solid var(--pr);margin-top:10px}
+.fc-ai.err{border-inline-start-color:#dc2626}
+.fab{position:fixed;bottom:22px;inset-inline-end:22px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;background:var(--pr);color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fab:hover{transform:translateY(-2px)}
+.chat{position:fixed;inset-inline-end:16px;bottom:92px;width:min(390px,calc(100vw - 32px));height:min(580px,72vh);z-index:70;display:none;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden}
+.chat.open{display:flex}
+.chat-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bd)}
+.chat-h b{display:block;font-size:15px}
+.chat-h small{display:block;font-size:11.5px;color:var(--mu);margin-top:2px}
+.chat-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 34px}
+.chat-body{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:86%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-start;background:var(--pr);color:#fff;border-end-start-radius:4px}
+.msg.a{align-self:flex-end;background:var(--card);border:1px solid var(--bd);border-end-end-radius:4px}
+.msg.a.err{border-color:#dc2626;color:#dc2626}
+.chat-sugg{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0}
+.chat-sugg button{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.chat-in{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--bd)}
+.chat-in input{flex:1;min-width:0;height:42px}
+.chat-in button{flex:0 0 auto;height:42px;padding:0 14px}
+.typing{align-self:flex-end;font-size:13px;color:var(--mu)}
+@media (max-width:600px){
+  .chat{inset-inline:8px;bottom:8px;width:auto;height:80vh}
+  .fab{bottom:16px;inset-inline-end:16px;width:54px;height:54px}
+}
+</style>
+<style id="fix-css">
+.up-row{display:flex;align-items:stretch;gap:10px}
+.up-row .up{flex:1 1 auto;min-width:0}
+.up-row .mic{position:relative;z-index:2;flex:0 0 56px;width:56px;min-width:56px;min-height:56px;height:auto;border-radius:16px;border:0;background:var(--pr);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 4px 12px color-mix(in srgb,var(--pr) 35%,transparent);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.up-row .mic:active{transform:scale(.95)}
+.up-row .mic.rec{background:#dc2626;animation:micPulse 1.2s infinite}
+#fab{z-index:60}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -332,10 +375,19 @@ body.is-offline #offBanner{display:block}
 </nav>
 
 <section id="tab-ops" class="tab on">
+<div class="card" id="fcCard">
+  <h2><span data-ic="chart"></span> التنبؤ المالي</h2>
+  <div class="fc-note">متوسطات آخر 30 يومًا، والتوقع حتى نهاية الشهر الحالي. التحويلات بين حساباتك لا تُحتسب.</div>
+  <div class="fc-main" id="fcMain">—</div>
+  <div class="fc-note">الرصيد المتوقع لنهاية الشهر</div>
+  <div class="fc-grid" id="fcGrid"></div>
+  <div class="fc-ai-row"><button class="b g sm" id="fcAi" type="button">💬 تحليل ذكي</button></div>
+  <div class="fc-ai" id="fcAiOut" style="display:none"></div>
+</div>
+
 <div class="card">
-<div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات التحويل</b><span class="t">صورة أو عدة صور — تُستخرج بياناتها وتُحفظ تلقائياً</span></div>
-<button id="btnMic" class="mic" type="button" title="إدخال صوتي" aria-label="إدخال صوتي"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button>
-<input id="imgs" type="file" accept="image/*" multiple></div>
+<div class="up-row"><div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات التحويل</b><span class="t">صورة أو عدة صور — تُستخرج بياناتها وتُحفظ تلقائياً</span></div>
+<input id="imgs" type="file" accept="image/*" multiple></div><button id="btnMic" class="mic" type="button" title="إدخال صوتي" aria-label="إدخال صوتي"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button></div>
 <div id="stat"></div>
 </div>
 <div class="card" id="galCard"><h2><span data-ic="image"></span> الصور المرفوعة</h2><div class="row" id="galBar" style="margin:0 0 14px"></div><div class="gal" id="galGrid"></div></div>
@@ -2289,6 +2341,229 @@ renderAll();
 
   /* يُعرّض للاختبار فقط */
   window.__smart = { processVoice, saveVoice, showVForm };
+})();
+</script>
+<button id="fab" class="fab" type="button" aria-label="المساعد المالي" title="المساعد المالي"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z"/></svg></button>
+<div id="chat" class="chat" role="dialog" aria-label="المساعد المالي">
+  <div class="chat-h">
+    <div><b>المساعد المالي</b><small>يجيب من بيانات عملياتك فقط</small></div>
+    <button class="chat-x" id="chatClose" type="button" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chat-sugg" id="chatSugg">
+    <button type="button" data-q="كم إجمالي مصاريفي هذا الشهر؟">مصاريف هذا الشهر</button>
+    <button type="button" data-q="ما هي أكبر 5 عمليات صادرة؟">أكبر 5 صادرات</button>
+    <button type="button" data-q="كم رصيد كل حساب الآن؟">أرصدة الحسابات</button>
+    <button type="button" data-q="من أكثر مستلم حوّلت له هذا الشهر؟">أكثر مستلم</button>
+  </div>
+  <div class="chat-in">
+    <input id="chatQ" type="text" placeholder="اكتب سؤالك..." autocomplete="off">
+    <button class="b" id="chatSend" type="button">إرسال</button>
+  </div>
+</div>
+<script id="ai-js">
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const pad = n => String(n).padStart(2,'0');
+  const isoDay = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+  const num = v => (isFinite(v) ? v : 0);
+  const sumOf = arr => arr.reduce((s,o)=>s+num(o.amount),0);
+  const fmtN = n => num(n).toLocaleString('en-US',{maximumFractionDigits:2});
+
+  /* ---------- حسابات مشتركة ---------- */
+  function balOf(k){
+    const ops = D.ops.filter(o=>o.acct===k);
+    return (+D.mine[k].opening||0) + sumOf(ops.filter(o=>o.type==='in')) - sumOf(ops.filter(o=>o.type==='out'));
+  }
+  function totalBalance(){ return Object.keys(D.mine).reduce((s,k)=>s+balOf(k),0); }
+  const externalOps = () => D.ops.filter(o=>!o.xfer);   // التحويلات الداخلية تُستبعد من الإجماليات
+
+  function otherParty(o){
+    if(o.type==='out') return o.toName || (D.rec[o.to]&&D.rec[o.to].name) || o.to || '';
+    return (D.rec[o.from]&&D.rec[o.from].name) || o.from || '';
+  }
+
+  /* ---------- Claude (نص فقط) ---------- */
+  async function askText(prompt, maxTokens){
+    if(!SAMPLE && !S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
+    if(SAMPLE){ const r = await SAMPLE(prompt, {cache:false}); return (r.text||'').trim(); }
+    if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
+    if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
+    let r;
+    try{
+      r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, messages:[{role:'user', content:[{type:'text', text:prompt}]}]})});
+    }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(apiReason(r.status, j));
+    return (j.content||[]).map(c=>c.text||'').join('').trim();
+  }
+
+  /* ================= 1) التنبؤ المالي ================= */
+  function forecast(){
+    const now = new Date(), td = isoDay(now), start = isoDay(addDays(now,-29));
+    const win = externalOps().filter(o=>{const d=o.date.slice(0,10);return d>=start && d<=td});
+    const avgIn = sumOf(win.filter(o=>o.type==='in'))/30;
+    const avgOut = sumOf(win.filter(o=>o.type==='out'))/30;
+    const dim = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+    const remaining = dim - now.getDate();
+    const expIn = avgIn*remaining, expOut = avgOut*remaining;
+    const cur = totalBalance();
+    return {cur, avgIn, avgOut, remaining, expIn, expOut, end: cur + expIn - expOut};
+  }
+
+  function fcRender(){
+    if(!D || !D.mine) return;
+    const f = forecast();
+    $('#fcMain').innerHTML = money(f.end);
+    const items = [
+      ['الرصيد الحالي', fmtN(f.cur)],
+      ['متوسط الوارد اليومي', fmtN(f.avgIn)],
+      ['متوسط الصادر اليومي', fmtN(f.avgOut)],
+      ['الوارد المتوقع حتى نهاية الشهر', fmtN(f.expIn)],
+      ['الصادر المتوقع حتى نهاية الشهر', fmtN(f.expOut)],
+      ['أيام متبقية في الشهر', String(f.remaining)]
+    ];
+    $('#fcGrid').innerHTML = items.map(([l,v])=>'<div class="fc-item"><div class="l">'+esc(l)+'</div><div class="v" dir="ltr">'+esc(v)+'</div></div>').join('');
+  }
+
+  async function fcAnalyze(){
+    const f = forecast(), now = new Date(), key = 'fc_ai:'+UID+':'+isoDay(now)+':'+Math.round(f.end);
+    const out = $('#fcAiOut'), btn = $('#fcAi');
+    out.style.display = ''; out.className = 'fc-ai';
+    try{
+      const cached = localStorage.getItem(key);
+      if(cached){ out.textContent = cached; return; }
+    }catch(e){}
+    btn.disabled = true; out.textContent = '⏳ جارٍ التحليل...';
+    try{
+      const prompt = 'اكتب جملة تحليلية واحدة قصيرة بالعربية (لا تزيد عن 25 كلمة) عن هذا التوقع المالي، وإن لزم أضف نصيحة عملية مختصرة في الجملة نفسها. '
+        + 'البيانات بالجنيه السوداني: الرصيد الحالي '+fmtN(f.cur)+'، متوسط الوارد اليومي '+fmtN(f.avgIn)+'، متوسط الصادر اليومي '+fmtN(f.avgOut)
+        + '، الوارد المتوقع حتى نهاية الشهر '+fmtN(f.expIn)+'، الصادر المتوقع '+fmtN(f.expOut)+'، الرصيد المتوقع لنهاية الشهر '+fmtN(f.end)+'. أعد الجملة فقط بدون مقدمة.';
+      const txt = await askText(prompt, 200);
+      out.textContent = txt || 'لم يصل تحليل.';
+      if(txt){ try{ localStorage.setItem(key, txt); }catch(e){} }
+    }catch(e){ out.className = 'fc-ai err'; out.textContent = 'تعذّر التحليل: ' + (e.message||e); }
+    finally{ btn.disabled = false; }
+  }
+  $('#fcAi').onclick = fcAnalyze;
+
+  // تحديث البطاقة مع كل تغيير في البيانات
+  if(typeof renderAll === 'function'){
+    const _renderAll = renderAll;
+    renderAll = function(){ const r = _renderAll.apply(this, arguments); try{ fcRender(); }catch(e){} return r; };
+  }
+  setTimeout(()=>{ try{ fcRender(); }catch(e){} }, 800);
+
+  /* ================= 2) المساعد المالي ================= */
+  const fab = $('#fab'), chat = $('#chat'), body = $('#chatBody');
+  const tabOps = document.getElementById('tab-ops');
+  const syncFab = () => { const on = tabOps && tabOps.classList.contains('on'); fab.style.display = on ? 'flex' : 'none'; if(!on) closeChat(); };
+  if(tabOps) new MutationObserver(syncFab).observe(tabOps, {attributes:true, attributeFilter:['class']});
+  syncFab();
+
+  function openChat(){ chat.classList.add('open'); setTimeout(()=>$('#chatQ').focus(), 60); }
+  function closeChat(){ chat.classList.remove('open'); }
+  fab.onclick = () => chat.classList.contains('open') ? closeChat() : openChat();
+  $('#chatClose').onclick = closeChat;
+
+  function addMsg(role, text, err){
+    const d = document.createElement('div');
+    d.className = 'msg ' + role + (err?' err':'');
+    d.textContent = text;
+    body.appendChild(d);
+    body.scrollTop = body.scrollHeight;
+    return d;
+  }
+
+  function buildData(){
+    const now = new Date(), td = isoDay(now), ym = td.slice(0,7);
+    const ext = externalOps();
+    const monthOps = ext.filter(o=>o.date.slice(0,7)===ym);
+    const start30 = isoDay(addDays(now,-29));
+    const ops30 = ext.filter(o=>o.date.slice(0,10)>=start30 && o.date.slice(0,10)<=td);
+    const L = [];
+    L.push('تاريخ اليوم: '+td+' (الشهر الحالي: '+ym+')');
+    L.push('عملات: جنيه سوداني (SDG). المبالغ أرقام بدون فواصل.');
+    L.push('');
+    L.push('الحسابات وأرصدتها الحالية:');
+    Object.keys(D.mine).forEach(k=>L.push('- '+an(k)+' ('+k+'): الرصيد '+fmtN(balOf(k))));
+    L.push('الرصيد الإجمالي: '+fmtN(totalBalance()));
+    L.push('');
+    const tot = ops => ({i: sumOf(ops.filter(o=>o.type==='in')), o: sumOf(ops.filter(o=>o.type==='out')), n: ops.length});
+    const a = tot(monthOps), b = tot(ops30), c = tot(ext);
+    L.push('الشهر الحالي: وارد '+fmtN(a.i)+' | صادر '+fmtN(a.o)+' | عدد العمليات '+a.n);
+    L.push('آخر 30 يومًا: وارد '+fmtN(b.i)+' | صادر '+fmtN(b.o)+' | عدد العمليات '+b.n);
+    L.push('كل الفترات: وارد '+fmtN(c.i)+' | صادر '+fmtN(c.o)+' | عدد العمليات '+c.n);
+    const internal = D.ops.filter(o=>o.xfer && o.type==='out');
+    L.push('تحويلات داخلية بين حساباتك (لا تُحتسب كمصروف): '+internal.length+' عملية، إجمالي '+fmtN(sumOf(internal)));
+    L.push('');
+    const line = o => [o.date.slice(0,16), o.type==='in'?'وارد':'صادر', fmtN(o.amount), an(o.acct), otherParty(o)||'—', o.ref||'—', (o.type==='out'?(cat(o)==='private'?'خاص':'عمل'):'—'), (o.note||'').replace(/\s+/g,' ').slice(0,60), o.lockId?'مقفلة':''].join(' | ');
+    const outs = ext.filter(o=>o.type==='out');
+    L.push('أكبر 10 عمليات صادرة (كل الفترات):');
+    [...outs].sort((x,y)=>y.amount-x.amount).slice(0,10).forEach(o=>L.push('- '+line(o)));
+    L.push('أكبر 5 عمليات صادرة في الشهر الحالي:');
+    monthOps.filter(o=>o.type==='out').sort((x,y)=>y.amount-x.amount).slice(0,5).forEach(o=>L.push('- '+line(o)));
+    L.push('أكثر 5 مستلمين حسب إجمالي المبالغ المحوَّلة إليهم:');
+    const byRec = {};
+    outs.forEach(o=>{const n=otherParty(o)||'غير معروف'; byRec[n]=byRec[n]||{t:0,c:0}; byRec[n].t+=num(o.amount); byRec[n].c++;});
+    Object.entries(byRec).sort((x,y)=>y[1].t-x[1].t).slice(0,5).forEach(([n,v])=>L.push('- '+n+': '+fmtN(v.t)+' ('+v.c+' عملية)'));
+    L.push('ملخص شهري (آخر 6 أشهر):');
+    for(let m=5;m>=0;m--){
+      const d = new Date(now.getFullYear(), now.getMonth()-m, 1), key = d.getFullYear()+'-'+pad(d.getMonth()+1);
+      const ms = ext.filter(o=>o.date.slice(0,7)===key), t2 = tot(ms);
+      L.push('- '+key+': وارد '+fmtN(t2.i)+' | صادر '+fmtN(t2.o));
+    }
+    L.push('');
+    const recent = [...ext].sort((x,y)=>(y.date>x.date?1:y.date<x.date?-1:0)).slice(0,300);
+    L.push('سجل العمليات (الأحدث أولًا، حتى 300 عملية): التاريخ | النوع | المبلغ | الحساب | الطرف الآخر | الرقم | التصنيف | التعليق | حالة القفل');
+    recent.forEach(o=>L.push(line(o)));
+    return L.join('\n');
+  }
+
+  let history = [];   // آخر تبادلات نصية لمتابعة السياق
+  function buildPrompt(q){
+    const ctx = buildData();
+    const past = history.slice(-4).map(h=>(h.role==='u'?'المستخدم: ':'المساعد: ')+h.text).join('\n');
+    return 'أنت مساعد مالي داخل تطبيق لتدقيق التحويلات المالية بالجنيه السوداني. أجب بالعربية، بإيجاز ووضوح.\n'
+      + 'قواعد صارمة: اعتمد على البيانات التالية فقط. لا تخترع عمليات أو أرقامًا. إن لم تكن الإجابة موجودة في البيانات فقل ذلك صراحةً. '
+      + 'احسب المجاميع والمتوسطات بدقة من السجل المعطى، واذكر الأرقام بالجنيه السوداني.\n\n'
+      + '=== بيانات المستخدم ===\n' + ctx + '\n=== نهاية البيانات ===\n'
+      + (past ? '\nالمحادثة السابقة:\n' + past + '\n' : '')
+      + '\nسؤال المستخدم: ' + q;
+  }
+
+  let busy = false;
+  async function send(q){
+    q = String(q||'').trim();
+    if(!q || busy) return;
+    busy = true;
+    $('#chatSend').disabled = true;
+    $('#chatQ').value = '';
+    addMsg('u', q);
+    history.push({role:'u', text:q});
+    const typing = document.createElement('div');
+    typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
+    body.appendChild(typing); body.scrollTop = body.scrollHeight;
+    try{
+      const ans = await askText(buildPrompt(q), 900);
+      typing.remove();
+      addMsg('a', ans || 'لم أتمكن من الإجابة.');
+      history.push({role:'a', text:(ans||'').slice(0,400)});
+    }catch(e){
+      typing.remove();
+      addMsg('a', 'تعذّر الحصول على الإجابة: ' + (e.message||e), true);
+    }finally{
+      busy = false;
+      $('#chatSend').disabled = false;
+      $('#chatQ').focus();
+    }
+  }
+
+  $('#chatSend').onclick = () => send($('#chatQ').value);
+  $('#chatQ').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); send($('#chatQ').value); } });
+  document.querySelectorAll('#chatSugg button').forEach(b=>b.onclick = () => send(b.dataset.q));
+  addMsg('a', 'مرحبًا! اسألني عن عملياتك، مثل: كم إجمالي مصاريفي هذا الشهر؟ أو ما هي أكبر 5 عمليات صادرة؟');
 })();
 </script>
 </body>
