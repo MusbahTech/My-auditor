@@ -373,6 +373,31 @@ body.is-offline #offBanner{display:block}
 .rev-sum{font-size:13px;color:var(--mu)}
 @media (max-width:600px){.rev-card{padding:14px}.rev-global{grid-template-columns:1fr}}
 </style>
+<style id="rev-css4">
+.revfull{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--bg,#fff);color:var(--tx)}
+.revfull[hidden]{display:none}
+.rf-top{flex:none;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
+.rf-top h2{margin:0;font-size:17px;flex:1;min-width:0}
+.rf-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--bd)}
+.rf-all{display:flex;align-items:center;gap:8px;font-weight:600}.rf-all input,.rc-h .rsel{width:22px;height:22px;flex:none}
+.rf-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;display:grid;align-content:start;gap:12px}
+.rf-foot{flex:none;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd)}
+.rf-foot .b{min-height:48px}.rf-foot #revSaveSel{flex:1}
+#revList{display:grid;gap:12px}
+.rc{display:grid;gap:10px;padding:12px;border:1px solid var(--bd);border-radius:14px;background:var(--card);min-width:0}
+.rc-h{display:flex;align-items:center;gap:10px;min-width:0}
+.rc-th{width:48px;height:48px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);flex:none}
+.rc-t{flex:1;min-width:0;display:grid;gap:4px}.rc-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.rc-t .rv{white-space:normal;border-radius:10px;justify-self:start}
+.rc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rc-g label{display:grid;gap:4px;font-size:12px;color:var(--mu);min-width:0}.rc-g .wide{grid-column:1/-1}
+.rc-g input[type=text],.rc-g input[type=number]{min-height:42px;font-size:14px;width:100%;min-width:0}
+.rc-a{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rc-ack{display:flex;align-items:center;gap:8px;font-size:13px}.rc-ack input{width:18px;height:18px}
+.rc .del{width:34px;height:34px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:#dc2626;cursor:pointer;padding:0;flex:none}
+.rc-empty{padding:30px;text-align:center;color:var(--mu)}
+@media (max-width:520px){.rc-g{grid-template-columns:1fr}}
+</style>
 <style id="rev-css3">
 .rev-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.rev-top h2{margin:0}
 .rev-all{display:flex;align-items:center;gap:10px;font-weight:600;padding:8px 2px}.rev-all input,.rev-item input{width:20px;height:20px;flex:none}
@@ -2941,42 +2966,28 @@ renderAll();
   }catch(e){}
 })();
 </script>
-<div id="revSel" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="revSelTitle">
-  <div class="card rev-card">
-    <div class="rev-top"><h2 id="revSelTitle">عمليات تحتاج مراجعة</h2><button class="b g sm" id="revSelClose" type="button">إغلاق</button></div>
-    <p class="rev-sum" id="revSelInfo"></p>
-    <label class="rev-all"><input type="checkbox" id="revSelAll"> <span>تحديد الكل</span></label>
-    <div class="rev-list" id="revSelList"></div>
-    <div class="rev-ready" id="revReady" hidden><span id="revReadyTxt"></span><button class="b g sm" id="revReadyBtn" type="button">حفظ المكتملة</button></div>
-    <div class="rev-save-row"><button class="b" id="revSelGo" type="button" disabled>مراجعة المحدد (0)</button></div>
-  </div>
-</div>
-<div id="revDlg" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="revTitle">
-  <div class="card rev-card">
-    <div class="rev-top"><h2 id="revTitle">مراجعة العمليات المحددة</h2><button class="b g sm" id="revCancel" type="button">← رجوع للقائمة</button></div>
-    <p class="rev-sum" id="revInfo"></p>
+<div id="revFull" class="revfull" hidden role="region" aria-label="مراجعة العمليات الناقصة">
+  <header class="rf-top"><button class="b g sm" id="revBack" type="button">← رجوع</button><h2>مراجعة العمليات الناقصة</h2></header>
+  <div class="rf-bar"><label class="rf-all"><input type="checkbox" id="revAll"> <span>تحديد الكل</span></label><span id="revCount" class="rev-sum"></span></div>
+  <main class="rf-body" id="revListWrap">
     <div class="rev-global" id="revGlobal" hidden>
-      <label class="f">تعيين للكل</label>
+      <label class="f">تعيين للمحدد</label>
       <div class="row">
         <select id="revRole"><option value="from">المحول منه</option><option value="to">المحول إليه</option></select>
         <div class="cmb"><input id="revParty" class="cmb-in" placeholder="اكتب الاسم أو اختره" autocomplete="off"><button class="cmb-btn" type="button" tabindex="-1" aria-label="فتح القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
-        <button class="b" id="revApplyParty" type="button">تطبيق على الكل</button>
+        <button class="b" id="revApplyParty" type="button">تطبيق على المحدد</button>
       </div>
     </div>
-    
-    <div class="rev-wrap"><table class="rev-tbl">
-      <thead><tr><th>تأكيد</th><th>الصورة</th><th>التاريخ والوقت</th><th>المبلغ</th><th>رقم العملية</th><th>المحول منه</th><th>المحول إليه</th><th>الحالة</th><th></th></tr></thead>
-      <tbody id="revRows"></tbody>
-    </table></div>
-    <div class="rev-save-row"><button class="b" id="revSave" type="button">تأكيد وحفظ</button></div>
-  </div>
+    <div id="revList"></div>
+  </main>
+  <footer class="rf-foot"><button class="b" id="revSaveSel" type="button" disabled>حفظ وتأكيد المحدد (0)</button><button class="b g" id="revClose" type="button">إغلاق</button></footer>
 </div>
 <script id="rev-js">
 (function(){
   const $ = s => document.querySelector(s);
   const normN = s => String(s || '').trim().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').toLowerCase();
   const esc3 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let rows = [];
+  
 
   const validDt = s => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(s);
   const normDt = s => {
@@ -3019,9 +3030,9 @@ renderAll();
     });
   };
 
-  window.saveRows = async list => {
+  window.saveRows = async (list, attachedSet) => {
     const stats = {ok:0, dup:0, cancel:0, bad:0};
-    const attached = new Set();
+    const attached = attachedSet || new Set();
     for(const r of list){
       const firstOfFile = !attached.has(r.file);
       const o = {
@@ -3035,6 +3046,7 @@ renderAll();
       };
       if(firstOfFile && r.hash) o.hash = r.hash;
       const res = addOp(o);
+      r.result = res === 'dup' ? 'dup' : res === 'cancelled' ? 'cancel' : !res ? 'bad' : 'ok';
       if(res === 'dup') stats.dup++;
       else if(res === 'cancelled') stats.cancel++;
       else if(!res) stats.bad++;
@@ -3055,72 +3067,6 @@ renderAll();
     renderAll();
     return stats;
   };
-
-  function statuses(){
-    const seen = new Set();
-    return rows.map(r => {
-      let st;
-      if(!r.include) st = {k:'off', t:'مستبعد', box:false};
-      else if(!(r.amount > 0)) st = {k:'bad', t:'المبلغ غير صالح', box:false};
-      else if(!validDt(r.datetime)) st = {k:'bad', t:'التاريخ غير صالح', box:false};
-      else if(!(r.fromKey || r.fromName)) st = {k:'warn', t:'اكتب أو اختر المحول منه', box:false};
-      else if(!(r.toKey || r.toName)) st = {k:'warn', t:'اكتب أو اختر المحول إليه', box:false};
-      else if(r.ref && D.ops.some(x => x.ref === r.ref)) st = {k:'bad', t:'مكرر: مسجّلة مسبقًا', box:false};
-      else if(r.ref && seen.has(r.ref)) st = {k:'bad', t:'مكرر داخل هذه الدفعة', box:false};
-      else if(!r.ref && !r.ack) st = {k:'warn', t:'بدون رقم عملية', box:true};
-      else if(!r.ref && r.ack) st = {k:'ok', t:'سيُحفظ بدون رقم', box:false};
-      else st = {k:'ok', t:'جاهز', box:false};
-      if(r.include && r.ref && st.k === 'ok') seen.add(r.ref);
-      return st;
-    });
-  }
-  const clsOf = k => k === 'off' ? 'off' : k === 'bad' ? 'bad' : k === 'warn' ? 'warn' : '';
-  const cellHTML = (r, st) => st.box
-    ? '<div class="rv-box"><span class="rv warn">بدون رقم عملية</span><div class="acts">'
-      + '<button type="button" data-act="manual" data-id="'+r.id+'">إدخال يدوي</button>'
-      + '<button type="button" data-act="skip" data-id="'+r.id+'">استبعاد</button>'
-      + '<button type="button" data-act="nore" data-id="'+r.id+'">متابعة بدون رقم</button></div></div>'
-    : '<span class="rv '+st.k+'">'+esc3(st.t)+'</span>';
-  const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-  const comboHTML = (id, field, value, ph) =>
-    '<div class="cmb"><input class="cmb-in" type="text" data-f="'+field+'" data-id="'+id+'" value="'+esc3(value)+'" placeholder="'+ph+'" autocomplete="off">'
-    + '<button class="cmb-btn" type="button" tabindex="-1" aria-label="فتح القائمة">'+ARROW+'</button></div>';
-
-  function rowHTML(r, st){
-    return '<tr class="'+clsOf(st.k)+'" data-id="'+r.id+'">'
-      + '<td><input type="checkbox" class="inc" data-id="'+r.id+'" '+(r.include?'checked':'')+'></td>'
-      + '<td class="fn" title="'+esc3(r.fname)+'">'+esc3(r.fname)+'</td>'
-      + '<td><input type="text" dir="ltr" data-f="datetime" data-id="'+r.id+'" value="'+esc3(r.datetime)+'"></td>'
-      + '<td><input type="number" step="0.01" dir="ltr" data-f="amount" data-id="'+r.id+'" value="'+(isFinite(r.amount)?r.amount:'')+'"></td>'
-      + '<td><input type="text" dir="ltr" class="rf" data-f="ref" data-id="'+r.id+'" value="'+esc3(r.ref)+'"></td>'
-      + '<td>'+comboHTML(r.id, 'fromName', r.fromName, 'المحول منه')+'</td>'
-      + '<td>'+comboHTML(r.id, 'toName', r.toName, 'المحول إليه')+'</td>'
-      + '<td class="st-cell">'+cellHTML(r, st)+'</td>'
-      + '<td><button class="del" type="button" data-act="del" data-id="'+r.id+'" title="حذف">✕</button></td>'
-      + '</tr>';
-  }
-  function updateCounts(st){
-    const ok = st.filter(s => s.k === 'ok').length;
-    $('#revSave').textContent = 'تأكيد وحفظ (' + ok + ')';
-    $('#revSave').disabled = ok === 0;
-    $('#revInfo').textContent = rows.length + ' عملية. الجاهز للحفظ: ' + ok + '. الصفوف الملونة تحتاج استكمال أو مراجعة.';
-  }
-  function renderTable(){
-    const st = statuses();
-    $('#revRows').innerHTML = rows.map((r, i) => rowHTML(r, st[i])).join('')
-      || '<tr><td colspan="9" style="text-align:center;color:var(--mu);padding:16px">لا توجد عمليات</td></tr>';
-    updateCounts(st);
-  }
-  function refreshStatus(){
-    const st = statuses();
-    rows.forEach((r, i) => {
-      const tr = document.querySelector('#revRows tr[data-id="'+r.id+'"]');
-      if(!tr) return;
-      tr.className = clsOf(st[i].k);
-      tr.querySelector('.st-cell').innerHTML = cellHTML(r, st[i]);
-    });
-    updateCounts(st);
-  }
 
   /* ============ القائمة المنسدلة الهجينة (كتابة حرة + اختيار من حسابات التطبيق) ============ */
   let pop = document.getElementById('cmbPop');
@@ -3189,168 +3135,176 @@ renderAll();
   // عند التمرير تتبع القائمة الحقل بدل أن تُغلق
   window.addEventListener('scroll', () => { if(popFor && pop.classList.contains('open')) positionPop(popFor); }, true);
 
-  /* ===== مرحلة 1: قائمة الاختيار ===== */
-  let pending = [], sel = new Set();
-  const issues = r => {
-    const m = [];
-    if(!(r.amount > 0)) m.push('المبلغ');
-    if(!(r.fromKey || r.fromName)) m.push('المحول منه');
-    if(!(r.toKey || r.toName)) m.push('المحول إليه');
-    if(!r.ref && !r.ack) m.push('رقم العملية');
-    return m;
-  };
-  const isDup = r => !!(r.ref && D.ops.some(x => x.ref === r.ref));
-  const purgeDups = () => { const n = pending.length; pending = pending.filter(r => !isDup(r)); return n - pending.length; };
+  /* ===================== شاشة المراجعة بملء الشاشة ===================== */
+  let pending = [], sel = new Set(), thumbs = new Map(), pressing = false;
+  const savedFiles = new Set();
+  const isDupRef = r => !!(r.ref && D.ops.some(x => x.ref === r.ref));
+  const dupMsg = 'رقم العملية مكرر — مسجّل مسبقًا. عدّله أو احذف السجل';
+  function check(r, seen){
+    if(!(r.amount > 0)) return {k:'bad', t:'المبلغ غير صالح'};
+    if(!validDt(r.datetime)) return {k:'bad', t:'التاريخ غير صالح'};
+    if(!(r.fromKey || r.fromName)) return {k:'warn', t:'ينقصه: المحول منه'};
+    if(!(r.toKey || r.toName)) return {k:'warn', t:'ينقصه: المحول إليه'};
+    if(isDupRef(r)) return {k:'bad', t:dupMsg};
+    if(r.ref && seen && seen.has(r.ref)) return {k:'bad', t:'رقم العملية مكرر داخل المحدد'};
+    if(!r.ref && !r.ack) return {k:'warn', t:'ينقصه: رقم العملية (أو فعّل «حفظ بدون رقم»)'};
+    return {k:'ok', t:'جاهز للحفظ'};
+  }
+  const full = () => document.getElementById('revFull');
   function updateBanner(){
     document.querySelectorAll('[data-revopen]').forEach(b => { const n = b.querySelector('.rvn'); if(n) n.textContent = pending.length; b.hidden = !pending.length; });
   }
-  window.revAdd = list => { list.forEach(r => { if(!pending.includes(r)) pending.push(r); }); updateBanner(); };
-  function renderSel(){
-    const need = pending.filter(r => issues(r).length), ready = pending.filter(r => !issues(r).length);
-    sel = new Set([...sel].filter(id => need.some(r => r.id === id)));
-    $('#revSelList').innerHTML = need.map(r => '<label class="rev-item'+(sel.has(r.id)?' on':'')+'">'
-      + '<input type="checkbox" class="rsel" data-id="'+r.id+'" '+(sel.has(r.id)?'checked':'')+'>'
-      + '<div class="bd"><div class="am">'+(isFinite(r.amount)?r.amount:'—')+' <small style="color:var(--mu);font-weight:500">'+esc3(String(r.datetime||'').slice(0,16))+'</small></div>'
-      + '<small style="color:var(--mu)">'+esc3(r.fname)+' · '+esc3(r.fromName||'؟')+' ← '+esc3(r.toName||'؟')+(r.ref?' · '+esc3(r.ref):'')+'</small>'
-      + '<div class="ms">'+issues(r).map(x => '<span class="rv warn">ينقصه: '+esc3(x)+'</span>').join('')+'</div></div></label>').join('')
-      || '<div class="empty" style="padding:16px;text-align:center;color:var(--mu)">لا توجد عمليات ناقصة</div>';
-    $('#revSelAll').checked = need.length > 0 && sel.size === need.length;
-    $('#revSelAll').disabled = !need.length;
-    $('#revSelGo').textContent = 'مراجعة المحدد (' + sel.size + ')';
-    $('#revSelGo').disabled = !sel.size;
-    $('#revSelInfo').textContent = need.length + ' عملية ناقصة. حدّد ما تريد استكماله ثم اضغط «مراجعة المحدد».';
-    $('#revReady').hidden = !ready.length;
-    $('#revReadyTxt').textContent = ready.length + ' عملية مكتملة البيانات (لا تحتاج تعديلاً)';
-  }
-  window.openRevSelect = () => {
-    const d = purgeDups();
+  /* السجلات المكررة المكتشفة وقت الاستخراج لا تدخل شاشة المراجعة أصلاً */
+  window.revAdd = list => {
+    let d = 0;
+    list.forEach(r => { if(pending.includes(r)) return; if(isDupRef(r)){ d++; return; } pending.push(r); });
     if(d) toast('⚠ استُبعدت ' + d + ' عملية مكررة تلقائيًا');
     updateBanner();
-    if(!pending.length){ $('#revSel').style.display = 'none'; toast('لا توجد عمليات تحتاج مراجعة'); return; }
-    renderSel();
-    $('#revSel').style.display = 'flex';
   };
-  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-revopen]')) window.openRevSelect(); });
-  $('#revSelList').addEventListener('change', e => {
-    const t = e.target; if(!t.classList.contains('rsel')) return;
-    if(t.checked) sel.add(t.dataset.id); else sel.delete(t.dataset.id);
-    renderSel();
-  });
-  $('#revSelAll').onchange = e => {
-    const need = pending.filter(r => issues(r).length);
-    sel = e.target.checked ? new Set(need.map(r => r.id)) : new Set();
-    renderSel();
+  const thumbOf = r => {
+    if(!r.file) return '';
+    if(!thumbs.has(r.file)){ try{ thumbs.set(r.file, URL.createObjectURL(r.file)); }catch(e){ thumbs.set(r.file, ''); } }
+    return thumbs.get(r.file);
   };
-  $('#revSelClose').onclick = () => { $('#revSel').style.display = 'none'; };
-  /* مرحلة 2: الانتقال لشاشة التعديل بالمحدد فقط */
-  $('#revSelGo').onclick = () => {
-    const chosen = pending.filter(r => sel.has(r.id));
-    if(!chosen.length) return;
-    $('#revSel').style.display = 'none';
-    window.openReview(chosen);
+  const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const combo = (id, field, value, ph) => '<div class="cmb"><input class="cmb-in" type="text" data-f="'+field+'" data-id="'+id+'" value="'+esc3(value)+'" placeholder="'+ph+'" autocomplete="off"><button class="cmb-btn" type="button" tabindex="-1" aria-label="فتح القائمة">'+ARROW+'</button></div>';
+  function cardHTML(r){
+    const st = check(r), th = thumbOf(r);
+    return '<article class="rc" data-id="'+r.id+'">'
+      + '<div class="rc-h"><input type="checkbox" class="rsel" data-id="'+r.id+'" '+(sel.has(r.id)?'checked':'')+' aria-label="تحديد">'
+      + (th ? '<img class="rc-th" src="'+th+'" alt="">' : '')
+      + '<div class="rc-t"><b>'+esc3(r.fname)+'</b><span class="rv '+(r.msg?'bad':st.k)+'" data-st>'+esc3(r.msg || st.t)+'</span></div>'
+      + '<button class="del" type="button" data-act="del" data-id="'+r.id+'" title="حذف السجل" aria-label="حذف">✕</button></div>'
+      + '<div class="rc-g">'
+      + '<label>التاريخ والوقت<input type="text" dir="ltr" data-f="datetime" data-id="'+r.id+'" value="'+esc3(r.datetime)+'"></label>'
+      + '<label>المبلغ<input type="number" step="0.01" dir="ltr" data-f="amount" data-id="'+r.id+'" value="'+(isFinite(r.amount)?r.amount:'')+'"></label>'
+      + '<label>رقم العملية<input type="text" dir="ltr" class="rf" data-f="ref" data-id="'+r.id+'" value="'+esc3(r.ref)+'" placeholder="رقم العملية"></label>'
+      + '<label>المحول منه'+combo(r.id,'fromName',r.fromName,'اكتب أو اختر')+'</label>'
+      + '<label>المحول إليه'+combo(r.id,'toName',r.toName,'اكتب أو اختر')+'</label>'
+      + '<label class="wide">التعليق<input type="text" data-f="note" data-id="'+r.id+'" value="'+esc3(r.note)+'" placeholder="تعليق (اختياري)"></label>'
+      + '</div>'
+      + '<div class="rc-a"><label class="rc-ack"><input type="checkbox" data-f="ack" data-id="'+r.id+'" '+(r.ack?'checked':'')+'> حفظ بدون رقم عملية</label>'
+      + '<button class="b sm" type="button" data-act="apply" data-id="'+r.id+'">تطبيق</button></div>'
+      + '</article>';
+  }
+  function updateFooter(){
+    $('#revSaveSel').textContent = 'حفظ وتأكيد المحدد (' + sel.size + ')';
+    $('#revSaveSel').disabled = !sel.size;
+    $('#revAll').checked = pending.length > 0 && sel.size === pending.length;
+    $('#revCount').textContent = pending.length + ' سجل بانتظار المراجعة';
+    $('#revGlobal').hidden = pending.length <= 1;
+  }
+  function renderList(){
+    sel = new Set([...sel].filter(id => pending.some(r => r.id === id)));
+    $('#revList').innerHTML = pending.map(cardHTML).join('') || '<div class="rc-empty">لا توجد سجلات بانتظار المراجعة</div>';
+    updateFooter();
+  }
+  window.openRevSelect = () => {
+    updateBanner();
+    if(!pending.length){ toast('لا توجد عمليات تحتاج مراجعة'); return; }
+    renderList();
+    full().hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    $('#revList').scrollTop = 0;
   };
-  $('#revReadyBtn').onclick = async () => {
-    const ready = pending.filter(r => !issues(r).length && !isDup(r));
-    if(!ready.length) return;
-    $('#revReadyBtn').disabled = true;
-    try{
-      const st = await window.saveRows(ready);
-      pending = pending.filter(r => !ready.includes(r));
-      toast('✅ حُفظ ' + st.ok + ' عملية' + (st.dup ? ' · مكررة ' + st.dup : ''));
-    }catch(err){ toast('❌ تعذّر الحفظ: ' + (err && err.message || err)); }
-    $('#revReadyBtn').disabled = false;
-    updateBanner(); window.openRevSelect();
-  };
-
-  window.openReview = queue => {
-    rows = queue;
-    $('#revParty').value = '';
-    $('#revGlobal').hidden = rows.length <= 1;
-    renderTable();
-    $('#revDlg').style.display = 'flex';
-  };
-  function closeReview(){ hidePop(); $('#revDlg').style.display = 'none'; rows = []; $('#revRows').innerHTML = ''; }
-  /* يقرأ القيم الحالية من الحقول قبل الحفظ (حتى لو لم يُطلق حدث change بعد) */
+  function closeFull(){
+    hidePop(); full().hidden = true; document.documentElement.style.overflow = '';
+    thumbs.forEach(u => { if(u) URL.revokeObjectURL(u); }); thumbs.clear();
+    $('#revList').innerHTML = '';
+  }
+  const pickedKey = (inp, value) => inp.dataset.key || keyByName(value);
+  /* يقرأ ما كُتب في الحقول فعلاً قبل أي حفظ */
   function syncFromDom(){
-    document.querySelectorAll('#revRows [data-f]').forEach(t => {
-      const r = rows.find(x => String(x.id) === t.dataset.id); if(!r) return;
+    document.querySelectorAll('#revList [data-f]').forEach(t => {
+      const r = pending.find(x => String(x.id) === t.dataset.id); if(!r) return;
       const f = t.dataset.f, v = t.value;
       if(f === 'amount') r.amount = parseFloat(String(v).replace(/,/g,''));
       else if(f === 'ref') r.ref = v.replace(/[^A-Za-z0-9]/g,'');
       else if(f === 'datetime') r.datetime = normDt(v) || r.datetime;
+      else if(f === 'note') r.note = v.trim();
+      else if(f === 'ack') r.ack = t.checked;
       else if(f === 'fromName' && v.trim() !== (r.fromName || '')){ r.fromName = v.trim(); r.fromKey = pickedKey(t, r.fromName); }
       else if(f === 'toName' && v.trim() !== (r.toName || '')){ r.toName = v.trim(); r.toKey = pickedKey(t, r.toName); }
     });
   }
+  function refreshCard(r){
+    const card = document.querySelector('#revList .rc[data-id="'+r.id+'"]'); if(!card) return;
+    const st = check(r), chip = card.querySelector('[data-st]');
+    chip.className = 'rv ' + (r.msg ? 'bad' : st.k); chip.textContent = r.msg || st.t;
+  }
 
-  // اسم من القائمة يحمل مفتاحه مباشرة، والكتابة الحرة تُحلّل بالاسم
-  const pickedKey = (inp, value) => inp.dataset.key || keyByName(value);
-
-  $('#revApplyParty').onclick = () => {
-    const inp = $('#revParty');
-    const name = inp.value.trim();
-    if(!name){ toast('اكتب الاسم أو اختره من القائمة'); return; }
-    const role = $('#revRole').value;
-    const key = pickedKey(inp, name);
-    rows.forEach(r => {
-      if(!r.include) return;
-      if(role === 'from'){ r.fromName = name; r.fromKey = key; }
-      else { r.toName = name; r.toKey = key; }
+  /* تطبيق/حفظ: فحص التكرار، نقل السليم للسجل الرئيسي، وبقاء الفاشل في الشاشة */
+  async function applyRows(list){
+    syncFromDom();
+    if(!list.length) return;
+    const seen = new Set(), todo = [];
+    list.forEach(r => {
+      r.msg = '';
+      const st = check(r, seen);
+      if(st.k === 'ok'){ todo.push(r); if(r.ref) seen.add(r.ref); }
+      else r.msg = st.t;
     });
-    inp.dataset.key = '';
-    renderTable();
-    toast('✅ طُبّق الاسم على كل الصفوف المحددة');
-  };
+    let ok = 0;
+    if(todo.length){
+      try{
+        await window.saveRows(todo, savedFiles);
+      }catch(err){ toast('❌ تعذّر الحفظ: ' + (err && err.message || err)); }
+      todo.forEach(r => {
+        if(r.result === 'ok') ok++;
+        else if(r.result === 'dup') r.msg = dupMsg;
+        else if(r.result === 'cancel') r.msg = 'أُوقف حفظ هذه العملية (حد/تأكيد)';
+        else r.msg = 'تعذّر حفظ هذه العملية: تحقق من الحساب والمبلغ';
+      });
+      pending = pending.filter(r => !(todo.includes(r) && r.result === 'ok'));
+    }
+    const left = list.filter(r => pending.includes(r)).length;
+    renderList(); updateBanner();
+    if(!pending.length){ closeFull(); toast('✅ تم الحفظ: ' + ok + ' عملية — لا توجد سجلات بانتظار المراجعة'); return; }
+    toast((ok ? '✅ حُفظ ' + ok + ' عملية' : '⚠ لم يُحفظ شيء') + (left ? ' · بقي ' + left + ' في المراجعة (راجع التنبيهات الحمراء/البرتقالية)' : ''));
+    const bad = document.querySelector('#revList .rc [data-st].bad, #revList .rc [data-st].warn');
+    if(bad) bad.scrollIntoView({block:'center', behavior:'smooth'});
+  }
 
-  $('#revRows').addEventListener('change', e => {
-    const t = e.target, r = rows.find(x => String(x.id) === t.dataset.id);
-    if(!r) return;
+  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-revopen]')) window.openRevSelect(); });
+  $('#revList').addEventListener('change', e => {
+    const t = e.target;
+    if(t.classList.contains('rsel')){ if(t.checked) sel.add(t.dataset.id); else sel.delete(t.dataset.id); updateFooter(); return; }
+    const r = pending.find(x => String(x.id) === t.dataset.id); if(!r) return;
     const f = t.dataset.f;
-    if(t.classList.contains('inc')) r.include = t.checked;
-    else if(f === 'amount') r.amount = parseFloat(String(t.value).replace(/,/g,''));
+    if(f === 'amount') r.amount = parseFloat(String(t.value).replace(/,/g,''));
     else if(f === 'ref'){ r.ref = t.value.replace(/[^A-Za-z0-9]/g,''); t.value = r.ref; }
     else if(f === 'datetime') r.datetime = normDt(t.value) || r.datetime;
+    else if(f === 'note') r.note = t.value.trim();
+    else if(f === 'ack') r.ack = t.checked;
     else if(f === 'fromName'){ r.fromName = t.value.trim(); r.fromKey = pickedKey(t, r.fromName); t.dataset.key = ''; }
     else if(f === 'toName'){ r.toName = t.value.trim(); r.toKey = pickedKey(t, r.toName); t.dataset.key = ''; }
-    if(pressing) return; /* لا نعيد رسم الجدول أثناء ضغط زر الحفظ/الرجوع: تغيّر التخطيط كان يُضيّع النقرة */
-    refreshStatus();
+    else return;
+    r.msg = '';
+    if(!pressing) refreshCard(r);
   });
-  /* عند لمس «تأكيد وحفظ» أو «رجوع» يفقد الحقل تركيزه فيُطلق change؛ إعادة الرسم حينها تحرّك الزر قبل رفع الإصبع فلا تصل النقرة إليه */
-  let pressing = false;
-  ['#revSave', '#revCancel'].forEach(sel => $(sel).addEventListener('pointerdown', () => { pressing = true; }));
-  document.addEventListener('pointerup', () => { setTimeout(() => { if(pressing){ pressing = false; if(rows.length) refreshStatus(); } }, 400); }, true);
-  $('#revRows').addEventListener('click', e => {
+  $('#revList').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if(!b) return;
-    const r = rows.find(x => String(x.id) === b.dataset.id); if(!r) return;
-    const act = b.dataset.act;
-    if(act === 'manual'){ const inp = document.querySelector('#revRows tr[data-id="'+r.id+'"] .rf'); if(inp){ inp.focus(); inp.select(); } return; }
-    if(act === 'skip'){ r.include = false; const c = document.querySelector('#revRows tr[data-id="'+r.id+'"] .inc'); if(c) c.checked = false; refreshStatus(); return; }
-    if(act === 'nore'){ r.ack = true; refreshStatus(); return; }
-    if(act === 'del'){ rows = rows.filter(x => x !== r); pending = pending.filter(x => x !== r); updateBanner(); renderTable(); return; }
+    const r = pending.find(x => String(x.id) === b.dataset.id); if(!r) return;
+    if(b.dataset.act === 'apply') applyRows([r]);
+    else if(b.dataset.act === 'del'){ pending = pending.filter(x => x !== r); sel.delete(r.id); renderList(); updateBanner(); if(!pending.length) closeFull(); }
   });
-
-  /* رجوع إلى قائمة الاختيار (تبقى العمليات بانتظار المراجعة) */
-  $('#revCancel').onclick = () => { pressing = false; syncFromDom(); closeReview(); window.openRevSelect(); };
-
-  $('#revSave').onclick = async () => {
-    pressing = false;
+  $('#revAll').onchange = e => { sel = e.target.checked ? new Set(pending.map(r => r.id)) : new Set(); document.querySelectorAll('#revList .rsel').forEach(c => { c.checked = e.target.checked; }); updateFooter(); };
+  $('#revSaveSel').onclick = () => { pressing = false; applyRows(pending.filter(r => sel.has(r.id))); };
+  const back = () => { pressing = false; syncFromDom(); closeFull(); };
+  $('#revBack').onclick = back; $('#revClose').onclick = back;
+  /* لا نعيد رسم أي بطاقة أثناء ضغط أزرار الشريط (تفادي ضياع النقرة عند اهتزاز التخطيط) */
+  ['#revSaveSel', '#revClose', '#revBack'].forEach(sel2 => $(sel2).addEventListener('pointerdown', () => { pressing = true; }));
+  document.addEventListener('pointerup', () => { setTimeout(() => { pressing = false; }, 400); }, true);
+  $('#revApplyParty').onclick = () => {
+    const inp = $('#revParty'), name = inp.value.trim();
+    if(!name){ toast('اكتب الاسم أو اختره من القائمة'); return; }
+    const chosen = pending.filter(r => sel.has(r.id));
+    if(!chosen.length){ toast('حدّد سجلًا واحدًا على الأقل'); return; }
+    const role = $('#revRole').value, key = pickedKey(inp, name);
     syncFromDom();
-    const st = statuses();
-    const todo = rows.filter((r, i) => st[i].k === 'ok');
-    if(!todo.length){ renderTable(); toast('⚠ لا توجد عمليات جاهزة للحفظ — أكمل الحقول الملونة'); return; }
-    const btn = $('#revSave'); btn.disabled = true;
-    try{
-      const stats = await window.saveRows(todo);
-      pending = pending.filter(r => !todo.includes(r));
-      const blocked = rows.length - todo.length;
-      closeReview();
-      toast('✅ تم الحفظ: ' + stats.ok + ' عملية' + (stats.dup ? ' · مكررة ' + stats.dup : '') + (stats.cancel ? ' · ملغاة ' + stats.cancel : '') + (stats.bad ? ' · غير صالحة ' + stats.bad : '') + (blocked ? ' · بقي ' + blocked + ' للمراجعة' : ''));
-      updateBanner();
-      if(pending.length) window.openRevSelect();
-    }catch(err){
-      toast('❌ تعذّر الحفظ: ' + (err && err.message || err));
-    }
-    btn.disabled = false;
+    chosen.forEach(r => { r.msg = ''; if(role === 'from'){ r.fromName = name; r.fromKey = key; } else { r.toName = name; r.toKey = key; } });
+    inp.dataset.key = ''; renderList();
+    toast('✅ طُبّق الاسم على ' + chosen.length + ' سجل');
   };
 })();
 </script>
