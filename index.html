@@ -380,6 +380,9 @@ body.is-offline #offBanner{display:block}
 .rf-top h2{margin:0;font-size:17px;flex:1;min-width:0}
 .rf-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--bd)}
 .rf-all{display:flex;align-items:center;gap:8px;font-weight:600}.rf-all input,.rc-h .rsel{width:22px;height:22px;flex:none}
+.rf-bulk{flex:none;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:10px 14px;background:var(--soft,var(--card));border-bottom:1px solid var(--bd)}
+.rf-bulk label{display:grid;gap:4px;font-size:12px;color:var(--mu);min-width:0}.rf-bulk .cmb-in{min-height:42px;font-size:14px;width:100%;min-width:0}.rf-bulk .b{min-height:42px;white-space:nowrap}
+@media (max-width:520px){.rf-bulk{grid-template-columns:1fr 1fr}.rf-bulk .b{grid-column:1/-1}}
 .rf-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;display:grid;align-content:start;gap:12px}
 .rf-foot{flex:none;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd)}
 .rf-foot .b{min-height:48px}.rf-foot #revSaveSel{flex:1}
@@ -528,6 +531,7 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <div class="card">
 <div class="up-row"><div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات التحويل</b><span class="t">صورة أو عدة صور — تُستخرج بياناتها وتُحفظ تلقائياً</span></div>
 <input id="imgs" type="file" accept="image/*" multiple></div></div>
+<button type="button" class="msg ok" id="revBanner" data-revopen="1" hidden style="margin-bottom:10px"><span data-ic="alert"></span> <span class="rvn">0</span> عملية تحتاج مراجعة</button>
 <div id="stat"></div>
 </div>
 <div class="card" id="galCard"><h2><span data-ic="image"></span> الصور المرفوعة</h2><div class="row" id="galBar" style="margin:0 0 14px"></div><div class="gal" id="galGrid"></div></div>
@@ -1223,8 +1227,7 @@ async function handleFiles(list){
  }
  busy=false;$('#imgs').value='';
  $('#stat').innerHTML=(auto?`<span class="msg ok">${ic('check')} حُفظت ${auto} عملية تلقائيًا</span>`:'')
-   +(queue.length?` <button type="button" class="msg ok" data-revopen="1">${ic('alert')} <span class="rvn">${queue.length}</span> عملية تحتاج مراجعة</button>`:'')
-   +(dup?` <button class="i" data-act="gal" data-show="1" data-f="dup">${ic('alert')} ${dup} مكررة (عرض)</button>`:'')
+      +(dup?` <button class="i" data-act="gal" data-show="1" data-f="dup">${ic('alert')} ${dup} مكررة (عرض)</button>`:'')
    +(bad?` <button class="i d" data-act="gal" data-show="1" data-f="fail">${ic('xcircle')} ${bad} لم تنجح (عرض)</button><div class="msg err" style="margin-top:8px;white-space:pre-wrap;word-break:break-word;align-items:flex-start">${ic('xcircle')} <span>فشل: ${esc(err)}</span></div>`:'');
  renderAll();
  if(queue.length){revAdd(queue);openRevSelect()}
@@ -1551,7 +1554,7 @@ async function enter(session,mode){
  else if(p&&!error){save(PKEY,p);document.body.classList.remove('is-offline')}
  if(error||!p){await sb.auth.signOut();aMsg('تعذّر تحميل بيانات الحساب'+(error?' — '+error.message:''));return false}
  if(mode==='admin'&&!(p.role==='admin'&&p.status==='active')){await sb.auth.signOut();aShow('admin');aMsg('هذا الحساب ليس حساب مدير');return false}
- ME=p;UID=uid;IMG.ensure();
+ ME=p;UID=uid;IMG.ensure();setTimeout(()=>{window.revRestore&&window.revRestore()},0);
  if(p.status!=='active'||isExpired(p)){showGate(p);return true}
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
@@ -1578,7 +1581,7 @@ function startApp(){
  clearInterval(admTimer);if(adm){admRefresh();admTimer=setInterval(admRefresh,30000)}}
 function resetSession(){
  clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;admF='';
- UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
+ window.revReset&&window.revReset();UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
  $('#me').textContent='';$('#logout').style.display='none';$('#admTab').style.display='none';$('#gate').style.display='none';$('#admDlg').style.display='none';
  $('#auth').style.display='flex';aShow('client');try{renderAll();showTab('ops')}catch(e){}}
 async function logout(){try{if(cloudT){clearTimeout(cloudT);cloudT=null;await cloudSave()}}catch(e){}try{await sb.auth.signOut()}catch(e){}resetSession()}
@@ -2969,15 +2972,12 @@ renderAll();
 <div id="revFull" class="revfull" hidden role="region" aria-label="مراجعة العمليات الناقصة">
   <header class="rf-top"><button class="b g sm" id="revBack" type="button">← رجوع</button><h2>مراجعة العمليات الناقصة</h2></header>
   <div class="rf-bar"><label class="rf-all"><input type="checkbox" id="revAll"> <span>تحديد الكل</span></label><span id="revCount" class="rev-sum"></span></div>
+  <div class="rf-bulk" id="revGlobal">
+    <label>المحول منه<div class="cmb"><input id="revFromParty" class="cmb-in" placeholder="اكتب أو اختر" autocomplete="off"><button class="cmb-btn" type="button" tabindex="-1" aria-label="فتح القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div></label>
+    <label>المحول إليه<div class="cmb"><input id="revToParty" class="cmb-in" placeholder="اكتب أو اختر" autocomplete="off"><button class="cmb-btn" type="button" tabindex="-1" aria-label="فتح القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div></label>
+    <button class="b" id="revApplyParty" type="button">تطبيق على المحدد</button>
+  </div>
   <main class="rf-body" id="revListWrap">
-    <div class="rev-global" id="revGlobal" hidden>
-      <label class="f">تعيين للمحدد</label>
-      <div class="row">
-        <select id="revRole"><option value="from">المحول منه</option><option value="to">المحول إليه</option></select>
-        <div class="cmb"><input id="revParty" class="cmb-in" placeholder="اكتب الاسم أو اختره" autocomplete="off"><button class="cmb-btn" type="button" tabindex="-1" aria-label="فتح القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
-        <button class="b" id="revApplyParty" type="button">تطبيق على المحدد</button>
-      </div>
-    </div>
     <div id="revList"></div>
   </main>
   <footer class="rf-foot"><button class="b" id="revSaveSel" type="button" disabled>حفظ وتأكيد المحدد (0)</button><button class="b g" id="revClose" type="button">إغلاق</button></footer>
@@ -3138,6 +3138,51 @@ renderAll();
   /* ===================== شاشة المراجعة بملء الشاشة ===================== */
   let pending = [], sel = new Set(), thumbs = new Map(), pressing = false;
   const savedFiles = new Set();
+  /* ===== حفظ المعلّق في localStorage (والصور في مخزن الصور) ليبقى بعد إغلاق التطبيق ===== */
+  const PKEY = () => 'sf_review_pending:' + (UID || '');
+  const fileKeys = new WeakMap(), storedImgs = new Set(), fileByKey = new Map();
+  let loadedFor = '';
+  const ROWF = ['id','fname','hash','first','amount','ref','datetime','fromKey','fromName','toKey','toName','note','include','ack','auto','fkey'];
+  function persistPending(){
+    if(!UID) return;
+    try{
+      if(!pending.length) localStorage.removeItem(PKEY());
+      else localStorage.setItem(PKEY(), JSON.stringify(pending.map(r => { const o = {}; ROWF.forEach(k => { o[k] = r[k]; }); return o; })));
+    }catch(e){}
+    /* حذف صور المعلّقات التي لم تعد لها سجلات */
+    const live = new Set(pending.map(r => r.fkey));
+    [...storedImgs].forEach(k => { if(!live.has(k)){ storedImgs.delete(k); IMG.del('pend_' + k).catch(() => {}); } });
+  }
+  async function stashImg(r){
+    if(!r.file) return;
+    let k = fileKeys.get(r.file); if(!k){ k = uid(); fileKeys.set(r.file, k); }
+    r.fkey = k;
+    if(storedImgs.has(k)) return;
+    storedImgs.add(k);
+    try{ await IMG.put('pend_' + k, await toBlob(r.file, 1100, .72)); }catch(e){}
+  }
+  async function loadFile(r){
+    if(r.file || !r.fkey) return;
+    try{
+      if(!fileByKey.has(r.fkey)) fileByKey.set(r.fkey, (async () => { const b = await IMG.get('pend_' + r.fkey); return b ? new File([b], r.fname || 'صورة', {type: b.type || 'image/jpeg'}) : null; })());
+      r.file = await fileByKey.get(r.fkey);
+    }catch(e){}
+  }
+  window.revRestore = async () => {
+    if(!UID || loadedFor === UID) return;
+    loadedFor = UID;
+    let list = [];
+    try{ list = JSON.parse(localStorage.getItem(PKEY()) || '[]'); }catch(e){ list = []; }
+    if(!Array.isArray(list) || !list.length) return;
+    list.forEach(r => { r.file = null; r.msg = ''; if(r.fkey) storedImgs.add(r.fkey); });
+    pending = list.concat(pending.filter(x => !list.some(y => y.id === x.id)));
+    updateBanner();
+    list.forEach(loadFile);
+  };
+  window.revReset = () => { pending = []; sel = new Set(); loadedFor = ''; storedImgs.clear(); updateBanner(); try{ closeFull(); }catch(e){} };
+  let pTimer = null; const persistSoon = () => { clearTimeout(pTimer); pTimer = setTimeout(persistPending, 300); };
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && !full().hidden){ syncFromDom(); } persistPending(); });
+  window.addEventListener('pagehide', () => { if(!full().hidden) syncFromDom(); persistPending(); });
   const isDupRef = r => !!(r.ref && D.ops.some(x => x.ref === r.ref));
   const dupMsg = 'رقم العملية مكرر — مسجّل مسبقًا. عدّله أو احذف السجل';
   function check(r, seen){
@@ -3159,7 +3204,8 @@ renderAll();
     let d = 0;
     list.forEach(r => { if(pending.includes(r)) return; if(isDupRef(r)){ d++; return; } pending.push(r); });
     if(d) toast('⚠ استُبعدت ' + d + ' عملية مكررة تلقائيًا');
-    updateBanner();
+    list.forEach(r => { if(pending.includes(r)) stashImg(r); });
+    persistPending(); updateBanner();
   };
   const thumbOf = r => {
     if(!r.file) return '';
@@ -3246,6 +3292,7 @@ renderAll();
     });
     let ok = 0;
     if(todo.length){
+      await Promise.all(todo.map(loadFile));
       try{
         await window.saveRows(todo, savedFiles);
       }catch(err){ toast('❌ تعذّر الحفظ: ' + (err && err.message || err)); }
@@ -3258,7 +3305,7 @@ renderAll();
       pending = pending.filter(r => !(todo.includes(r) && r.result === 'ok'));
     }
     const left = list.filter(r => pending.includes(r)).length;
-    renderList(); updateBanner();
+    persistPending(); renderList(); updateBanner();
     if(!pending.length){ closeFull(); toast('✅ تم الحفظ: ' + ok + ' عملية — لا توجد سجلات بانتظار المراجعة'); return; }
     toast((ok ? '✅ حُفظ ' + ok + ' عملية' : '⚠ لم يُحفظ شيء') + (left ? ' · بقي ' + left + ' في المراجعة (راجع التنبيهات الحمراء/البرتقالية)' : ''));
     const bad = document.querySelector('#revList .rc [data-st].bad, #revList .rc [data-st].warn');
@@ -3280,31 +3327,39 @@ renderAll();
     else if(f === 'toName'){ r.toName = t.value.trim(); r.toKey = pickedKey(t, r.toName); t.dataset.key = ''; }
     else return;
     r.msg = '';
+    persistSoon();
     if(!pressing) refreshCard(r);
   });
   $('#revList').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if(!b) return;
     const r = pending.find(x => String(x.id) === b.dataset.id); if(!r) return;
     if(b.dataset.act === 'apply') applyRows([r]);
-    else if(b.dataset.act === 'del'){ pending = pending.filter(x => x !== r); sel.delete(r.id); renderList(); updateBanner(); if(!pending.length) closeFull(); }
+    else if(b.dataset.act === 'del'){ pending = pending.filter(x => x !== r); sel.delete(r.id); persistPending(); renderList(); updateBanner(); if(!pending.length) closeFull(); }
   });
   $('#revAll').onchange = e => { sel = e.target.checked ? new Set(pending.map(r => r.id)) : new Set(); document.querySelectorAll('#revList .rsel').forEach(c => { c.checked = e.target.checked; }); updateFooter(); };
   $('#revSaveSel').onclick = () => { pressing = false; applyRows(pending.filter(r => sel.has(r.id))); };
-  const back = () => { pressing = false; syncFromDom(); closeFull(); };
+  const back = () => { pressing = false; syncFromDom(); persistPending(); closeFull(); };
   $('#revBack').onclick = back; $('#revClose').onclick = back;
   /* لا نعيد رسم أي بطاقة أثناء ضغط أزرار الشريط (تفادي ضياع النقرة عند اهتزاز التخطيط) */
   ['#revSaveSel', '#revClose', '#revBack'].forEach(sel2 => $(sel2).addEventListener('pointerdown', () => { pressing = true; }));
   document.addEventListener('pointerup', () => { setTimeout(() => { pressing = false; }, 400); }, true);
+  /* الشريط العلوي الثابت: يُسند المحول منه/إليه للسجلات المحددة فقط */
   $('#revApplyParty').onclick = () => {
-    const inp = $('#revParty'), name = inp.value.trim();
-    if(!name){ toast('اكتب الاسم أو اختره من القائمة'); return; }
+    const fi = $('#revFromParty'), ti = $('#revToParty'), fn = fi.value.trim(), tn = ti.value.trim();
+    if(!fn && !tn){ toast('اكتب المحول منه و/أو المحول إليه في الشريط العلوي'); return; }
     const chosen = pending.filter(r => sel.has(r.id));
     if(!chosen.length){ toast('حدّد سجلًا واحدًا على الأقل'); return; }
-    const role = $('#revRole').value, key = pickedKey(inp, name);
     syncFromDom();
-    chosen.forEach(r => { r.msg = ''; if(role === 'from'){ r.fromName = name; r.fromKey = key; } else { r.toName = name; r.toKey = key; } });
-    inp.dataset.key = ''; renderList();
-    toast('✅ طُبّق الاسم على ' + chosen.length + ' سجل');
+    const fk = fn ? pickedKey(fi, fn) : '', tk = tn ? pickedKey(ti, tn) : '';
+    chosen.forEach(r => {
+      r.msg = '';
+      if(fn){ r.fromName = fn; r.fromKey = fk; }
+      if(tn){ r.toName = tn; r.toKey = tk; }
+    });
+    fi.value = ti.value = ''; fi.dataset.key = ti.dataset.key = '';
+    sel = new Set();           /* تُفرَّغ التحديدات لتبدأ الدفعة التالية بنظافة */
+    persistPending(); renderList();
+    toast('✅ طُبّق على ' + chosen.length + ' سجل — حدّد الدفعة التالية');
   };
 })();
 </script>
@@ -3327,3 +3382,4 @@ window.renderAccTot = function(){
 </script>
 </body>
 </html>
+
