@@ -373,6 +373,18 @@ body.is-offline #offBanner{display:block}
 .rev-sum{font-size:13px;color:var(--mu)}
 @media (max-width:600px){.rev-card{padding:14px}.rev-global{grid-template-columns:1fr}}
 </style>
+<style id="rev-css3">
+.rev-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.rev-top h2{margin:0}
+.rev-all{display:flex;align-items:center;gap:10px;font-weight:600;padding:8px 2px}.rev-all input,.rev-item input{width:20px;height:20px;flex:none}
+.rev-list{display:grid;gap:8px;overflow:auto;max-height:52vh}
+.rev-item{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);cursor:pointer;min-width:0}
+.rev-item.on{border-color:var(--k,#2563eb);background:color-mix(in srgb,#2563eb 7%,var(--card))}
+.rev-item .bd{min-width:0;display:grid;gap:4px;flex:1;overflow-wrap:anywhere}.rev-item .am{font-weight:700;direction:ltr;text-align:right}
+.rev-item .ms{display:flex;gap:6px;flex-wrap:wrap}.rev-item .ms .rv{font-size:11px}
+.rev-ready{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px;font-size:13px;color:var(--mu)}
+.rev-save-row{display:flex;margin-top:16px}.rev-save-row .b{flex:1;min-height:48px}
+button[data-revopen]{cursor:pointer;border:0;font:inherit}
+</style>
 <style id="rev-css2">.rev-tbl td.fn{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rev-global[hidden]{display:none}</style>
 <style id="cmb-css">
 .cmb{position:relative;display:flex;align-items:center;min-width:0;width:100%}
@@ -1186,11 +1198,11 @@ async function handleFiles(list){
  }
  busy=false;$('#imgs').value='';
  $('#stat').innerHTML=(auto?`<span class="msg ok">${ic('check')} حُفظت ${auto} عملية تلقائيًا</span>`:'')
-   +(queue.length?` <span class="msg ok">${ic('alert')} ${queue.length} عملية تحتاج مراجعة</span>`:'')
+   +(queue.length?` <button type="button" class="msg ok" data-revopen="1">${ic('alert')} <span class="rvn">${queue.length}</span> عملية تحتاج مراجعة</button>`:'')
    +(dup?` <button class="i" data-act="gal" data-show="1" data-f="dup">${ic('alert')} ${dup} مكررة (عرض)</button>`:'')
    +(bad?` <button class="i d" data-act="gal" data-show="1" data-f="fail">${ic('xcircle')} ${bad} لم تنجح (عرض)</button><div class="msg err" style="margin-top:8px;white-space:pre-wrap;word-break:break-word;align-items:flex-start">${ic('xcircle')} <span>فشل: ${esc(err)}</span></div>`:'');
  renderAll();
- if(queue.length)openReview(queue);
+ if(queue.length){revAdd(queue);openRevSelect()}
  if(dup)toast(`⚠ تنبيه: ${dup} إشعار مكرر لم يُضف`);
 }
 $('#imgs').onchange=e=>handleFiles(e.target.files);
@@ -2929,9 +2941,19 @@ renderAll();
   }catch(e){}
 })();
 </script>
+<div id="revSel" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="revSelTitle">
+  <div class="card rev-card">
+    <div class="rev-top"><h2 id="revSelTitle">عمليات تحتاج مراجعة</h2><button class="b g sm" id="revSelClose" type="button">إغلاق</button></div>
+    <p class="rev-sum" id="revSelInfo"></p>
+    <label class="rev-all"><input type="checkbox" id="revSelAll"> <span>تحديد الكل</span></label>
+    <div class="rev-list" id="revSelList"></div>
+    <div class="rev-ready" id="revReady" hidden><span id="revReadyTxt"></span><button class="b g sm" id="revReadyBtn" type="button">حفظ المكتملة</button></div>
+    <div class="rev-save-row"><button class="b" id="revSelGo" type="button" disabled>مراجعة المحدد (0)</button></div>
+  </div>
+</div>
 <div id="revDlg" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="revTitle">
   <div class="card rev-card">
-    <h2 id="revTitle">مراجعة العمليات المستخرجة</h2>
+    <div class="rev-top"><h2 id="revTitle">مراجعة العمليات المحددة</h2><button class="b g sm" id="revCancel" type="button">← رجوع للقائمة</button></div>
     <p class="rev-sum" id="revInfo"></p>
     <div class="rev-global" id="revGlobal" hidden>
       <label class="f">تعيين للكل</label>
@@ -2946,10 +2968,7 @@ renderAll();
       <thead><tr><th>تأكيد</th><th>الصورة</th><th>التاريخ والوقت</th><th>المبلغ</th><th>رقم العملية</th><th>المحول منه</th><th>المحول إليه</th><th>الحالة</th><th></th></tr></thead>
       <tbody id="revRows"></tbody>
     </table></div>
-    <div class="vact">
-      <button class="b g" id="revCancel" type="button">إلغاء</button>
-      <button class="b" id="revSave" type="button">تأكيد وحفظ</button>
-    </div>
+    <div class="rev-save-row"><button class="b" id="revSave" type="button">تأكيد وحفظ</button></div>
   </div>
 </div>
 <script id="rev-js">
@@ -3170,6 +3189,79 @@ renderAll();
   // عند التمرير تتبع القائمة الحقل بدل أن تُغلق
   window.addEventListener('scroll', () => { if(popFor && pop.classList.contains('open')) positionPop(popFor); }, true);
 
+  /* ===== مرحلة 1: قائمة الاختيار ===== */
+  let pending = [], sel = new Set();
+  const issues = r => {
+    const m = [];
+    if(!(r.amount > 0)) m.push('المبلغ');
+    if(!(r.fromKey || r.fromName)) m.push('المحول منه');
+    if(!(r.toKey || r.toName)) m.push('المحول إليه');
+    if(!r.ref && !r.ack) m.push('رقم العملية');
+    return m;
+  };
+  const isDup = r => !!(r.ref && D.ops.some(x => x.ref === r.ref));
+  const purgeDups = () => { const n = pending.length; pending = pending.filter(r => !isDup(r)); return n - pending.length; };
+  function updateBanner(){
+    document.querySelectorAll('[data-revopen]').forEach(b => { const n = b.querySelector('.rvn'); if(n) n.textContent = pending.length; b.hidden = !pending.length; });
+  }
+  window.revAdd = list => { list.forEach(r => { if(!pending.includes(r)) pending.push(r); }); updateBanner(); };
+  function renderSel(){
+    const need = pending.filter(r => issues(r).length), ready = pending.filter(r => !issues(r).length);
+    sel = new Set([...sel].filter(id => need.some(r => r.id === id)));
+    $('#revSelList').innerHTML = need.map(r => '<label class="rev-item'+(sel.has(r.id)?' on':'')+'">'
+      + '<input type="checkbox" class="rsel" data-id="'+r.id+'" '+(sel.has(r.id)?'checked':'')+'>'
+      + '<div class="bd"><div class="am">'+(isFinite(r.amount)?r.amount:'—')+' <small style="color:var(--mu);font-weight:500">'+esc3(String(r.datetime||'').slice(0,16))+'</small></div>'
+      + '<small style="color:var(--mu)">'+esc3(r.fname)+' · '+esc3(r.fromName||'؟')+' ← '+esc3(r.toName||'؟')+(r.ref?' · '+esc3(r.ref):'')+'</small>'
+      + '<div class="ms">'+issues(r).map(x => '<span class="rv warn">ينقصه: '+esc3(x)+'</span>').join('')+'</div></div></label>').join('')
+      || '<div class="empty" style="padding:16px;text-align:center;color:var(--mu)">لا توجد عمليات ناقصة</div>';
+    $('#revSelAll').checked = need.length > 0 && sel.size === need.length;
+    $('#revSelAll').disabled = !need.length;
+    $('#revSelGo').textContent = 'مراجعة المحدد (' + sel.size + ')';
+    $('#revSelGo').disabled = !sel.size;
+    $('#revSelInfo').textContent = need.length + ' عملية ناقصة. حدّد ما تريد استكماله ثم اضغط «مراجعة المحدد».';
+    $('#revReady').hidden = !ready.length;
+    $('#revReadyTxt').textContent = ready.length + ' عملية مكتملة البيانات (لا تحتاج تعديلاً)';
+  }
+  window.openRevSelect = () => {
+    const d = purgeDups();
+    if(d) toast('⚠ استُبعدت ' + d + ' عملية مكررة تلقائيًا');
+    updateBanner();
+    if(!pending.length){ $('#revSel').style.display = 'none'; toast('لا توجد عمليات تحتاج مراجعة'); return; }
+    renderSel();
+    $('#revSel').style.display = 'flex';
+  };
+  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-revopen]')) window.openRevSelect(); });
+  $('#revSelList').addEventListener('change', e => {
+    const t = e.target; if(!t.classList.contains('rsel')) return;
+    if(t.checked) sel.add(t.dataset.id); else sel.delete(t.dataset.id);
+    renderSel();
+  });
+  $('#revSelAll').onchange = e => {
+    const need = pending.filter(r => issues(r).length);
+    sel = e.target.checked ? new Set(need.map(r => r.id)) : new Set();
+    renderSel();
+  };
+  $('#revSelClose').onclick = () => { $('#revSel').style.display = 'none'; };
+  /* مرحلة 2: الانتقال لشاشة التعديل بالمحدد فقط */
+  $('#revSelGo').onclick = () => {
+    const chosen = pending.filter(r => sel.has(r.id));
+    if(!chosen.length) return;
+    $('#revSel').style.display = 'none';
+    window.openReview(chosen);
+  };
+  $('#revReadyBtn').onclick = async () => {
+    const ready = pending.filter(r => !issues(r).length && !isDup(r));
+    if(!ready.length) return;
+    $('#revReadyBtn').disabled = true;
+    try{
+      const st = await window.saveRows(ready);
+      pending = pending.filter(r => !ready.includes(r));
+      toast('✅ حُفظ ' + st.ok + ' عملية' + (st.dup ? ' · مكررة ' + st.dup : ''));
+    }catch(err){ toast('❌ تعذّر الحفظ: ' + (err && err.message || err)); }
+    $('#revReadyBtn').disabled = false;
+    updateBanner(); window.openRevSelect();
+  };
+
   window.openReview = queue => {
     rows = queue;
     $('#revParty').value = '';
@@ -3178,6 +3270,18 @@ renderAll();
     $('#revDlg').style.display = 'flex';
   };
   function closeReview(){ hidePop(); $('#revDlg').style.display = 'none'; rows = []; $('#revRows').innerHTML = ''; }
+  /* يقرأ القيم الحالية من الحقول قبل الحفظ (حتى لو لم يُطلق حدث change بعد) */
+  function syncFromDom(){
+    document.querySelectorAll('#revRows [data-f]').forEach(t => {
+      const r = rows.find(x => String(x.id) === t.dataset.id); if(!r) return;
+      const f = t.dataset.f, v = t.value;
+      if(f === 'amount') r.amount = parseFloat(String(v).replace(/,/g,''));
+      else if(f === 'ref') r.ref = v.replace(/[^A-Za-z0-9]/g,'');
+      else if(f === 'datetime') r.datetime = normDt(v) || r.datetime;
+      else if(f === 'fromName' && v.trim() !== (r.fromName || '')){ r.fromName = v.trim(); r.fromKey = pickedKey(t, r.fromName); }
+      else if(f === 'toName' && v.trim() !== (r.toName || '')){ r.toName = v.trim(); r.toKey = pickedKey(t, r.toName); }
+    });
+  }
 
   // اسم من القائمة يحمل مفتاحه مباشرة، والكتابة الحرة تُحلّل بالاسم
   const pickedKey = (inp, value) => inp.dataset.key || keyByName(value);
@@ -3208,8 +3312,13 @@ renderAll();
     else if(f === 'datetime') r.datetime = normDt(t.value) || r.datetime;
     else if(f === 'fromName'){ r.fromName = t.value.trim(); r.fromKey = pickedKey(t, r.fromName); t.dataset.key = ''; }
     else if(f === 'toName'){ r.toName = t.value.trim(); r.toKey = pickedKey(t, r.toName); t.dataset.key = ''; }
+    if(pressing) return; /* لا نعيد رسم الجدول أثناء ضغط زر الحفظ/الرجوع: تغيّر التخطيط كان يُضيّع النقرة */
     refreshStatus();
   });
+  /* عند لمس «تأكيد وحفظ» أو «رجوع» يفقد الحقل تركيزه فيُطلق change؛ إعادة الرسم حينها تحرّك الزر قبل رفع الإصبع فلا تصل النقرة إليه */
+  let pressing = false;
+  ['#revSave', '#revCancel'].forEach(sel => $(sel).addEventListener('pointerdown', () => { pressing = true; }));
+  document.addEventListener('pointerup', () => { setTimeout(() => { if(pressing){ pressing = false; if(rows.length) refreshStatus(); } }, 400); }, true);
   $('#revRows').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if(!b) return;
     const r = rows.find(x => String(x.id) === b.dataset.id); if(!r) return;
@@ -3217,20 +3326,30 @@ renderAll();
     if(act === 'manual'){ const inp = document.querySelector('#revRows tr[data-id="'+r.id+'"] .rf'); if(inp){ inp.focus(); inp.select(); } return; }
     if(act === 'skip'){ r.include = false; const c = document.querySelector('#revRows tr[data-id="'+r.id+'"] .inc'); if(c) c.checked = false; refreshStatus(); return; }
     if(act === 'nore'){ r.ack = true; refreshStatus(); return; }
-    if(act === 'del'){ rows = rows.filter(x => x !== r); renderTable(); return; }
+    if(act === 'del'){ rows = rows.filter(x => x !== r); pending = pending.filter(x => x !== r); updateBanner(); renderTable(); return; }
   });
 
-  $('#revCancel').onclick = () => { closeReview(); toast('أُلغيت المراجعة، لم يُحفظ شيء'); };
+  /* رجوع إلى قائمة الاختيار (تبقى العمليات بانتظار المراجعة) */
+  $('#revCancel').onclick = () => { pressing = false; syncFromDom(); closeReview(); window.openRevSelect(); };
 
   $('#revSave').onclick = async () => {
+    pressing = false;
+    syncFromDom();
     const st = statuses();
     const todo = rows.filter((r, i) => st[i].k === 'ok');
-    if(!todo.length){ toast('لا توجد عمليات جاهزة للحفظ'); return; }
+    if(!todo.length){ renderTable(); toast('⚠ لا توجد عمليات جاهزة للحفظ — أكمل الحقول الملونة'); return; }
     const btn = $('#revSave'); btn.disabled = true;
-    const stats = await window.saveRows(todo);
-    const blocked = rows.length - todo.length;
-    closeReview();
-    toast('✅ حُفظ ' + stats.ok + ' عملية' + (stats.dup ? ' · مكررة ' + stats.dup : '') + (stats.cancel ? ' · ملغاة ' + stats.cancel : '') + (stats.bad ? ' · غير صالحة ' + stats.bad : '') + (blocked ? ' · لم تُحفظ ' + blocked + ' (راجع التنبيهات)' : ''));
+    try{
+      const stats = await window.saveRows(todo);
+      pending = pending.filter(r => !todo.includes(r));
+      const blocked = rows.length - todo.length;
+      closeReview();
+      toast('✅ تم الحفظ: ' + stats.ok + ' عملية' + (stats.dup ? ' · مكررة ' + stats.dup : '') + (stats.cancel ? ' · ملغاة ' + stats.cancel : '') + (stats.bad ? ' · غير صالحة ' + stats.bad : '') + (blocked ? ' · بقي ' + blocked + ' للمراجعة' : ''));
+      updateBanner();
+      if(pending.length) window.openRevSelect();
+    }catch(err){
+      toast('❌ تعذّر الحفظ: ' + (err && err.message || err));
+    }
     btn.disabled = false;
   };
 })();
