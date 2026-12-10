@@ -872,11 +872,11 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <input id="restoreFile" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
 </div>
 <div id="lastBk" class="hint"></div>
-<div class="hint">النسخة المحلية تُحفظ في مجلد التنزيلات (Downloads) بهاتفك على ملفين: <b>backup_التاريخ.json</b> (البيانات) و<b>backup_images_التاريخ.zip</b> (الصور). عند الاستعادة اختر الملفين <b>معاً</b> (JSON + ZIP) من مجلد التنزيلات. النسخ على Google Drive تُحفظ في مجلد FinancialAuditor_Backups.</div>
+<div class="hint"><b>النسخة المحلية:</b> ملف واحد فقط باسم <b>MyAuditor_LocalBackup.zip</b> (يحوي data.json ومجلد الصور). في المتصفحات التي تدعم الحفظ المباشر تختار موضعه مرة واحدة ثم يُستبدل الملف نفسه في كل نسخة؛ وفي غيرها يُحفظ في Downloads (احذف القديم إن ظهر باسم مكرر). <b>النسخة السحابية:</b> ملف لكل يوم باسم <b>MyAuditor_Backup_التاريخ.zip</b> في مجلد FinancialAuditor_Backups، وتبقى ملفات الأيام السابقة للاستعادة منها. للاستعادة المحلية اختر ملف ZIP وحده.</div>
 <div class="row"><button class="b g" data-act="drive"><span data-ic="cloud"></span> نسخ إلى Google Drive الآن</button></div>
 <div id="drivePath" style="font-size:13.5px;margin-top:10px"></div>
 <div class="row"><select id="gList" style="flex:1;min-width:180px"><option value="">— حدّث القائمة لعرض نسخ Drive —</option></select><button class="b g" data-act="gRefresh"><span data-ic="refresh"></span> تحديث</button><button class="b g" data-act="gRestore"><span data-ic="restore"></span> استعادة من Drive</button></div>
-<label class="sw"><input type="checkbox" id="kAuto"> نسخ تلقائي إلى Drive (كل 24 ساعة وبعد التغييرات)</label>
+<label class="sw"><input type="checkbox" id="kAuto"> نسخ تلقائي إلى Drive (نسخة يومية، وتعويض فوري عند فتح التطبيق إن فاتت)</label>
 <label class="sw"><input type="checkbox" id="remind"> تذكير يومي بالنسخ الاحتياطي</label>
 </div>
 <div class="card"><h2 style="color:var(--out)"><span data-ic="alert" style="color:var(--out)"></span> منطقة الخطر</h2><button class="b d" data-act="wipe"><span data-ic="trash"></span> مسح كل البيانات</button></div>
@@ -1276,7 +1276,7 @@ function renderLists(){
  const q=$('#rQ').value.trim().toLowerCase();
  const r=Object.keys(D.rec).filter(k=>!q||(k+' '+D.rec[k].name).toLowerCase().includes(q));
  $('#recBody').innerHTML=r.length?r.map(k=>{const l=D.ops.filter(o=>o.type==='out'&&o.to===k);return `<tr><td>${esc(D.rec[k].name)||'—'}</td><td>${esc(k)}</td><td>${l.length}</td><td>${fmt(l.reduce((s,o)=>s+o.amount,0))}</td><td><button class="i" data-act="viewRec" data-id="${k}">${ic('eye')} تحويلاته</button><button class="i d" data-act="delRec" data-id="${k}">${ic('trash')} حذف</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">لا يوجد مستلمون</td></tr>';
- $('#lastBk').textContent=S.last?'آخر نسخة احتياطية: '+S.last:'لم تؤخذ نسخة احتياطية بعد.';$('#remind').checked=!!S.remind;
+ $('#lastBk').textContent=(S.last?'آخر نسخة محلية: '+S.last:'لم تؤخذ نسخة محلية بعد.')+(S.driveDay?' — آخر نسخة سحابية: '+S.driveDay:'');$('#remind').checked=!!S.remind;
  $('#kAuto').checked=!!S.autoDrive;
  $('#gStatus').innerHTML=S.gEmail?`<span class="msg ok">${ic('check')} الحساب المرتبط حالياً:</span> <b dir="ltr">${esc(S.gEmail)}</b>`:'<span style="color:var(--mu)">لا يوجد حساب Google مرتبط.</span>';
  gInit();$('#gLinkBtn').style.display=S.gEmail?'none':'';$('#gChangeBtn').style.display=$('#gUnlinkBtn').style.display=S.gEmail?'':'none';
@@ -1322,6 +1322,32 @@ function kpiFilter(c){
  if(c.dataset.acc){$('#fAcc').value=c.dataset.acc;$('#fRec').value='';$('#fQ').value=''}
  showTab('ops');renderOps();$('#fChip').scrollIntoView({behavior:'smooth',block:'center'})}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-kf]');if(c)return kpiFilter(c);if(e.target.closest('[data-fclr]')){fType='';fCat='';renderOps()}});
+/* أداة المساعد: filter_operations — تعبئة حقول التصفية وتطبيقها على جدول العمليات */
+window.assistantFilter=function(a){
+ a=a||{};
+ fType='';fCat='';
+ ['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+ const parts=[];
+ const name=String(a.party_name||'').trim();
+ if(name){
+  const nn=x=>String(x||'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+  const q=nn(name);
+  const keys=Object.keys(D.rec).filter(k=>nn(D.rec[k]&&D.rec[k].name).includes(q));
+  const mine=Object.keys(D.mine).filter(k=>nn(D.mine[k]&&D.mine[k].name).includes(q));
+  $('#fQ').value=keys.length===1?keys[0]:name;
+  parts.push('الطرف: '+name);
+  if(!keys.length&&mine.length===1){$('#fQ').value='';$('#fAcc').value=mine[0];}
+ }
+ const t=a.operation_type==='in'||a.operation_type==='out'?a.operation_type:'';
+ if(t){fType=t;parts.push(t==='in'?'وارد فقط':'صادر فقط');}
+ const mn=parseFloat(a.min_amount),mx=parseFloat(a.max_amount);
+ if(isFinite(mn)){$('#fMin').value=mn;parts.push('من '+fmt(mn));}
+ if(isFinite(mx)){$('#fMax').value=mx;parts.push('إلى '+fmt(mx));}
+ if(isFinite(mn)||isFinite(mx)){$('#adv').style.display='block'}
+ showTab('ops');renderOps();
+ setTimeout(()=>{const t=document.querySelector('#opsBody');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})},120);
+ return {count:filtered().length,desc:parts.join(' — ')||'بدون شروط'};
+};
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=e.target.closest&&e.target.closest('.kpi[data-kf]');if(c)kpiFilter(c)});
 function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();renderInSum();if(curTab==='audit')renderAudit()}
 $('#remind').onchange=e=>{S.remind=e.target.checked;persistS();renderBanner()};
@@ -1358,29 +1384,44 @@ async function driveUpload(parent,name,blob){
  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(ex?{name}:{name,parents:[parent]})],{type:'application/json'}));fd.append('file',blob);
  await gFetch(`${GAPI}/upload/drive/v3/files${ex?'/'+ex.id:''}?uploadType=multipart&fields=id`,{method:ex?'PATCH':'POST',body:fd});
 }
+const DRV_PFX='MyAuditor_Backup_',LOCAL_NAME='MyAuditor_LocalBackup.zip';
+let driveBusy=false;
+/* نسخة سحابية واحدة لكل يوم: MyAuditor_Backup_YYYY-MM-DD.zip (تُستبدل نسخة اليوم نفسه وتبقى ملفات الأيام السابقة) */
 async function backupToDrive(auto){
+ if(driveBusy)return false;driveBusy=true;
  try{
   await gEnsure(false);
-  const parent=await gFolder(),name='backup_'+today()+'.json',blob=await buildBackupBlob(),zip=await buildImagesZip();
+  const day=today(),parent=await gFolder(),name=DRV_PFX+day+'.zip',blob=await buildUnifiedZip();
   await driveUpload(parent,name,blob);
-  if(zip)await driveUpload(parent,'backup_images_'+today()+'.zip',zip);
-  S.drive={path:`My Drive > ${GFOLDER} > ${name}`,url:`https://drive.google.com/drive/folders/${parent}`,at:nowT()};S.driveAt=Date.now();S.driveErr='';persistS();renderLists();
-  toast('✅ تم الرفع إلى Google Drive'+(zip?' (ملف JSON + ملف الصور ZIP)':'')+': '+S.drive.path);
- }catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ فشل نسخ Drive: '+S.driveErr)}
+  S.drive={path:`My Drive > ${GFOLDER} > ${name}`,url:`https://drive.google.com/drive/folders/${parent}`,at:nowT()};S.driveAt=Date.now();S.driveDay=day;S.driveErr='';persistS();renderLists();
+  toast('✅ تم الرفع إلى Google Drive (ملف ZIP واحد): '+S.drive.path);return true;
+ }catch(e){
+  if(auto){toast('ℹ️ تعذّرت النسخة السحابية التلقائية الآن — ستُعاد المحاولة عند أول لمسة للشاشة')}
+  else{S.driveErr=errText(e);persistS();renderLists();toast('❌ فشل نسخ Drive: '+S.driveErr)}
+  return false;
+ }finally{driveBusy=false}
 }
 async function gLink(change){try{await gEnsure(change);toast('✅ تم ربط الحساب: '+S.gEmail);gRefresh()}catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ '+S.driveErr)}}
 function gUnlink(){try{if(gTok&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gTC=null;S.gEmail='';S.drive=null;S.driveErr='';S.autoDrive=false;persistS();renderLists();$('#gList').innerHTML='<option value="">— حدّث القائمة لعرض نسخ Drive —</option>';toast('تم فصل حساب Google')}
-async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and name contains 'backup_' and not name contains 'backup_images_' and trashed=false`);
- const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('modifiedTime desc')}&pageSize=20&fields=files(id,name,modifiedTime)`);const f=l.files||[];
+async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and (name contains '${DRV_PFX}' or (name contains 'backup_' and not name contains 'backup_images_')) and trashed=false`);
+ const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('name desc')}&pageSize=100&fields=files(id,name,modifiedTime)`);const f=l.files||[];
  $('#gList').innerHTML=f.length?f.map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc((x.modifiedTime||'').slice(0,16).replace('T',' '))}</option>`).join(''):'<option value="">لا توجد نسخ في مجلد Drive</option>';}catch(e){toast('❌ '+errText(e))}}
 async function gRestore(){const id=$('#gList').value;if(!id){toast('اختر نسخة من القائمة أولاً');return}
- try{await gEnsure(false);const r=await fetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Google Drive HTTP '+r.status);const text=await r.text();let zip=null;
-  try{const nm=(await gFetch(`${GAPI}/drive/v3/files/${id}?fields=name,parents`)),zn=String(nm.name||'').replace(/^backup_/,'backup_images_').replace(/\.json$/,'.zip'),par=(nm.parents||[])[0];
+ try{await gEnsure(false);const nm=(await gFetch(`${GAPI}/drive/v3/files/${id}?fields=name,parents`)),name=String(nm.name||'');
+  const r=await fetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Google Drive HTTP '+r.status);
+  if(/\.zip$/i.test(name)){await restoreFromZip(await r.blob());return}
+  /* نسخ قديمة: JSON + ZIP الصور المنفصل */
+  const text=await r.text();let zip=null;
+  try{const zn=name.replace(/^backup_/,'backup_images_').replace(/\.json$/,'.zip'),par=(nm.parents||[])[0];
    if(par&&zn){const q=encodeURIComponent(`name='${zn}' and '${par}' in parents and trashed=false`),zf=((await gFetch(`${GAPI}/drive/v3/files?q=${q}&fields=files(id)`)).files||[])[0];
     if(zf){const zr=await fetch(`${GAPI}/drive/v3/files/${zf.id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(zr.ok)zip=await zr.blob()}}}catch(e){}
   await applyRestore(text,zip)}catch(e){toast('❌ '+errText(e))}}
 function schedDrive(){if(!S.autoDrive||!S.gEmail||!gTok)return;clearTimeout(gTimer);gTimer=setTimeout(()=>backupToDrive(true),120000)}
-let driveTried=false;document.addEventListener('click',()=>{if(!driveTried&&UID&&S.autoDrive&&S.gEmail&&Date.now()-(S.driveAt||0)>864e5){driveTried=true;backupToDrive(true)}});
+/* التعويض (Catch-up): إن لم تُؤخذ نسخة اليوم السحابية (التطبيق كان مغلقاً) تُؤخذ فور الفتح، وعند العودة للتطبيق في يوم جديد، وعند أول لمسة إن تعذّر الدخول الصامت */
+async function driveCatchUp(){if(!UID||!S.autoDrive||!S.gEmail||S.driveDay===today()||driveBusy||!navigator.onLine)return false;return backupToDrive(true)}
+window.driveCatchUp=driveCatchUp;
+let driveClickTried=false;document.addEventListener('click',()=>{if(!driveClickTried&&UID&&S.autoDrive&&S.gEmail&&S.driveDay!==today()&&!driveBusy){driveClickTried=true;driveCatchUp()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(driveCatchUp,800)});
 $('#accForm').onsubmit=e=>{e.preventDefault();const a=nz($('#aNo').value);if(!a){toast('رقم الحساب غير صالح');return}if(!D.mine[a])D.mine[a]={name:'',opening:0};D.mine[a].name=$('#aName').value.trim()||D.mine[a].name;persist();e.target.reset();renderAll();toast('✅ تم حفظ الحساب')};
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;const a=D.mine[t.dataset.id];if(!a)return;if(k==='mname')a.name=t.value.trim();else if(k==='mopen')a.opening=parseFloat(t.value)||0;else return;persist();renderOps()});
 
@@ -1413,24 +1454,42 @@ async function zipRead(blob){
    if(crc32(data)===crc)out.push({name,blob:new Blob([data],{type:'image/jpeg'})})}catch(x){}
   p+=46+nl+xl+cl}
  return out}
-/* backup */
+/* backup — ملف ZIP موحّد: data.json + Images/<المفتاح>.jpg */
 async function buildBackupBlob(){
- return new Blob([JSON.stringify({app:'المدقق المالي الذكي',version:4,owner:UID,exportedAt:new Date().toISOString(),imagesZip:'backup_images_'+today()+'.zip',data:D},null,2)],{type:'application/json'});
+ return new Blob([JSON.stringify({app:'المدقق المالي الذكي',version:5,owner:UID,exportedAt:new Date().toISOString(),data:D},null,2)],{type:'application/json'});
 }
-/* ملف ZIP مضغوط بكل الصور المرتبطة بقاعدة البيانات (Images/<المفتاح>.jpg) */
-async function buildImagesZip(){
+async function buildUnifiedZip(){
  const keys=[];D.ops.forEach(o=>{if(o.img)keys.push(o.id)});D.imgs.forEach(r=>{if(r.status!=='ok')keys.push(r.id)});
- const files=[];for(const k of keys){try{const b=await IMG.get(k);if(b)files.push({name:'Images/'+k+'.jpg',blob:b})}catch(e){}}
- return files.length?await zipBuild(files):null;
+ const files=[{name:'data.json',blob:await buildBackupBlob()}];
+ for(const k of keys){try{const b=await IMG.get(k);if(b)files.push({name:'Images/'+k+'.jpg',blob:b})}catch(e){}}
+ return zipBuild(files);
+}
+/* ---- النسخة المحلية: ملف واحد ثابت الاسم ---- */
+function fhDb(){return new Promise((res,rej)=>{const q=indexedDB.open('sf_handles',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function fhGet(){try{const d=await fhDb();return await new Promise(r=>{const q=d.transaction('h').objectStore('h').get('lb:'+UID);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function fhSet(h){try{const d=await fhDb();await new Promise(r=>{const t=d.transaction('h','readwrite');t.objectStore('h').put(h,'lb:'+UID);t.oncomplete=r;t.onerror=r})}catch(e){}}
+/* File System Access API: يُطلب الموضع مرة واحدة، ثم يُستبدل الملف نفسه مباشرة في كل نسخة تالية */
+async function localHandle(){
+ if(typeof window.showSaveFilePicker!=='function')return null;
+ let h=await fhGet();
+ if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted')return h}catch(e){}}
+ return await window.showSaveFilePicker({suggestedName:LOCAL_NAME,types:[{description:'ZIP',accept:{'application/zip':['.zip']}}]});
 }
 async function saveFile(blob,fn){
  if(DL){try{await DL.save({filename:fn,data:blob});return true}catch(e){if(!e||e.code!=='declined')toast('تعذّر حفظ الملف');return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return true}
 async function backup(){
- const blob=await buildBackupBlob(),zip=await buildImagesZip();
- if(!await saveFile(blob,'backup_'+today()+'.json'))return;
- if(zip){await new Promise(r=>setTimeout(r,500));if(!await saveFile(zip,'backup_images_'+today()+'.zip'))return}
- S.last=today();persistS();renderAll();toast(DL?'✅ تم حفظ النسخة الاحتياطية '+(zip?'(JSON + ZIP) ':'')+'عبر نافذة الحفظ':'✅ تم حفظ النسخة الاحتياطية في مجلد التنزيلات (Downloads) بهاتفك: backup_'+today()+'.json'+(zip?' و backup_images_'+today()+'.zip':''));
+ let h=null;
+ try{h=await localHandle()}catch(e){if(e&&e.name==='AbortError')return;h=null}   /* إلغاء المستخدم = لا شيء يُحفظ */
+ const zip=await buildUnifiedZip();
+ let how='';
+ if(h){
+  try{const w=await h.createWritable();await w.write(zip);await w.close();await fhSet(h);how='fsa:'+h.name}
+  catch(e){h=null;try{const h2=await window.showSaveFilePicker({suggestedName:LOCAL_NAME,types:[{description:'ZIP',accept:{'application/zip':['.zip']}}]});const w=await h2.createWritable();await w.write(zip);await w.close();await fhSet(h2);how='fsa:'+h2.name}catch(e2){if(e2&&e2.name==='AbortError')return;how=''}}
+ }
+ if(!how){if(!await saveFile(zip,LOCAL_NAME))return;how=DL?'dl':'down'}
+ S.last=today();persistS();renderAll();
+ toast(how.startsWith('fsa:')?'✅ تم تحديث ملف النسخة المحلية (استُبدل القديم): '+how.slice(4):how==='dl'?'✅ تم حفظ النسخة المحلية '+LOCAL_NAME+' عبر نافذة الحفظ':'✅ حُفظت النسخة المحلية في Downloads باسم '+LOCAL_NAME+' — متصفحك لا يسمح بالاستبدال التلقائي، فإن ظهر الملف باسم (1) أو (2) فاحذف القديم');
 }
 function clean(d){
  if(!d||typeof d.mine!=='object'||typeof d.rec!=='object'||!Array.isArray(d.ops))throw new Error('bad');
@@ -1453,9 +1512,16 @@ async function applyRestore(text,zip){
   for(const o of d.ops){const b=blobOf(o.id);if(b){try{o.imgPath=await IMG.put(o.id,b);o.img=true}catch(x){o.img=false;o.imgPath=''}}else{o.img=false;o.imgPath=''}}
   {const keep=[];for(const r of d.imgs){if(r.status==='ok'){if(d.ops.some(o=>o.id===r.opId&&o.img)){r.imgPath=IMG.path(r.opId);keep.push(r)}}else{const b=blobOf(r.id);if(b){try{r.imgPath=await IMG.put(r.id,b);keep.push(r)}catch(x){}}}}d.imgs=keep}
   D=d;migImgs();persist();renderAll();toast('✅ تمت الاستعادة بنجاح')}catch(err){toast('❌ ملف غير صالح')}}
-$('#restoreFile').onchange=e=>{const fl=[...e.target.files];e.target.value='';
+/* استعادة من ZIP موحّد (data.json + Images) */
+async function restoreFromZip(zip){
+ let ents=[];try{ents=await zipRead(zip)}catch(e){}
+ const d=ents.find(f=>/(^|\/)data\.json$/i.test(f.name));
+ if(!d){toast('❌ هذا الملف لا يحتوي data.json — اختر ZIP النسخة الموحدة، أو ملف JSON القديم');return}
+ await applyRestore(await d.blob.text(),zip)}
+$('#restoreFile').onchange=async e=>{const fl=[...e.target.files];e.target.value='';
  const jf=fl.find(f=>/\.json$/i.test(f.name)||f.type==='application/json'),zf=fl.find(f=>/\.zip$/i.test(f.name));
- if(!jf){toast('اختر ملف النسخة (JSON) — ويمكنك اختيار ملف الصور (ZIP) معه');return}
+ if(!jf&&zf){await restoreFromZip(zf);return}
+ if(!jf){toast('اختر ملف النسخة: '+LOCAL_NAME);return}
  const r=new FileReader();r.onload=()=>applyRestore(r.result,zf||null);r.readAsText(jf)};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b){const g=e.target.closest('.gi[data-gid]');if(g){openRec(g.dataset.gid);return}const r=e.target.closest('tr[data-op]');if(r)openImg(r.dataset.op);return}const id=b.dataset.id,act=b.dataset.act;
@@ -1468,7 +1534,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='lkBack'){lockView='';renderLocks()}
  else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
  else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
- else if(act==='restore'){toast('⚠ اختر ملفين معاً من مجلد التنزيلات: ملف JSON وملف ZIP');$('#restoreFile').click()}
+ else if(act==='restore'){toast('اختر ملف النسخة: MyAuditor_LocalBackup.zip (أو نسخة قديمة: JSON + ZIP)');$('#restoreFile').click()}
  else if(act==='viewAcc'){showTab('ops');renderOps();$('#fAcc').value=id;$('#fRec').value='';renderOps()}
  else if(act==='viewRec'){showTab('ops');renderOps();$('#fRec').value=id;$('#fAcc').value='';renderOps()}
  else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){const victims=new Set([id]);const self=D.ops.find(o=>o.id===id);if(self&&self.xfer)victims.add(self.xfer);D.ops.forEach(o=>{if(o.xfer===id)victims.add(o.id)});D.ops=D.ops.filter(o=>!victims.has(o.id));victims.forEach(v=>IMG.del(v).catch(()=>{}));persist();renderAll()}}
@@ -1559,6 +1625,7 @@ async function enter(session,mode){
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
  loadLocal(uid);
+ setTimeout(()=>{driveCatchUp()},2500);
  // سحب المفاتيح من حساب العميل
  S.claudeKey = ME.claude_key || '';
  S.googleClientId = ME.google_client_id || '';
@@ -2752,6 +2819,61 @@ renderAll();
       + '\nسؤال المستخدم: ' + q;
   }
 
+  /* ---------- أدوات المساعد (Function Calling) ---------- */
+  const TOOLS = [
+    {name:'filter_operations',
+     description:'تصفية جدول العمليات في تبويب العمليات وعرض النتيجة. استخدمها عندما يطلب المستخدم إظهار/تصفية/فلترة عمليات (مثل: "فلتر عمليات أحمد" أو "أظهر العمليات أكبر من مليون"). كل البارامترات اختيارية.',
+     input_schema:{type:'object', properties:{
+       party_name:{type:'string', description:'اسم الطرف الآخر (مرسل أو مستلم) كما ذكره المستخدم'},
+       operation_type:{type:'string', enum:['in','out'], description:'in = وارد، out = صادر'},
+       min_amount:{type:'number', description:'المبلغ الأدنى (رقم كامل، مثلاً مليون = 1000000)'},
+       max_amount:{type:'number', description:'المبلغ الأعلى (رقم كامل)'}}}},
+    {name:'open_add_operation_form',
+     description:'فتح نموذج إضافة عملية معبّأ بالبيانات المستخرجة ليراجعها المستخدم ويضغط حفظ. استخدمها عندما يطلب المستخدم تسجيل/إضافة عملية (مثل: "سجل عملية لفلان بمبلغ كذا"). لا تحفظ العملية بنفسك.',
+     input_schema:{type:'object', properties:{
+       amount:{type:'number', description:'المبلغ'},
+       receiver:{type:'string', description:'اسم المستلم (المحوَّل إليه)'},
+       sender:{type:'string', description:'اسم المرسل (المحوِّل / حسابي)'},
+       date:{type:'string', description:'التاريخ بصيغة YYYY-MM-DD أو YYYY-MM-DD HH:mm، وإن لم يُذكر فاتركه فارغًا'}}}}
+  ];
+  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات أو تسجيل/إضافة عملية — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
+  function runTool(name, inp){
+    if(name === 'filter_operations'){
+      const r = window.assistantFilter(inp);
+      closeChat();
+      return '✅ تمت التصفية (' + r.desc + ') — النتائج: ' + r.count + ' عملية.';
+    }
+    if(name === 'open_add_operation_form'){
+      closeChat();
+      window.assistantAddOp(inp);
+      return '📝 فُتح نموذج الإضافة بالبيانات المستخرجة — راجعها ثم اضغط «حفظ».';
+    }
+    throw new Error('أمر غير معروف: ' + name);
+  }
+  /* يطلب من Claude مع الأدوات ويعيد {text, calls:[{name,input}]} — الدالة askText الأصلية لم تُغيَّر */
+  async function askWithTools(prompt, maxTokens){
+    if(!SAMPLE && !S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
+    if(SAMPLE){
+      const calls = [];
+      const mk = t => ({name:t.name, description:t.description, inputSchema:t.input_schema, execute: async inp => { calls.push({name:t.name, input:inp}); return 'سيُنفَّذ الأمر في الواجهة'; }});
+      const r = await SAMPLE(prompt, {cache:false, tools:TOOLS.map(mk)});
+      return {text:(r.text||'').trim(), calls};
+    }
+    if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
+    if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
+    let r;
+    try{
+      r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, tools:TOOLS, messages:[{role:'user', content:[{type:'text', text:prompt}]}]})});
+    }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(apiReason(r.status, j));
+    const blocks = j.content||[];
+    return {
+      text: blocks.filter(c=>c.type==='text').map(c=>c.text||'').join('').trim(),
+      calls: blocks.filter(c=>c.type==='tool_use').map(c=>({name:c.name, input:c.input||{}}))
+    };
+  }
+
   let busy = false;
   async function send(q){
     q = String(q||'').trim();
@@ -2765,8 +2887,17 @@ renderAll();
     typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
     body.appendChild(typing); body.scrollTop = body.scrollHeight;
     try{
-      const ans = await askText(buildPrompt(q), 2000);
+      const res = await askWithTools(buildPrompt(q) + TOOL_HINT, 2000);
       typing.remove();
+      let ans = res.text;
+      if(res.calls.length){
+        const notes = [];
+        for(const c of res.calls){
+          try{ const m = runTool(c.name, c.input||{}); if(m) notes.push(m); }
+          catch(e){ notes.push('تعذّر تنفيذ الأمر: ' + (e.message||e)); }
+        }
+        ans = (ans ? ans + '\n' : '') + notes.join('\n');
+      }
       addMsg('a', ans || 'لم أتمكن من الإجابة.');
       history.push({role:'a', text:(ans||'').slice(0,400)});
     }catch(e){
@@ -3245,6 +3376,24 @@ renderAll();
     $('#revList').innerHTML = pending.map(cardHTML).join('') || '<div class="rc-empty">لا توجد سجلات بانتظار المراجعة</div>';
     updateFooter();
   }
+  /* أداة المساعد: open_add_operation_form — صف جديد معبّأ مسبقًا في شاشة المراجعة للتدقيق ثم «حفظ» */
+  window.assistantAddOp = a => {
+    a = a || {};
+    const amount = parseFloat(String(a.amount == null ? '' : a.amount).replace(/,/g,''));
+    const fromName = String(a.sender || '').trim(), toName = String(a.receiver || '').trim();
+    const r = {
+      id: uid(), file: null, fname: 'عملية يدوية (من المساعد)', hash: '', first: true,
+      amount, ref: '', datetime: normDt(a.date) || todayDt(),
+      fromKey: keyByName(fromName), fromName, toKey: keyByName(toName), toName,
+      note: String(a.note || '').trim(), include: true, ack: false, auto: false
+    };
+    pending.push(r);
+    sel = new Set([r.id]);
+    persistPending(); updateBanner();
+    window.openRevSelect();
+    setTimeout(() => { const el = document.querySelector('#revList .rc[data-id="'+r.id+'"]'); if(el){ el.scrollIntoView({block:'center'}); const i = el.querySelector('input.rf'); if(i) i.focus(); } }, 80);
+    return r;
+  };
   window.openRevSelect = () => {
     updateBanner();
     if(!pending.length){ toast('لا توجد عمليات تحتاج مراجعة'); return; }
@@ -3382,4 +3531,3 @@ window.renderAccTot = function(){
 </script>
 </body>
 </html>
-
