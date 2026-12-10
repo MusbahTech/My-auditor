@@ -1322,6 +1322,32 @@ function kpiFilter(c){
  if(c.dataset.acc){$('#fAcc').value=c.dataset.acc;$('#fRec').value='';$('#fQ').value=''}
  showTab('ops');renderOps();$('#fChip').scrollIntoView({behavior:'smooth',block:'center'})}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-kf]');if(c)return kpiFilter(c);if(e.target.closest('[data-fclr]')){fType='';fCat='';renderOps()}});
+/* أداة المساعد: filter_operations — تعبئة حقول التصفية وتطبيقها على جدول العمليات */
+window.assistantFilter=function(a){
+ a=a||{};
+ fType='';fCat='';
+ ['fAcc','fRec','fQ','fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].forEach(i=>{const e=$('#'+i);if(e)e.value=''});
+ const parts=[];
+ const name=String(a.party_name||'').trim();
+ if(name){
+  const nn=x=>String(x||'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+  const q=nn(name);
+  const keys=Object.keys(D.rec).filter(k=>nn(D.rec[k]&&D.rec[k].name).includes(q));
+  const mine=Object.keys(D.mine).filter(k=>nn(D.mine[k]&&D.mine[k].name).includes(q));
+  $('#fQ').value=keys.length===1?keys[0]:name;
+  parts.push('الطرف: '+name);
+  if(!keys.length&&mine.length===1){$('#fQ').value='';$('#fAcc').value=mine[0];}
+ }
+ const t=a.operation_type==='in'||a.operation_type==='out'?a.operation_type:'';
+ if(t){fType=t;parts.push(t==='in'?'وارد فقط':'صادر فقط');}
+ const mn=parseFloat(a.min_amount),mx=parseFloat(a.max_amount);
+ if(isFinite(mn)){$('#fMin').value=mn;parts.push('من '+fmt(mn));}
+ if(isFinite(mx)){$('#fMax').value=mx;parts.push('إلى '+fmt(mx));}
+ if(isFinite(mn)||isFinite(mx)){$('#adv').style.display='block'}
+ showTab('ops');renderOps();
+ setTimeout(()=>{const t=document.querySelector('#opsBody');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})},120);
+ return {count:filtered().length,desc:parts.join(' — ')||'بدون شروط'};
+};
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=e.target.closest&&e.target.closest('.kpi[data-kf]');if(c)kpiFilter(c)});
 function renderAll(){renderOps();renderLists();renderGallery();renderLocks();renderBanner();renderInSum();if(curTab==='audit')renderAudit()}
 $('#remind').onchange=e=>{S.remind=e.target.checked;persistS();renderBanner()};
@@ -2752,6 +2778,61 @@ renderAll();
       + '\nسؤال المستخدم: ' + q;
   }
 
+  /* ---------- أدوات المساعد (Function Calling) ---------- */
+  const TOOLS = [
+    {name:'filter_operations',
+     description:'تصفية جدول العمليات في تبويب العمليات وعرض النتيجة. استخدمها عندما يطلب المستخدم إظهار/تصفية/فلترة عمليات (مثل: "فلتر عمليات أحمد" أو "أظهر العمليات أكبر من مليون"). كل البارامترات اختيارية.',
+     input_schema:{type:'object', properties:{
+       party_name:{type:'string', description:'اسم الطرف الآخر (مرسل أو مستلم) كما ذكره المستخدم'},
+       operation_type:{type:'string', enum:['in','out'], description:'in = وارد، out = صادر'},
+       min_amount:{type:'number', description:'المبلغ الأدنى (رقم كامل، مثلاً مليون = 1000000)'},
+       max_amount:{type:'number', description:'المبلغ الأعلى (رقم كامل)'}}}},
+    {name:'open_add_operation_form',
+     description:'فتح نموذج إضافة عملية معبّأ بالبيانات المستخرجة ليراجعها المستخدم ويضغط حفظ. استخدمها عندما يطلب المستخدم تسجيل/إضافة عملية (مثل: "سجل عملية لفلان بمبلغ كذا"). لا تحفظ العملية بنفسك.',
+     input_schema:{type:'object', properties:{
+       amount:{type:'number', description:'المبلغ'},
+       receiver:{type:'string', description:'اسم المستلم (المحوَّل إليه)'},
+       sender:{type:'string', description:'اسم المرسل (المحوِّل / حسابي)'},
+       date:{type:'string', description:'التاريخ بصيغة YYYY-MM-DD أو YYYY-MM-DD HH:mm، وإن لم يُذكر فاتركه فارغًا'}}}}
+  ];
+  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات أو تسجيل/إضافة عملية — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
+  function runTool(name, inp){
+    if(name === 'filter_operations'){
+      const r = window.assistantFilter(inp);
+      closeChat();
+      return '✅ تمت التصفية (' + r.desc + ') — النتائج: ' + r.count + ' عملية.';
+    }
+    if(name === 'open_add_operation_form'){
+      closeChat();
+      window.assistantAddOp(inp);
+      return '📝 فُتح نموذج الإضافة بالبيانات المستخرجة — راجعها ثم اضغط «حفظ».';
+    }
+    throw new Error('أمر غير معروف: ' + name);
+  }
+  /* يطلب من Claude مع الأدوات ويعيد {text, calls:[{name,input}]} — الدالة askText الأصلية لم تُغيَّر */
+  async function askWithTools(prompt, maxTokens){
+    if(!SAMPLE && !S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
+    if(SAMPLE){
+      const calls = [];
+      const mk = t => ({name:t.name, description:t.description, inputSchema:t.input_schema, execute: async inp => { calls.push({name:t.name, input:inp}); return 'سيُنفَّذ الأمر في الواجهة'; }});
+      const r = await SAMPLE(prompt, {cache:false, tools:TOOLS.map(mk)});
+      return {text:(r.text||'').trim(), calls};
+    }
+    if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
+    if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
+    let r;
+    try{
+      r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, tools:TOOLS, messages:[{role:'user', content:[{type:'text', text:prompt}]}]})});
+    }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(apiReason(r.status, j));
+    const blocks = j.content||[];
+    return {
+      text: blocks.filter(c=>c.type==='text').map(c=>c.text||'').join('').trim(),
+      calls: blocks.filter(c=>c.type==='tool_use').map(c=>({name:c.name, input:c.input||{}}))
+    };
+  }
+
   let busy = false;
   async function send(q){
     q = String(q||'').trim();
@@ -2765,8 +2846,17 @@ renderAll();
     typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
     body.appendChild(typing); body.scrollTop = body.scrollHeight;
     try{
-      const ans = await askText(buildPrompt(q), 2000);
+      const res = await askWithTools(buildPrompt(q) + TOOL_HINT, 2000);
       typing.remove();
+      let ans = res.text;
+      if(res.calls.length){
+        const notes = [];
+        for(const c of res.calls){
+          try{ const m = runTool(c.name, c.input||{}); if(m) notes.push(m); }
+          catch(e){ notes.push('تعذّر تنفيذ الأمر: ' + (e.message||e)); }
+        }
+        ans = (ans ? ans + '\n' : '') + notes.join('\n');
+      }
       addMsg('a', ans || 'لم أتمكن من الإجابة.');
       history.push({role:'a', text:(ans||'').slice(0,400)});
     }catch(e){
@@ -3245,6 +3335,24 @@ renderAll();
     $('#revList').innerHTML = pending.map(cardHTML).join('') || '<div class="rc-empty">لا توجد سجلات بانتظار المراجعة</div>';
     updateFooter();
   }
+  /* أداة المساعد: open_add_operation_form — صف جديد معبّأ مسبقًا في شاشة المراجعة للتدقيق ثم «حفظ» */
+  window.assistantAddOp = a => {
+    a = a || {};
+    const amount = parseFloat(String(a.amount == null ? '' : a.amount).replace(/,/g,''));
+    const fromName = String(a.sender || '').trim(), toName = String(a.receiver || '').trim();
+    const r = {
+      id: uid(), file: null, fname: 'عملية يدوية (من المساعد)', hash: '', first: true,
+      amount, ref: '', datetime: normDt(a.date) || todayDt(),
+      fromKey: keyByName(fromName), fromName, toKey: keyByName(toName), toName,
+      note: String(a.note || '').trim(), include: true, ack: false, auto: false
+    };
+    pending.push(r);
+    sel = new Set([r.id]);
+    persistPending(); updateBanner();
+    window.openRevSelect();
+    setTimeout(() => { const el = document.querySelector('#revList .rc[data-id="'+r.id+'"]'); if(el){ el.scrollIntoView({block:'center'}); const i = el.querySelector('input.rf'); if(i) i.focus(); } }, 80);
+    return r;
+  };
   window.openRevSelect = () => {
     updateBanner();
     if(!pending.length){ toast('لا توجد عمليات تحتاج مراجعة'); return; }
@@ -3382,4 +3490,3 @@ window.renderAccTot = function(){
 </script>
 </body>
 </html>
-
