@@ -450,25 +450,30 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 #tot > .kpi:nth-child(2) b::after,#tot > .kpi:nth-child(3) b::after,#accTot > .kpi:nth-child(1) b::after,#accTot > .kpi:nth-child(3) b::after,#accTot > .kpi:nth-child(4) b::after{content:" SDG";font-size:10px;font-weight:600;color:var(--mu)}
 @media (max-width:600px){.kfgrid .kpi{padding:8px 9px;column-gap:8px}.kfgrid .kpi .kic{width:30px;height:30px;min-width:30px}.kfgrid .kpi b{font-size:14.5px}.kfgrid .kpi .kl{font-size:10.5px}}
 </style>
-<style id="batch-css">
-#subBatch [hidden],.subtabs [hidden]{display:none!important}
-.subtabs{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:0 0 14px;position:sticky;top:0;z-index:5}
+<style id="gb-css">
+#gbHost[hidden],#maHost[hidden],#gbHost [hidden],.subtabs [hidden]{display:none!important}
+.subtabs{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:0 0 14px}
 .subtabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--mu);font:inherit;font-weight:600;cursor:pointer;min-height:42px}
 .subtabs button.on{background:var(--soft);color:var(--pr);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pr) 40%,var(--bd))}
-.subtabs .cnt{background:var(--pr);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;min-width:20px;text-align:center}
-#subBatch .bx-in{min-width:120px;min-height:38px;padding:6px 9px}
-#subBatch td{white-space:normal}
-#bxRows tr.dup{opacity:.55;background:color-mix(in srgb,var(--pv) 10%,var(--card))}
-#bxRows tr.bad{background:color-mix(in srgb,var(--out) 8%,var(--card))}
-.bx-badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--mu);white-space:nowrap}
-.bx-badge.ok{background:color-mix(in srgb,var(--in) 16%,var(--card));color:var(--in)}
-.bx-badge.dup{background:color-mix(in srgb,var(--pv) 18%,var(--card));color:var(--pv)}
-.bx-badge.bad{background:color-mix(in srgb,var(--out) 16%,var(--card));color:var(--out)}
-.bx-bar{height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);overflow:hidden;margin-top:8px}.bx-bar>i{display:block;height:100%;width:0;background:var(--pr);transition:width .2s}
-.bx-add{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:12px;align-items:end}
-.bx-tot{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px;margin-top:10px;border-radius:12px;font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--soft),var(--bg));border:1px solid color-mix(in srgb,var(--pr) 45%,var(--bd))}
-.bx-sum{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-@media(max-width:560px){.bx-add{grid-template-columns:1fr 1fr}.bx-add button{grid-column:1/-1}}
+.gb-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gb-bar .b{flex:1 1 140px}
+.gb-bar-prog{height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);overflow:hidden;margin-top:10px}.gb-bar-prog>i{display:block;height:100%;width:0;background:var(--pr);transition:width .2s}
+.gb-list{display:flex;flex-direction:column;gap:8px}
+.gb-g{border:1px solid var(--bd);border-radius:12px;background:var(--card);overflow:hidden}
+.gb-h{display:flex;width:100%;align-items:center;gap:10px;padding:13px 14px;border:0;background:transparent;color:var(--tx);font:inherit;cursor:pointer;text-align:start;min-height:52px}
+.gb-h .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-h .n{color:var(--mu);font-size:13px;white-space:nowrap}
+.gb-h .t{font-weight:800;white-space:nowrap}
+.gb-h .chev{transition:transform .15s;color:var(--mu)}.gb-g.open .chev{transform:rotate(180deg)}
+.gb-b{display:none;border-top:1px solid var(--bd);padding:8px 14px 12px;background:var(--bg)}.gb-g.open .gb-b{display:block}
+.gb-op{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--bd);font-size:14px}
+.gb-op:last-of-type{border-bottom:0}
+.gb-op .meta{grid-column:1/-1;color:var(--mu);font-size:12.5px}
+.gb-op.dupe{opacity:.55}
+.gb-ren{display:flex;gap:8px;margin-top:8px;align-items:center}.gb-ren input{min-height:36px;padding:5px 9px}
+.gb-foot{position:sticky;bottom:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;margin-top:12px;border-radius:12px;font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--soft),var(--card));border:1px solid color-mix(in srgb,var(--pr) 50%,var(--bd));box-shadow:var(--sh)}
+.gb-foot small{display:block;font-size:12px;font-weight:500;color:var(--mu)}
+.gb-sv{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}.gb-sv:last-child{border-bottom:0}.gb-sv .i0{flex:1;min-width:0}.gb-sv small{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -536,11 +541,6 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 </nav>
 
 <section id="tab-ops" class="tab on">
-<div class="subtabs" role="tablist" aria-label="أقسام العمليات">
-<button type="button" role="tab" id="stCur" data-sub="cur" class="on" aria-selected="true"><span data-ic="list"></span> النظام الحالي</button>
-<button type="button" role="tab" id="stBatch" data-sub="batch" aria-selected="false"><span data-ic="archive"></span> التجميع السريع <span class="cnt" id="stBatchN" hidden>0</span></button>
-</div>
-<div id="subCur">
 <div class="card fc-card collapsed" id="fcCard">
   <button class="fc-head" id="fcToggle" type="button" aria-expanded="false" aria-controls="fcBody"><span class="fc-title"><span data-ic="chart"></span> التنبؤ المالي</span><span class="fc-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
   <div class="fc-wrap" id="fcBody"><div class="fc-inner">
@@ -582,57 +582,6 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <div class="kfgrid" style="margin:8px 0 14px"><div id="tot" class="kfpart"></div><div id="accTot" class="kfpart"></div></div>
 <div class="tw"><table><thead><tr><th>التاريخ</th><th>حسابي</th><th>النوع</th><th>الطرف الآخر</th><th>المبلغ</th><th>التصنيف</th><th>الدفعة</th><th>رقم العملية</th><th>التعليق</th><th></th></tr></thead><tbody id="opsBody"></tbody></table></div>
 </div>
-</div><!-- /subCur -->
-<div id="subBatch" hidden>
-<div class="card">
-<h2><span data-ic="archive"></span> التجميع السريع</h2>
-<p class="hint" style="margin:0 0 12px">منطقة مستقلة تمامًا: لا تخصم من الأرصدة ولا تُضيف لسجل العمليات ولا تربط الأسماء بحساباتك. تُحفظ مسوداتها في هذا الجهاز فقط.</p>
-<div class="up-row"><div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات للتجميع</b><span class="t">عدة صور (50 فأكثر) — تُستخرج الأسماء والمبالغ وأرقام العمليات وتُجمَّع تراكميًا</span></div>
-<input id="bxFiles" type="file" accept="image/*" multiple></div></div>
-<div class="row" style="margin-top:10px;align-items:center">
-<label class="f" style="flex:1;min-width:180px">الاسم المطلوب تجميعه حسب<select id="bxWho"><option value="sender">المُرسِل (صاحب التحويل)</option><option value="receiver">المستلم</option></select></label>
-<button class="b g sm" id="bxStop" type="button" hidden>⏹ إيقاف المعالجة</button>
-</div>
-<div id="bxStat" aria-live="polite"></div>
-<div class="bx-bar" id="bxBarW" hidden><i id="bxBar"></i></div>
-<div class="bx-add">
-<label class="f">الاسم<input id="bxAN" class="bx-in" list="bxNames" placeholder="إضافة يدوية"></label>
-<label class="f">المبلغ<input id="bxAA" class="bx-in" dir="ltr" inputmode="decimal" placeholder="0"></label>
-<label class="f">رقم العملية<input id="bxAR" class="bx-in" dir="ltr" placeholder="اختياري"></label>
-<button class="b" id="bxAdd" type="button">إضافة</button>
-</div>
-<datalist id="bxNames"></datalist>
-</div>
-
-<div class="card">
-<h2><span data-ic="list"></span> المستخرَج <span class="tag" id="bxCount">0</span></h2>
-<p class="hint" style="margin:0 0 8px">عدّل الاسم أو المبلغ أو الرقم مباشرة؛ يُعاد التجميع فورًا. المكرر (نفس رقم العملية، أو نفس الاسم والمبلغ والوقت عند غياب الرقم) يُستبعد تلقائيًا ويبقى واحد فقط.</p>
-<div class="tw"><table style="min-width:640px"><thead><tr><th>#</th><th>الاسم</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th></th></tr></thead><tbody id="bxRows"></tbody></table></div>
-<div class="row" style="margin-top:10px"><button class="b g sm" id="bxPurge" type="button">إزالة المكرر نهائيًا</button></div>
-</div>
-
-<div class="card">
-<h2><span data-ic="wallet"></span> التجميع حسب الاسم</h2>
-<div class="bx-sum" id="bxSum"></div>
-<div class="tw"><table style="min-width:360px"><thead><tr><th>اسم الشخص</th><th>عدد</th><th>إجمالي المبلغ</th></tr></thead><tbody id="bxAgg"></tbody></table></div>
-<div class="bx-tot"><span>الإجمالي الكلي</span><span dir="ltr" id="bxGrand">0.00</span></div>
-<div class="row" style="margin-top:10px"><button class="b g sm" id="bxCopy" type="button">نسخ الجدول</button></div>
-</div>
-
-<div class="card">
-<h2><span data-ic="box"></span> إدارة الدفعات</h2>
-<div class="row" style="align-items:end">
-<label class="f" style="flex:1;min-width:180px">اسم الدفعة<input id="bxName" placeholder="مثال: إشعارات الأحد"></label>
-<button class="b" id="bxSave" type="button">💾 حفظ كمسودة</button>
-<button class="b d" id="bxDelCur" type="button">🗑 حذف الدفعة الحالية</button>
-</div>
-<div class="row" style="margin-top:12px;align-items:end">
-<label class="f" style="flex:1;min-width:180px">المسودات المحفوظة<select id="bxDrafts"></select></label>
-<button class="b g" id="bxResume" type="button">استئناف</button>
-<button class="b g d" id="bxDelDraft" type="button">حذف المسودة</button>
-</div>
-</div>
-</div>
 </section>
 
 
@@ -647,7 +596,38 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <div class="card"><div class="tw" id="lkOut"></div></div>
 </section>
 
-<section id="tab-match" class="tab"><div id="maHost"></div></section>
+<section id="tab-match" class="tab">
+<div class="subtabs" role="tablist" aria-label="أقسام مطابقة العمليات">
+<button type="button" role="tab" data-gsub="match" class="on" aria-selected="true"><span data-ic="check"></span> المطابقة التقليدية</button>
+<button type="button" role="tab" data-gsub="group" aria-selected="false"><span data-ic="wallet"></span> تجميع المبالغ السريع</button>
+</div>
+<div id="maHost"></div>
+<div id="gbHost" hidden>
+<div class="card">
+<h2><span data-ic="wallet"></span> تجميع المبالغ السريع</h2>
+<p class="hint" style="margin:0 0 12px">منطقة معزولة: لا تُضيف للسجل العام ولا تخصم من الأرصدة. تُجمَّع المبالغ حسب «اسم المحوَّل له» فقط.</p>
+<div class="gb-bar">
+<button class="b g" id="gbNew" type="button">＋ بدء دفعة جديدة</button>
+<button class="b" id="gbSave" type="button">💾 حفظ الدفعة الحالية</button>
+<button class="b g" id="gbOpen" type="button">📂 استئناف دفعة سابقة</button>
+</div>
+<div id="gbCur" class="hint" style="margin:10px 0 0"></div>
+<div id="gbSaved" hidden style="margin-top:8px"></div>
+</div>
+<div class="card">
+<div class="up-row"><div class="up"><span class="up-ic" data-ic="camera"></span><div><b>رفع الإشعارات</b><span class="t">عدة صور — تظهر التجميعات فور القراءة</span></div>
+<input id="gbFiles" type="file" accept="image/*" multiple></div></div>
+<div class="row" style="margin-top:8px"><button class="b g sm" id="gbStop" type="button" hidden>⏹ إيقاف</button></div>
+<div id="gbStat" aria-live="polite"></div>
+<div class="gb-bar-prog" id="gbProgW" hidden><i id="gbProg"></i></div>
+</div>
+<div class="card">
+<h2><span data-ic="list"></span> الأسماء <span class="tag" id="gbN">0</span></h2>
+<div class="gb-list" id="gbList"></div>
+<div class="gb-foot"><span>الإجمالي العام<small id="gbFootN"></small></span><span dir="ltr" id="gbGrand">0.00</span></div>
+</div>
+</div>
+</section>
 <template id="maTpl"><style>
   /* ===== الألوان: الوضع النهاري افتراضيًا ===== */
   :host { --bg:#f3f4f7; --card:#ffffff; --text:#1a1f2b; --muted:#5f6878; --line:#dfe3ea;
@@ -1078,8 +1058,8 @@ const sorted=a=>a.map((x,i)=>[x,i]).sort((p,q)=>q[0].date.localeCompare(p[0].dat
 
 function applyTheme(){const t=S.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;$('#theme').innerHTML=ic(t==='dark'?'sun':'moon')}
 $('#theme').onclick=()=>{S.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';persistS();applyTheme()};
-function showTab(t){curTab=t;if(t==='ops'&&!window.__navKeep&&window.setOpsSub)window.setOpsSub('cur');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));if(t==='audit')renderAudit();if(t==='locks')renderLocks()}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{window.__navKeep=1;try{showTab(b.dataset.tab)}finally{window.__navKeep=0}});
+function showTab(t){curTab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));if(t==='audit')renderAudit();if(t==='locks')renderLocks()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open(imgDbName(),1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
 async tx(m,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('i',m),q=fn(t.objectStore('i'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
@@ -1310,8 +1290,8 @@ async function handleFiles(list){
  if(dup)toast(`⚠ تنبيه: ${dup} إشعار مكرر لم يُضف`);
 }
 $('#imgs').onchange=e=>handleFiles(e.target.files);
-document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){if(curTab==='ops'&&window.opsSub&&opsSub()==='batch'){window.bxAddFiles(fs);return}showTab('ops');handleFiles(fs)}});
-['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer&&e.dataTransfer.files.length){if(curTab==='ops'&&window.opsSub&&opsSub()==='batch'){window.bxAddFiles(e.dataTransfer.files);return}showTab('ops');handleFiles(e.dataTransfer.files)}}));
+document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){if(curTab==='match'&&window.gbActive&&gbActive()){window.gbAddFiles(fs);return}showTab('ops');handleFiles(fs)}});
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer&&e.dataTransfer.files.length){if(curTab==='match'&&window.gbActive&&gbActive()){window.gbAddFiles(e.dataTransfer.files);return}showTab('ops');handleFiles(e.dataTransfer.files)}}));
 
 function other(o){return o.type==='in'?esc(o.from||'—'):`${esc(o.toName||'—')}<br><small style="color:var(--mu)">${esc(o.to)}</small>`}
 let fType='',fCat='';
@@ -2992,214 +2972,169 @@ renderAll();
   addMsg('a', 'مرحبًا! اسألني عن عملياتك، مثل: كم إجمالي مصاريفي هذا الشهر؟ أو ما هي أكبر 5 عمليات صادرة؟');
 })();
 </script>
-<script id="batch-js">
-/* ===== التجميع السريع: منفصل تمامًا عن D والسجلات والأرصدة ===== */
+<script id="gb-js">
+/* ===== تجميع المبالغ السريع (داخل مطابقة العمليات) — معزول تمامًا عن D والأرصدة ===== */
 (function(){
-  const $b = s => document.querySelector(s);
+  const $g = s => document.querySelector(s);
   const E = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const normName = x => String(x || '').trim().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْ]/g,'').replace(/\s+/g,' ').toLowerCase();
   const normRef = x => String(x || '').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
   const money = n => (Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const parseAmt = v => { const t = String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,\s]/g,'').replace(/٫/g,'.'); const n = parseFloat(t); return isFinite(n) ? n : NaN; };
-  const KD = () => 'sf_batch_drafts:' + UID, KC = () => 'sf_batch_cur:' + UID;
-  const lsGet = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
-  const lsSet = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } };
-  const lsDel = k => { try{ localStorage.removeItem(k); }catch(e){} };
+  const KEY = 'batch_collections';
   const bid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  const store = () => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; } };
+  const mine = () => { const a = store(); return (a[UID] = a[UID] || {batches:{}, cur:null}); };
+  const commit = fn => { try{ const a = store(); const m = (a[UID] = a[UID] || {batches:{}, cur:null}); fn(m); localStorage.setItem(KEY, JSON.stringify(a)); return true; }catch(e){ return false; } };
 
-  let rows = [], loadedFor = '', curDraft = '', sub = 'cur', running = false, stopFlag = false, info = {};
+  let rows = [], curId = '', curName = '', loadedFor = '', active = false, running = false, stopFlag = false, info = {}, openSet = new Set();
+  window.gbActive = () => active;
 
-  window.opsSub = () => sub;
-  window.setOpsSub = which => {
-    sub = which === 'batch' ? 'batch' : 'cur';
-    $b('#subCur').hidden = sub !== 'cur'; $b('#subBatch').hidden = sub !== 'batch';
-    document.querySelectorAll('.subtabs button').forEach(b => { const on = b.dataset.sub === sub; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    const fab = document.getElementById('fab');
-    if(sub === 'batch'){ ensureLoaded(); renderAll(); if(fab) fab.style.display = 'none'; try{ document.getElementById('chat').classList.remove('open'); }catch(e){} }
-    else if(fab){ const t = document.getElementById('tab-ops'); fab.style.display = t && t.classList.contains('on') ? 'flex' : 'none'; }
-  };
-  document.querySelectorAll('.subtabs button').forEach(b => b.onclick = () => window.setOpsSub(b.dataset.sub));
+  function setSub(w){
+    active = w === 'group';
+    $g('#maHost').hidden = active; $g('#gbHost').hidden = !active;
+    document.querySelectorAll('[data-gsub]').forEach(b => { const on = b.dataset.gsub === w; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if(active){ ensureLoaded(); render(); }
+  }
+  document.querySelectorAll('[data-gsub]').forEach(b => b.onclick = () => setSub(b.dataset.gsub));
 
   function ensureLoaded(){
-    if(!UID || loadedFor === UID) return;
-    loadedFor = UID;
-    const c = lsGet(KC(), null);
-    rows = c && Array.isArray(c.rows) ? c.rows : []; curDraft = (c && c.draft) || ''; $b('#bxName').value = (c && c.name) || '';
-    if(c && c.who) $b('#bxWho').value = c.who;
+    if(!UID || loadedFor === UID) return; loadedFor = UID;
+    const c = mine().cur; rows = c && Array.isArray(c.rows) ? c.rows : []; curId = (c && c.id) || ''; curName = (c && c.name) || '';
   }
-  const saveCur = () => { if(UID) lsSet(KC(), {rows, draft:curDraft, name:$b('#bxName').value, who:$b('#bxWho').value}); };
-  window.bxReset = () => { rows = []; loadedFor = ''; curDraft = ''; info = {}; running = false; stopFlag = true; try{ window.setOpsSub('cur'); }catch(e){} };
-  const _rr = window.revReset; window.revReset = function(){ try{ window.bxReset(); }catch(e){} return _rr && _rr.apply(this, arguments); };
+  const persistCur = () => { if(UID) commit(m => { m.cur = {id:curId, name:curName, rows}; }); };
+  window.gbReset = () => { rows = []; curId = ''; curName = ''; loadedFor = ''; info = {}; openSet = new Set(); stopFlag = true; running = false; try{ setSub('match'); }catch(e){} };
+  const _rr = window.revReset; window.revReset = function(){ try{ window.gbReset(); }catch(e){} return _rr && _rr.apply(this, arguments); };
 
-  /* ---- كشف التكرار (حيّ، لا يحذف شيئًا) ---- */
+  /* ---- التكرار: نفس رقم العملية، أو (نفس الاسم + نفس المبلغ + بلا رقم)، أو نفس الصورة ---- */
   function compute(){
     const seen = new Set(); info = {};
     rows.forEach(r => {
-      const amt = parseAmt(r.amount), rf = normRef(r.ref);
-      const keys = [];
-      if(rf) keys.push('R:' + rf); else if(isFinite(amt) && amt > 0) keys.push('N:' + normName(r.name) + '|' + amt.toFixed(2) + '|' + (r.dt || ''));
+      const amt = parseAmt(r.amount), rf = normRef(r.ref), nm = normName(r.name);
+      if(!(amt > 0)){ info[r.id] = {k:'bad', amt}; return; }
+      const keys = [rf ? 'R:' + rf : 'N:' + nm + '|' + amt.toFixed(2)];
       if(r.hash && r.first) keys.push('H:' + r.hash);
       const dupe = keys.some(k => seen.has(k));
-      const bad = !(isFinite(amt) && amt > 0);
       if(dupe && !r.keep) info[r.id] = {k:'dup', amt};
-      else { info[r.id] = {k: bad ? 'bad' : 'ok', amt}; if(!bad) keys.forEach(k => seen.add(k)); }
+      else { info[r.id] = {k:'ok', amt}; keys.forEach(k => seen.add(k)); }
     });
   }
-  const counted = r => info[r.id] && info[r.id].k === 'ok';
-
-  /* ---- العرض ---- */
-  function renderRows(){
-    compute();
-    $b('#bxRows').innerHTML = rows.length ? rows.map((r, i) => {
-      const k = info[r.id].k;
-      const badge = k === 'ok' ? '<span class="bx-badge ok">✓ محسوب</span>' : k === 'dup' ? '<span class="bx-badge dup">مكرر — مستبعد</span> <button type="button" class="b g sm" data-bx="keep" data-id="'+r.id+'">إبقاء</button>' : '<span class="bx-badge bad" title="'+E(r.err||'')+'">'+(r.err ? 'تعذّر الاستخراج' : 'ناقص')+'</span>';
-      return '<tr data-id="'+r.id+'" class="'+(k==='ok'?'':k)+'"><td>'+(i+1)+'</td>'
-        + '<td><input class="bx-in" data-bx="name" data-id="'+r.id+'" value="'+E(r.name)+'" list="bxNames" aria-label="الاسم"></td>'
-        + '<td><input class="bx-in" dir="ltr" inputmode="decimal" data-bx="amount" data-id="'+r.id+'" value="'+E(r.amount)+'" aria-label="المبلغ"></td>'
-        + '<td><input class="bx-in" dir="ltr" data-bx="ref" data-id="'+r.id+'" value="'+E(r.ref)+'" placeholder="—" aria-label="رقم العملية"></td>'
-        + '<td data-st>'+badge+'</td><td><button type="button" class="i d" data-bx="del" data-id="'+r.id+'" aria-label="حذف">✕</button></td></tr>';
-    }).join('') : '<tr><td colspan="6" class="empty">لا توجد بيانات — ارفع صورًا أو أضف يدويًا</td></tr>';
-    $b('#bxCount').textContent = rows.length;
-  }
-  function patchStatus(){
-    compute();
-    rows.forEach(r => { const tr = $b('#bxRows tr[data-id="'+r.id+'"]'); if(!tr) return; const k = info[r.id].k;
-      tr.className = k === 'ok' ? '' : k;
-      tr.querySelector('[data-st]').innerHTML = k === 'ok' ? '<span class="bx-badge ok">✓ محسوب</span>' : k === 'dup' ? '<span class="bx-badge dup">مكرر — مستبعد</span> <button type="button" class="b g sm" data-bx="keep" data-id="'+r.id+'">إبقاء</button>' : '<span class="bx-badge bad" title="'+E(r.err||'')+'">'+(r.err ? 'تعذّر الاستخراج' : 'ناقص')+'</span>'; });
-  }
-  function aggregate(){
-    const m = new Map();
-    rows.filter(counted).forEach(r => { const key = normName(r.name) || '—'; const g = m.get(key) || {name: String(r.name || '').trim() || '(بدون اسم)', total: 0, n: 0}; g.total += info[r.id].amt; g.n++; m.set(key, g); });
+  function groups(){
+    compute(); const m = new Map();
+    rows.forEach(r => { const i = info[r.id]; if(i.k === 'bad') return; const key = normName(r.name) || '—'; const g = m.get(key) || {key, name: String(r.name || '').trim() || '(بدون اسم)', total: 0, n: 0, ops: []}; g.ops.push(r); if(i.k === 'ok'){ g.total += i.amt; g.n++; } m.set(key, g); });
     return [...m.values()].sort((a, b) => b.total - a.total);
   }
-  function renderSummary(){
-    const agg = aggregate(), grand = agg.reduce((s, g) => s + g.total, 0);
+
+  function render(){
+    ensureLoaded();
+    const gs = groups(), grand = gs.reduce((s, g) => s + g.total, 0), cnt = gs.reduce((s, g) => s + g.n, 0);
     const dups = rows.filter(r => info[r.id] && info[r.id].k === 'dup').length, bads = rows.filter(r => info[r.id] && info[r.id].k === 'bad').length;
-    $b('#bxAgg').innerHTML = agg.length ? agg.map(g => '<tr><td><b>'+E(g.name)+'</b></td><td>'+g.n+'</td><td dir="ltr" style="text-align:right;font-weight:700">'+money(g.total)+'</td></tr>').join('') : '<tr><td colspan="3" class="empty">لا توجد مبالغ محسوبة بعد</td></tr>';
-    $b('#bxGrand').textContent = money(grand);
-    $b('#bxSum').innerHTML = '<span class="tag">'+agg.length+' اسم</span><span class="tag">'+rows.filter(counted).length+' عملية محسوبة</span>' + (dups ? '<span class="tag pv">'+dups+' مكرر مستبعد</span>' : '') + (bads ? '<span class="tag out">'+bads+' ناقص/فاشل</span>' : '');
-    const names = [...new Set(rows.map(r => String(r.name || '').trim()).filter(Boolean))];
-    $b('#bxNames').innerHTML = names.map(n => '<option value="'+E(n)+'">').join('');
-    const nEl = $b('#stBatchN'); nEl.textContent = rows.length; nEl.hidden = !rows.length;
-    window.__bxText = ['اسم الشخص\tالإجمالي'].concat(agg.map(g => g.name + '\t' + money(g.total)), ['الإجمالي الكلي\t' + money(grand)]).join('\n');
+    $g('#gbList').innerHTML = gs.length ? gs.map(g => {
+      const op = openSet.has(g.key);
+      return '<div class="gb-g'+(op?' open':'')+'" data-key="'+E(g.key)+'"><button type="button" class="gb-h" data-gb="tog" data-key="'+E(g.key)+'" aria-expanded="'+op+'"><span class="nm">'+E(g.name)+'</span><span class="n">'+g.n+' عملية</span><span class="t" dir="ltr">'+money(g.total)+'</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
+        + '<div class="gb-b">' + g.ops.map(r => { const i = info[r.id]; return '<div class="gb-op'+(i.k==='dup'?' dupe':'')+'"><b dir="ltr">'+money(i.amt)+'</b>'
+          + (i.k === 'dup' ? '<button type="button" class="b g sm" data-gb="keep" data-id="'+r.id+'">إبقاء</button>' : '<span></span>') + '<button type="button" class="i d" data-gb="del" data-id="'+r.id+'" aria-label="حذف">✕</button>'
+          + '<span class="meta">'+E(r.dt || 'بلا تاريخ')+' · '+(r.ref ? 'رقم العملية: <span dir="ltr">'+E(r.ref)+'</span>' : 'بلا رقم عملية')+(i.k==='dup'?' · <b>مكرر — مستبعد</b>':'')+'</span></div>'; }).join('')
+        + '<div class="gb-ren"><input data-gb="ren" data-key="'+E(g.key)+'" value="'+E(g.name === '(بدون اسم)' ? '' : g.name)+'" placeholder="تصحيح الاسم" aria-label="تصحيح الاسم"></div></div></div>';
+    }).join('') : '<div class="empty" style="padding:18px;text-align:center;color:var(--mu)">ارفع صور الإشعارات لتظهر التجميعات هنا</div>';
+    $g('#gbN').textContent = gs.length;
+    $g('#gbGrand').textContent = money(grand);
+    $g('#gbFootN').textContent = cnt + ' عملية' + (dups ? ' — ' + dups + ' مكرر مستبعد' : '') + (bads ? ' — ' + bads + ' غير مكتمل' : '');
+    $g('#gbCur').textContent = curName ? 'الدفعة الحالية: ' + curName + (curId ? ' (محفوظة)' : '') : (rows.length ? 'دفعة جديدة غير محفوظة' : 'لا توجد دفعة — ارفع صورًا للبدء');
   }
-  function renderDrafts(){
-    const d = lsGet(KD(), {}), ids = Object.keys(d).sort((a, b) => (d[b].at || '').localeCompare(d[a].at || ''));
-    $b('#bxDrafts').innerHTML = ids.length ? ids.map(id => '<option value="'+id+'"'+(id===curDraft?' selected':'')+'>'+E(d[id].name)+' — '+(d[id].rows||[]).length+' صف — '+E((d[id].at||'').slice(0,16).replace('T',' '))+'</option>').join('') : '<option value="">لا توجد مسودات محفوظة</option>';
-  }
-  function renderAll(){ ensureLoaded(); renderRows(); renderSummary(); renderDrafts(); }
-  const stat = (h, cls) => { $b('#bxStat').innerHTML = h ? '<span class="msg '+(cls||'')+'" style="margin-top:10px">'+h+'</span>' : ''; };
+  const stat = (h, cls) => { $g('#gbStat').innerHTML = h ? '<span class="msg '+(cls||'')+'" style="margin-top:10px">'+h+'</span>' : ''; };
 
-  /* ---- تحرير الصفوف (change لا input: لا إعادة رسم أثناء الكتابة) ---- */
-  $b('#bxRows').addEventListener('change', e => {
-    const t = e.target, id = t.dataset && t.dataset.id, f = t.dataset && t.dataset.bx; if(!id || !f) return;
-    const r = rows.find(x => x.id === id); if(!r) return;
-    if(f === 'name') r.name = t.value.trim();
-    else if(f === 'ref') r.ref = t.value.trim();
-    else if(f === 'amount'){ const n = parseAmt(t.value); r.amount = isFinite(n) ? n : t.value.trim(); t.value = r.amount; }
-    r.err = ''; r.keep = false; patchStatus(); renderSummary(); saveCur();
+  $g('#gbList').addEventListener('click', e => {
+    const b = e.target.closest('[data-gb]'); if(!b) return; const a = b.dataset.gb;
+    if(a === 'tog'){ const k = b.dataset.key; openSet.has(k) ? openSet.delete(k) : openSet.add(k); const g = b.closest('.gb-g'); g.classList.toggle('open'); b.setAttribute('aria-expanded', openSet.has(k)); }
+    else if(a === 'del'){ rows = rows.filter(r => r.id !== b.dataset.id); render(); persistCur(); }
+    else if(a === 'keep'){ const r = rows.find(x => x.id === b.dataset.id); if(r){ r.keep = true; render(); persistCur(); } }
   });
-  $b('#bxRows').addEventListener('click', e => {
-    const b = e.target.closest('[data-bx]'); if(!b || !b.dataset.id || b.tagName === 'INPUT') return;
-    if(b.dataset.bx === 'del'){ rows = rows.filter(x => x.id !== b.dataset.id); renderRows(); renderSummary(); saveCur(); }
-    else if(b.dataset.bx === 'keep'){ const r = rows.find(x => x.id === b.dataset.id); if(r){ r.keep = true; patchStatus(); renderSummary(); saveCur(); } }
+  $g('#gbList').addEventListener('change', e => {
+    const t = e.target; if(t.dataset.gb !== 'ren') return; const nv = t.value.trim(); if(!nv) return;
+    rows.forEach(r => { if((normName(r.name) || '—') === t.dataset.key) r.name = nv; });
+    const nk = normName(nv); if(openSet.has(t.dataset.key)){ openSet.delete(t.dataset.key); openSet.add(nk); }
+    render(); persistCur();
   });
-  $b('#bxPurge').onclick = async () => {
-    compute(); const n = rows.filter(r => info[r.id].k === 'dup').length;
-    if(!n){ toast('لا توجد مكررات'); return; }
-    if(!await ask('حذف ' + n + ' صف مكرر نهائيًا من هذه الدفعة؟')) return;
-    rows = rows.filter(r => info[r.id].k !== 'dup'); renderRows(); renderSummary(); saveCur();
-  };
-  $b('#bxAdd').onclick = () => {
-    const name = $b('#bxAN').value.trim(), amt = parseAmt($b('#bxAA').value), ref = $b('#bxAR').value.trim();
-    if(!(amt > 0)){ toast('أدخل مبلغًا صحيحًا'); return; }
-    rows.push({id: bid(), name, amount: amt, ref, dt: '', fname: 'يدوي', hash: '', first: false});
-    ['#bxAN','#bxAA','#bxAR'].forEach(s => $b(s).value = ''); renderRows(); renderSummary(); saveCur();
-  };
-  $b('#bxCopy').onclick = async () => { try{ await navigator.clipboard.writeText(window.__bxText || ''); toast('✅ نُسخ الجدول'); }catch(e){ toast('تعذّر النسخ تلقائيًا'); } };
-  $b('#bxWho').onchange = saveCur; $b('#bxName').onchange = saveCur;
 
-  /* ---- الاستخراج ---- */
-  const PROMPT_BX = who => 'أنت تقرأ صورة إشعار تحويل بنكي. أعد JSON فقط، بلا شرح، بهذا الشكل: {"items":[{"name":"","amount":0,"ref":"","datetime":"YYYY-MM-DD HH:mm"}]}.\n'
-    + 'name: ' + (who === 'receiver' ? 'اسم المستلم (المحوَّل إليه) كما يظهر في الصورة' : 'اسم المُرسِل (صاحب التحويل / المحوِّل) كما يظهر في الصورة، وإن لم يظهر فاسم الطرف الآخر') + '.\n'
-    + 'amount: رقم فقط بلا فواصل أو عملة. ref: رقم العملية/المرجع كما يظهر (حروف وأرقام) وإن لم يوجد فاتركه "". datetime: إن ظهر وإلا "".\n'
+  /* ---- الاستخراج: اسم المحوَّل له + المبلغ + رقم العملية (يُتجاهل المرسل والحساب) ---- */
+  const PROMPT_G = 'أنت تقرأ صورة إشعار تحويل بنكي. أعد JSON فقط، بلا شرح: {"items":[{"name":"","amount":0,"ref":"","datetime":"YYYY-MM-DD HH:mm"}]}.\n'
+    + 'name: اسم الشخص المحوَّل له (المستلم) فقط كما يظهر في الصورة. تجاهل تمامًا اسم المحوِّل/المرسل وأرقام الحسابات.\n'
+    + 'amount: رقم فقط بلا فواصل أو عملة. ref: رقم العملية/المرجع إن ظهر وإلا "". datetime: إن ظهر وإلا "".\n'
     + 'إن احتوت الصورة على عدة عمليات فأعد عنصرًا لكل عملية. لا تخترع بيانات غير ظاهرة.';
-  async function askImage(blob, prompt){
+  async function askImage(blob){
     if(!SAMPLE && !S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
-    if(SAMPLE){ const r = await SAMPLE(prompt, {images:[blob], cache:false}); return r.text || ''; }
+    if(SAMPLE){ const r = await SAMPLE(PROMPT_G, {images:[blob], cache:false}); return r.text || ''; }
     if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
     if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
     const b64 = (await blobToData(blob)).split(',')[1]; let r;
-    try{ r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:2000, messages:[{role:'user', content:[{type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}},{type:'text', text:prompt}]}]})}); }
+    try{ r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:2000, messages:[{role:'user', content:[{type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}},{type:'text', text:PROMPT_G}]}]})}); }
     catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
     const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(apiReason(r.status, j));
     return (j.content || []).map(c => c.text || '').join('');
   }
-  window.bxAddFiles = async list => {
+  window.gbAddFiles = async list => {
     const fs = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
     if(!fs.length) return;
     if(running){ toast('جارٍ معالجة دفعة سابقة'); return; }
     ensureLoaded();
     if(!S.claudeKey && !SAMPLE && !(window.claude && claude.use)){ stat('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.', 'err'); return; }
-    running = true; stopFlag = false; $b('#bxStop').hidden = false; $b('#bxBarW').hidden = false;
-    const who = $b('#bxWho').value; let done = 0, fatal = '', added = 0, failed = 0;
-    const upd = () => { $b('#bxBar').style.width = Math.round(done / fs.length * 100) + '%'; stat('<i class="spin"></i> جاري القراءة ' + done + ' من ' + fs.length + '...'); };
+    running = true; stopFlag = false; $g('#gbStop').hidden = false; $g('#gbProgW').hidden = false;
+    let done = 0, added = 0, failed = 0, fatal = '', next = 0, lastErr = '';
+    const upd = () => { $g('#gbProg').style.width = Math.round(done / fs.length * 100) + '%'; stat('<i class="spin"></i> جاري القراءة ' + done + ' من ' + fs.length + '...'); };
     upd();
-    let next = 0;
     const worker = async () => {
       while(!stopFlag && !fatal){
         const i = next++; if(i >= fs.length) break; const f = fs[i];
         try{
           const h = await sha(f);
-          const txt = await askImage(await toBlob(f, 1400, .8), PROMPT_BX(who));
+          const txt = await askImage(await toBlob(f, 1400, .8));
           const m = txt.match(/\{[\s\S]*\}/); if(!m) throw new Error('لم يُرجع النموذج بيانات');
           let o; try{ o = JSON.parse(m[0]); }catch(x){ throw new Error('تعذّر تحليل رد النموذج'); }
           const items = Array.isArray(o.items) && o.items.length ? o.items : [o];
-          items.forEach((x, idx) => { const amt = parseAmt(x.amount); rows.push({id: bid(), name: String(x.name || '').trim(), amount: isFinite(amt) ? amt : '', ref: String(x.ref || '').replace(/[^A-Za-z0-9]/g,''), dt: String(x.datetime || '').slice(0,16), fname: f.name, hash: h, first: idx === 0}); added++; });
+          items.forEach((x, idx) => { const amt = parseAmt(x.amount); if(!(amt > 0)) return; rows.push({id: bid(), name: String(x.name || '').trim(), amount: amt, ref: String(x.ref || '').replace(/[^A-Za-z0-9]/g,''), dt: String(x.datetime || '').slice(0,16), hash: h, first: idx === 0}); added++; });
         }catch(e){
-          failed++; const msg = (e && e.message) || String(e);
-          rows.push({id: bid(), name: '', amount: '', ref: '', dt: '', fname: f.name, hash: '', first: false, err: msg});
-          if((e && e.code === 'not_granted') || /HTTP 40[13]/.test(msg)){ fatal = msg; }
+          failed++; lastErr = (e && e.message) || String(e);
+          if((e && e.code === 'not_granted') || /HTTP 40[13]/.test(lastErr)) fatal = lastErr;
         }
-        done++; upd(); renderRows(); renderSummary(); saveCur();
+        done++; upd(); render(); persistCur();
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    running = false; $b('#bxStop').hidden = true; $b('#bxBarW').hidden = true; $b('#bxFiles').value = '';
-    compute();
-    const dups = rows.filter(r => info[r.id] && info[r.id].k === 'dup').length;
-    stat((stopFlag ? '⏹ أُوقفت المعالجة — ' : '✅ ') + 'اكتملت قراءة ' + done + ' من ' + fs.length + ' صورة؛ أُضيف ' + added + ' صف' + (dups ? '، واستُبعد تلقائيًا ' + dups + ' مكرر' : '') + (failed ? '، وتعذّر ' + failed : '') + (fatal ? ' — توقّف: ' + E(fatal) : ''), failed || fatal ? 'err' : 'ok');
-    renderRows(); renderSummary(); saveCur();
+    running = false; $g('#gbStop').hidden = true; $g('#gbProgW').hidden = true; $g('#gbFiles').value = '';
+    compute(); const dups = rows.filter(r => info[r.id] && info[r.id].k === 'dup').length;
+    stat((stopFlag ? '⏹ أُوقفت المعالجة — ' : '✅ ') + 'قُرئت ' + done + ' من ' + fs.length + ' صورة، وأُضيفت ' + added + ' عملية' + (dups ? '، واستُبعد ' + dups + ' مكرر تلقائيًا' : '') + (failed ? '، وتعذّر ' + failed + ' (' + E(lastErr) + ')' : ''), failed ? 'err' : 'ok');
+    render(); persistCur();
   };
-  $b('#bxFiles').onchange = e => window.bxAddFiles(e.target.files);
-  $b('#bxStop').onclick = () => { stopFlag = true; };
+  $g('#gbFiles').onchange = e => window.gbAddFiles(e.target.files);
+  $g('#gbStop').onclick = () => { stopFlag = true; };
 
-  /* ---- إدارة الدفعات ---- */
-  $b('#bxSave').onclick = () => {
-    if(!rows.length){ toast('الدفعة فارغة'); return; }
-    const d = lsGet(KD(), {}); const id = curDraft && d[curDraft] ? curDraft : bid();
-    const nm = $b('#bxName').value.trim() || ('دفعة ' + new Date().toISOString().slice(0,16).replace('T',' '));
-    d[id] = {id, name: nm, at: new Date().toISOString(), who: $b('#bxWho').value, rows};
-    if(!lsSet(KD(), d)){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
-    curDraft = id; $b('#bxName').value = nm; saveCur(); renderDrafts(); toast('✅ حُفظت المسودة: ' + nm);
+  /* ---- شريط الدفعات ---- */
+  $g('#gbNew').onclick = async () => {
+    if(rows.length && !await ask('بدء دفعة جديدة؟ ستُفرَّغ الدفعة الحالية من الشاشة (احفظها أولاً إن أردت الاحتفاظ بها).')) return;
+    rows = []; curId = ''; curName = ''; openSet = new Set(); stat(''); persistCur(); render(); toast('بدأت دفعة جديدة');
   };
-  $b('#bxResume').onclick = async () => {
-    const id = $b('#bxDrafts').value, d = lsGet(KD(), {}); if(!id || !d[id]){ toast('اختر مسودة أولاً'); return; }
-    if(rows.length && id !== curDraft && !await ask('ستُستبدل الدفعة الحالية غير المحفوظة بالمسودة المختارة. متابعة؟')) return;
-    rows = JSON.parse(JSON.stringify(d[id].rows || [])); curDraft = id; $b('#bxName').value = d[id].name || ''; if(d[id].who) $b('#bxWho').value = d[id].who;
-    stat(''); renderAll(); saveCur(); toast('✅ استُؤنفت: ' + d[id].name);
+  $g('#gbSave').onclick = () => {
+    if(!rows.length){ toast('الدفعة فارغة — لا شيء للحفظ'); return; }
+    const nm = curName || ('دفعة ' + new Date().toISOString().slice(0,16).replace('T',' '));
+    const id = curId || bid(); curId = id; curName = nm;
+    if(!commit(m => { m.batches[id] = {id, name: nm, at: new Date().toISOString(), rows}; m.cur = {id, name: nm, rows}; })){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
+    render(); renderSaved(); toast('✅ حُفظت: ' + nm);
   };
-  $b('#bxDelDraft').onclick = async () => {
-    const id = $b('#bxDrafts').value, d = lsGet(KD(), {}); if(!id || !d[id]){ toast('اختر مسودة أولاً'); return; }
-    if(!await ask('حذف المسودة «' + d[id].name + '» نهائيًا؟')) return;
-    delete d[id]; lsSet(KD(), d); if(curDraft === id) curDraft = ''; renderDrafts(); saveCur(); toast('تم حذف المسودة');
-  };
-  $b('#bxDelCur').onclick = async () => {
-    if(!rows.length && !$b('#bxName').value){ toast('الدفعة الحالية فارغة'); return; }
-    if(!await ask('حذف الدفعة الحالية (' + rows.length + ' صف)؟ لا يمسّ هذا المسودات المحفوظة ولا سجلات التطبيق.')) return;
-    rows = []; curDraft = ''; $b('#bxName').value = ''; stat(''); lsDel(KC()); renderAll(); toast('تم حذف الدفعة الحالية');
-  };
-  $b('#bxAR').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $b('#bxAdd').click(); } });
+  function renderSaved(){
+    const box = $g('#gbSaved'), b = mine().batches || {}, ids = Object.keys(b).sort((x, y) => (b[y].at || '').localeCompare(b[x].at || ''));
+    box.innerHTML = ids.length ? ids.map(id => '<div class="gb-sv"><div class="i0"><b>'+E(b[id].name)+'</b><br><small>'+(b[id].rows||[]).length+' صف — '+E((b[id].at||'').slice(0,16).replace('T',' '))+'</small></div><button class="b sm" type="button" data-sv="open" data-id="'+id+'">استئناف</button><button class="b g sm d" type="button" data-sv="del" data-id="'+id+'" aria-label="حذف">🗑</button></div>').join('') : '<div class="hint">لا توجد دفعات محفوظة بعد.</div>';
+  }
+  $g('#gbOpen').onclick = () => { const box = $g('#gbSaved'); box.hidden = !box.hidden; if(!box.hidden) renderSaved(); };
+  $g('#gbSaved').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sv]'); if(!b) return; const id = b.dataset.id, saved = mine().batches[id]; if(!saved) return;
+    if(b.dataset.sv === 'open'){
+      if(rows.length && id !== curId && !await ask('ستُستبدل الدفعة الحالية غير المحفوظة بالدفعة المختارة. متابعة؟')) return;
+      rows = JSON.parse(JSON.stringify(saved.rows || [])); curId = id; curName = saved.name; openSet = new Set(); stat(''); persistCur(); render(); $g('#gbSaved').hidden = true; toast('✅ استُؤنفت: ' + saved.name);
+    }else if(await ask('حذف الدفعة المحفوظة «' + saved.name + '» نهائيًا؟')){
+      commit(m => { delete m.batches[id]; }); if(curId === id){ curId = ''; persistCur(); render(); } renderSaved(); toast('تم حذف الدفعة');
+    }
+  });
 })();
 </script>
 <script id="ui-js">
