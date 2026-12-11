@@ -450,6 +450,26 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 #tot > .kpi:nth-child(2) b::after,#tot > .kpi:nth-child(3) b::after,#accTot > .kpi:nth-child(1) b::after,#accTot > .kpi:nth-child(3) b::after,#accTot > .kpi:nth-child(4) b::after{content:" SDG";font-size:10px;font-weight:600;color:var(--mu)}
 @media (max-width:600px){.kfgrid .kpi{padding:8px 9px;column-gap:8px}.kfgrid .kpi .kic{width:30px;height:30px;min-width:30px}.kfgrid .kpi b{font-size:14.5px}.kfgrid .kpi .kl{font-size:10.5px}}
 </style>
+<style id="batch-css">
+#subBatch [hidden],.subtabs [hidden]{display:none!important}
+.subtabs{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:0 0 14px;position:sticky;top:0;z-index:5}
+.subtabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--mu);font:inherit;font-weight:600;cursor:pointer;min-height:42px}
+.subtabs button.on{background:var(--soft);color:var(--pr);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pr) 40%,var(--bd))}
+.subtabs .cnt{background:var(--pr);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;min-width:20px;text-align:center}
+#subBatch .bx-in{min-width:120px;min-height:38px;padding:6px 9px}
+#subBatch td{white-space:normal}
+#bxRows tr.dup{opacity:.55;background:color-mix(in srgb,var(--pv) 10%,var(--card))}
+#bxRows tr.bad{background:color-mix(in srgb,var(--out) 8%,var(--card))}
+.bx-badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--mu);white-space:nowrap}
+.bx-badge.ok{background:color-mix(in srgb,var(--in) 16%,var(--card));color:var(--in)}
+.bx-badge.dup{background:color-mix(in srgb,var(--pv) 18%,var(--card));color:var(--pv)}
+.bx-badge.bad{background:color-mix(in srgb,var(--out) 16%,var(--card));color:var(--out)}
+.bx-bar{height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);overflow:hidden;margin-top:8px}.bx-bar>i{display:block;height:100%;width:0;background:var(--pr);transition:width .2s}
+.bx-add{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:12px;align-items:end}
+.bx-tot{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px;margin-top:10px;border-radius:12px;font-size:17px;font-weight:800;background:linear-gradient(135deg,var(--soft),var(--bg));border:1px solid color-mix(in srgb,var(--pr) 45%,var(--bd))}
+.bx-sum{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+@media(max-width:560px){.bx-add{grid-template-columns:1fr 1fr}.bx-add button{grid-column:1/-1}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -516,6 +536,11 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 </nav>
 
 <section id="tab-ops" class="tab on">
+<div class="subtabs" role="tablist" aria-label="أقسام العمليات">
+<button type="button" role="tab" id="stCur" data-sub="cur" class="on" aria-selected="true"><span data-ic="list"></span> النظام الحالي</button>
+<button type="button" role="tab" id="stBatch" data-sub="batch" aria-selected="false"><span data-ic="archive"></span> التجميع السريع <span class="cnt" id="stBatchN" hidden>0</span></button>
+</div>
+<div id="subCur">
 <div class="card fc-card collapsed" id="fcCard">
   <button class="fc-head" id="fcToggle" type="button" aria-expanded="false" aria-controls="fcBody"><span class="fc-title"><span data-ic="chart"></span> التنبؤ المالي</span><span class="fc-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
   <div class="fc-wrap" id="fcBody"><div class="fc-inner">
@@ -556,6 +581,57 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <p class="hint">إجمالي نتائج البحث المعروضة فقط:</p>
 <div class="kfgrid" style="margin:8px 0 14px"><div id="tot" class="kfpart"></div><div id="accTot" class="kfpart"></div></div>
 <div class="tw"><table><thead><tr><th>التاريخ</th><th>حسابي</th><th>النوع</th><th>الطرف الآخر</th><th>المبلغ</th><th>التصنيف</th><th>الدفعة</th><th>رقم العملية</th><th>التعليق</th><th></th></tr></thead><tbody id="opsBody"></tbody></table></div>
+</div>
+</div><!-- /subCur -->
+<div id="subBatch" hidden>
+<div class="card">
+<h2><span data-ic="archive"></span> التجميع السريع</h2>
+<p class="hint" style="margin:0 0 12px">منطقة مستقلة تمامًا: لا تخصم من الأرصدة ولا تُضيف لسجل العمليات ولا تربط الأسماء بحساباتك. تُحفظ مسوداتها في هذا الجهاز فقط.</p>
+<div class="up-row"><div class="up"><span class="up-ic" data-ic="camera"></span><div><b>اختيار إشعارات للتجميع</b><span class="t">عدة صور (50 فأكثر) — تُستخرج الأسماء والمبالغ وأرقام العمليات وتُجمَّع تراكميًا</span></div>
+<input id="bxFiles" type="file" accept="image/*" multiple></div></div>
+<div class="row" style="margin-top:10px;align-items:center">
+<label class="f" style="flex:1;min-width:180px">الاسم المطلوب تجميعه حسب<select id="bxWho"><option value="sender">المُرسِل (صاحب التحويل)</option><option value="receiver">المستلم</option></select></label>
+<button class="b g sm" id="bxStop" type="button" hidden>⏹ إيقاف المعالجة</button>
+</div>
+<div id="bxStat" aria-live="polite"></div>
+<div class="bx-bar" id="bxBarW" hidden><i id="bxBar"></i></div>
+<div class="bx-add">
+<label class="f">الاسم<input id="bxAN" class="bx-in" list="bxNames" placeholder="إضافة يدوية"></label>
+<label class="f">المبلغ<input id="bxAA" class="bx-in" dir="ltr" inputmode="decimal" placeholder="0"></label>
+<label class="f">رقم العملية<input id="bxAR" class="bx-in" dir="ltr" placeholder="اختياري"></label>
+<button class="b" id="bxAdd" type="button">إضافة</button>
+</div>
+<datalist id="bxNames"></datalist>
+</div>
+
+<div class="card">
+<h2><span data-ic="list"></span> المستخرَج <span class="tag" id="bxCount">0</span></h2>
+<p class="hint" style="margin:0 0 8px">عدّل الاسم أو المبلغ أو الرقم مباشرة؛ يُعاد التجميع فورًا. المكرر (نفس رقم العملية، أو نفس الاسم والمبلغ والوقت عند غياب الرقم) يُستبعد تلقائيًا ويبقى واحد فقط.</p>
+<div class="tw"><table style="min-width:640px"><thead><tr><th>#</th><th>الاسم</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th></th></tr></thead><tbody id="bxRows"></tbody></table></div>
+<div class="row" style="margin-top:10px"><button class="b g sm" id="bxPurge" type="button">إزالة المكرر نهائيًا</button></div>
+</div>
+
+<div class="card">
+<h2><span data-ic="wallet"></span> التجميع حسب الاسم</h2>
+<div class="bx-sum" id="bxSum"></div>
+<div class="tw"><table style="min-width:360px"><thead><tr><th>اسم الشخص</th><th>عدد</th><th>إجمالي المبلغ</th></tr></thead><tbody id="bxAgg"></tbody></table></div>
+<div class="bx-tot"><span>الإجمالي الكلي</span><span dir="ltr" id="bxGrand">0.00</span></div>
+<div class="row" style="margin-top:10px"><button class="b g sm" id="bxCopy" type="button">نسخ الجدول</button></div>
+</div>
+
+<div class="card">
+<h2><span data-ic="box"></span> إدارة الدفعات</h2>
+<div class="row" style="align-items:end">
+<label class="f" style="flex:1;min-width:180px">اسم الدفعة<input id="bxName" placeholder="مثال: إشعارات الأحد"></label>
+<button class="b" id="bxSave" type="button">💾 حفظ كمسودة</button>
+<button class="b d" id="bxDelCur" type="button">🗑 حذف الدفعة الحالية</button>
+</div>
+<div class="row" style="margin-top:12px;align-items:end">
+<label class="f" style="flex:1;min-width:180px">المسودات المحفوظة<select id="bxDrafts"></select></label>
+<button class="b g" id="bxResume" type="button">استئناف</button>
+<button class="b g d" id="bxDelDraft" type="button">حذف المسودة</button>
+</div>
+</div>
 </div>
 </section>
 
@@ -872,11 +948,11 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <input id="restoreFile" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
 </div>
 <div id="lastBk" class="hint"></div>
-<div class="hint">النسخة المحلية تُحفظ في مجلد التنزيلات (Downloads) بهاتفك على ملفين: <b>backup_التاريخ.json</b> (البيانات) و<b>backup_images_التاريخ.zip</b> (الصور). عند الاستعادة اختر الملفين <b>معاً</b> (JSON + ZIP) من مجلد التنزيلات. النسخ على Google Drive تُحفظ في مجلد FinancialAuditor_Backups.</div>
+<div class="hint"><b>النسخة المحلية:</b> ملف واحد فقط باسم <b>MyAuditor_LocalBackup.zip</b> (يحوي data.json ومجلد الصور). في المتصفحات التي تدعم الحفظ المباشر تختار موضعه مرة واحدة ثم يُستبدل الملف نفسه في كل نسخة؛ وفي غيرها يُحفظ في Downloads (احذف القديم إن ظهر باسم مكرر). <b>النسخة السحابية:</b> ملف لكل يوم باسم <b>MyAuditor_Backup_التاريخ.zip</b> في مجلد FinancialAuditor_Backups، وتبقى ملفات الأيام السابقة للاستعادة منها. للاستعادة المحلية اختر ملف ZIP وحده.</div>
 <div class="row"><button class="b g" data-act="drive"><span data-ic="cloud"></span> نسخ إلى Google Drive الآن</button></div>
 <div id="drivePath" style="font-size:13.5px;margin-top:10px"></div>
 <div class="row"><select id="gList" style="flex:1;min-width:180px"><option value="">— حدّث القائمة لعرض نسخ Drive —</option></select><button class="b g" data-act="gRefresh"><span data-ic="refresh"></span> تحديث</button><button class="b g" data-act="gRestore"><span data-ic="restore"></span> استعادة من Drive</button></div>
-<label class="sw"><input type="checkbox" id="kAuto"> نسخ تلقائي إلى Drive (كل 24 ساعة وبعد التغييرات)</label>
+<label class="sw"><input type="checkbox" id="kAuto"> نسخ تلقائي إلى Drive (نسخة يومية، وتعويض فوري عند فتح التطبيق إن فاتت)</label>
 <label class="sw"><input type="checkbox" id="remind"> تذكير يومي بالنسخ الاحتياطي</label>
 </div>
 <div class="card"><h2 style="color:var(--out)"><span data-ic="alert" style="color:var(--out)"></span> منطقة الخطر</h2><button class="b d" data-act="wipe"><span data-ic="trash"></span> مسح كل البيانات</button></div>
@@ -1002,8 +1078,8 @@ const sorted=a=>a.map((x,i)=>[x,i]).sort((p,q)=>q[0].date.localeCompare(p[0].dat
 
 function applyTheme(){const t=S.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;$('#theme').innerHTML=ic(t==='dark'?'sun':'moon')}
 $('#theme').onclick=()=>{S.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';persistS();applyTheme()};
-function showTab(t){curTab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));if(t==='audit')renderAudit();if(t==='locks')renderLocks()}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){curTab=t;if(t==='ops'&&!window.__navKeep&&window.setOpsSub)window.setOpsSub('cur');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));if(t==='audit')renderAudit();if(t==='locks')renderLocks()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{window.__navKeep=1;try{showTab(b.dataset.tab)}finally{window.__navKeep=0}});
 
 const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open(imgDbName(),1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
 async tx(m,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('i',m),q=fn(t.objectStore('i'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
@@ -1234,8 +1310,8 @@ async function handleFiles(list){
  if(dup)toast(`⚠ تنبيه: ${dup} إشعار مكرر لم يُضف`);
 }
 $('#imgs').onchange=e=>handleFiles(e.target.files);
-document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){showTab('ops');handleFiles(fs)}});
-['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer&&e.dataTransfer.files.length){showTab('ops');handleFiles(e.dataTransfer.files)}}));
+document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){if(curTab==='ops'&&window.opsSub&&opsSub()==='batch'){window.bxAddFiles(fs);return}showTab('ops');handleFiles(fs)}});
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer&&e.dataTransfer.files.length){if(curTab==='ops'&&window.opsSub&&opsSub()==='batch'){window.bxAddFiles(e.dataTransfer.files);return}showTab('ops');handleFiles(e.dataTransfer.files)}}));
 
 function other(o){return o.type==='in'?esc(o.from||'—'):`${esc(o.toName||'—')}<br><small style="color:var(--mu)">${esc(o.to)}</small>`}
 let fType='',fCat='';
@@ -1276,7 +1352,7 @@ function renderLists(){
  const q=$('#rQ').value.trim().toLowerCase();
  const r=Object.keys(D.rec).filter(k=>!q||(k+' '+D.rec[k].name).toLowerCase().includes(q));
  $('#recBody').innerHTML=r.length?r.map(k=>{const l=D.ops.filter(o=>o.type==='out'&&o.to===k);return `<tr><td>${esc(D.rec[k].name)||'—'}</td><td>${esc(k)}</td><td>${l.length}</td><td>${fmt(l.reduce((s,o)=>s+o.amount,0))}</td><td><button class="i" data-act="viewRec" data-id="${k}">${ic('eye')} تحويلاته</button><button class="i d" data-act="delRec" data-id="${k}">${ic('trash')} حذف</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">لا يوجد مستلمون</td></tr>';
- $('#lastBk').textContent=S.last?'آخر نسخة احتياطية: '+S.last:'لم تؤخذ نسخة احتياطية بعد.';$('#remind').checked=!!S.remind;
+ $('#lastBk').textContent=(S.last?'آخر نسخة محلية: '+S.last:'لم تؤخذ نسخة محلية بعد.')+(S.driveDay?' — آخر نسخة سحابية: '+S.driveDay:'');$('#remind').checked=!!S.remind;
  $('#kAuto').checked=!!S.autoDrive;
  $('#gStatus').innerHTML=S.gEmail?`<span class="msg ok">${ic('check')} الحساب المرتبط حالياً:</span> <b dir="ltr">${esc(S.gEmail)}</b>`:'<span style="color:var(--mu)">لا يوجد حساب Google مرتبط.</span>';
  gInit();$('#gLinkBtn').style.display=S.gEmail?'none':'';$('#gChangeBtn').style.display=$('#gUnlinkBtn').style.display=S.gEmail?'':'none';
@@ -1384,29 +1460,44 @@ async function driveUpload(parent,name,blob){
  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(ex?{name}:{name,parents:[parent]})],{type:'application/json'}));fd.append('file',blob);
  await gFetch(`${GAPI}/upload/drive/v3/files${ex?'/'+ex.id:''}?uploadType=multipart&fields=id`,{method:ex?'PATCH':'POST',body:fd});
 }
+const DRV_PFX='MyAuditor_Backup_',LOCAL_NAME='MyAuditor_LocalBackup.zip';
+let driveBusy=false;
+/* نسخة سحابية واحدة لكل يوم: MyAuditor_Backup_YYYY-MM-DD.zip (تُستبدل نسخة اليوم نفسه وتبقى ملفات الأيام السابقة) */
 async function backupToDrive(auto){
+ if(driveBusy)return false;driveBusy=true;
  try{
   await gEnsure(false);
-  const parent=await gFolder(),name='backup_'+today()+'.json',blob=await buildBackupBlob(),zip=await buildImagesZip();
+  const day=today(),parent=await gFolder(),name=DRV_PFX+day+'.zip',blob=await buildUnifiedZip();
   await driveUpload(parent,name,blob);
-  if(zip)await driveUpload(parent,'backup_images_'+today()+'.zip',zip);
-  S.drive={path:`My Drive > ${GFOLDER} > ${name}`,url:`https://drive.google.com/drive/folders/${parent}`,at:nowT()};S.driveAt=Date.now();S.driveErr='';persistS();renderLists();
-  toast('✅ تم الرفع إلى Google Drive'+(zip?' (ملف JSON + ملف الصور ZIP)':'')+': '+S.drive.path);
- }catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ فشل نسخ Drive: '+S.driveErr)}
+  S.drive={path:`My Drive > ${GFOLDER} > ${name}`,url:`https://drive.google.com/drive/folders/${parent}`,at:nowT()};S.driveAt=Date.now();S.driveDay=day;S.driveErr='';persistS();renderLists();
+  toast('✅ تم الرفع إلى Google Drive (ملف ZIP واحد): '+S.drive.path);return true;
+ }catch(e){
+  if(auto){toast('ℹ️ تعذّرت النسخة السحابية التلقائية الآن — ستُعاد المحاولة عند أول لمسة للشاشة')}
+  else{S.driveErr=errText(e);persistS();renderLists();toast('❌ فشل نسخ Drive: '+S.driveErr)}
+  return false;
+ }finally{driveBusy=false}
 }
 async function gLink(change){try{await gEnsure(change);toast('✅ تم ربط الحساب: '+S.gEmail);gRefresh()}catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ '+S.driveErr)}}
 function gUnlink(){try{if(gTok&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gTC=null;S.gEmail='';S.drive=null;S.driveErr='';S.autoDrive=false;persistS();renderLists();$('#gList').innerHTML='<option value="">— حدّث القائمة لعرض نسخ Drive —</option>';toast('تم فصل حساب Google')}
-async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and name contains 'backup_' and not name contains 'backup_images_' and trashed=false`);
- const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('modifiedTime desc')}&pageSize=20&fields=files(id,name,modifiedTime)`);const f=l.files||[];
+async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and (name contains '${DRV_PFX}' or (name contains 'backup_' and not name contains 'backup_images_')) and trashed=false`);
+ const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('name desc')}&pageSize=100&fields=files(id,name,modifiedTime)`);const f=l.files||[];
  $('#gList').innerHTML=f.length?f.map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc((x.modifiedTime||'').slice(0,16).replace('T',' '))}</option>`).join(''):'<option value="">لا توجد نسخ في مجلد Drive</option>';}catch(e){toast('❌ '+errText(e))}}
 async function gRestore(){const id=$('#gList').value;if(!id){toast('اختر نسخة من القائمة أولاً');return}
- try{await gEnsure(false);const r=await fetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Google Drive HTTP '+r.status);const text=await r.text();let zip=null;
-  try{const nm=(await gFetch(`${GAPI}/drive/v3/files/${id}?fields=name,parents`)),zn=String(nm.name||'').replace(/^backup_/,'backup_images_').replace(/\.json$/,'.zip'),par=(nm.parents||[])[0];
+ try{await gEnsure(false);const nm=(await gFetch(`${GAPI}/drive/v3/files/${id}?fields=name,parents`)),name=String(nm.name||'');
+  const r=await fetch(`${GAPI}/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)throw new Error('Google Drive HTTP '+r.status);
+  if(/\.zip$/i.test(name)){await restoreFromZip(await r.blob());return}
+  /* نسخ قديمة: JSON + ZIP الصور المنفصل */
+  const text=await r.text();let zip=null;
+  try{const zn=name.replace(/^backup_/,'backup_images_').replace(/\.json$/,'.zip'),par=(nm.parents||[])[0];
    if(par&&zn){const q=encodeURIComponent(`name='${zn}' and '${par}' in parents and trashed=false`),zf=((await gFetch(`${GAPI}/drive/v3/files?q=${q}&fields=files(id)`)).files||[])[0];
     if(zf){const zr=await fetch(`${GAPI}/drive/v3/files/${zf.id}?alt=media`,{headers:{Authorization:'Bearer '+gTok}});if(zr.ok)zip=await zr.blob()}}}catch(e){}
   await applyRestore(text,zip)}catch(e){toast('❌ '+errText(e))}}
 function schedDrive(){if(!S.autoDrive||!S.gEmail||!gTok)return;clearTimeout(gTimer);gTimer=setTimeout(()=>backupToDrive(true),120000)}
-let driveTried=false;document.addEventListener('click',()=>{if(!driveTried&&UID&&S.autoDrive&&S.gEmail&&Date.now()-(S.driveAt||0)>864e5){driveTried=true;backupToDrive(true)}});
+/* التعويض (Catch-up): إن لم تُؤخذ نسخة اليوم السحابية (التطبيق كان مغلقاً) تُؤخذ فور الفتح، وعند العودة للتطبيق في يوم جديد، وعند أول لمسة إن تعذّر الدخول الصامت */
+async function driveCatchUp(){if(!UID||!S.autoDrive||!S.gEmail||S.driveDay===today()||driveBusy||!navigator.onLine)return false;return backupToDrive(true)}
+window.driveCatchUp=driveCatchUp;
+let driveClickTried=false;document.addEventListener('click',()=>{if(!driveClickTried&&UID&&S.autoDrive&&S.gEmail&&S.driveDay!==today()&&!driveBusy){driveClickTried=true;driveCatchUp()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(driveCatchUp,800)});
 $('#accForm').onsubmit=e=>{e.preventDefault();const a=nz($('#aNo').value);if(!a){toast('رقم الحساب غير صالح');return}if(!D.mine[a])D.mine[a]={name:'',opening:0};D.mine[a].name=$('#aName').value.trim()||D.mine[a].name;persist();e.target.reset();renderAll();toast('✅ تم حفظ الحساب')};
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.k;if(!k)return;const a=D.mine[t.dataset.id];if(!a)return;if(k==='mname')a.name=t.value.trim();else if(k==='mopen')a.opening=parseFloat(t.value)||0;else return;persist();renderOps()});
 
@@ -1439,24 +1530,42 @@ async function zipRead(blob){
    if(crc32(data)===crc)out.push({name,blob:new Blob([data],{type:'image/jpeg'})})}catch(x){}
   p+=46+nl+xl+cl}
  return out}
-/* backup */
+/* backup — ملف ZIP موحّد: data.json + Images/<المفتاح>.jpg */
 async function buildBackupBlob(){
- return new Blob([JSON.stringify({app:'المدقق المالي الذكي',version:4,owner:UID,exportedAt:new Date().toISOString(),imagesZip:'backup_images_'+today()+'.zip',data:D},null,2)],{type:'application/json'});
+ return new Blob([JSON.stringify({app:'المدقق المالي الذكي',version:5,owner:UID,exportedAt:new Date().toISOString(),data:D},null,2)],{type:'application/json'});
 }
-/* ملف ZIP مضغوط بكل الصور المرتبطة بقاعدة البيانات (Images/<المفتاح>.jpg) */
-async function buildImagesZip(){
+async function buildUnifiedZip(){
  const keys=[];D.ops.forEach(o=>{if(o.img)keys.push(o.id)});D.imgs.forEach(r=>{if(r.status!=='ok')keys.push(r.id)});
- const files=[];for(const k of keys){try{const b=await IMG.get(k);if(b)files.push({name:'Images/'+k+'.jpg',blob:b})}catch(e){}}
- return files.length?await zipBuild(files):null;
+ const files=[{name:'data.json',blob:await buildBackupBlob()}];
+ for(const k of keys){try{const b=await IMG.get(k);if(b)files.push({name:'Images/'+k+'.jpg',blob:b})}catch(e){}}
+ return zipBuild(files);
+}
+/* ---- النسخة المحلية: ملف واحد ثابت الاسم ---- */
+function fhDb(){return new Promise((res,rej)=>{const q=indexedDB.open('sf_handles',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function fhGet(){try{const d=await fhDb();return await new Promise(r=>{const q=d.transaction('h').objectStore('h').get('lb:'+UID);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function fhSet(h){try{const d=await fhDb();await new Promise(r=>{const t=d.transaction('h','readwrite');t.objectStore('h').put(h,'lb:'+UID);t.oncomplete=r;t.onerror=r})}catch(e){}}
+/* File System Access API: يُطلب الموضع مرة واحدة، ثم يُستبدل الملف نفسه مباشرة في كل نسخة تالية */
+async function localHandle(){
+ if(typeof window.showSaveFilePicker!=='function')return null;
+ let h=await fhGet();
+ if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted')return h}catch(e){}}
+ return await window.showSaveFilePicker({suggestedName:LOCAL_NAME,types:[{description:'ZIP',accept:{'application/zip':['.zip']}}]});
 }
 async function saveFile(blob,fn){
  if(DL){try{await DL.save({filename:fn,data:blob});return true}catch(e){if(!e||e.code!=='declined')toast('تعذّر حفظ الملف');return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return true}
 async function backup(){
- const blob=await buildBackupBlob(),zip=await buildImagesZip();
- if(!await saveFile(blob,'backup_'+today()+'.json'))return;
- if(zip){await new Promise(r=>setTimeout(r,500));if(!await saveFile(zip,'backup_images_'+today()+'.zip'))return}
- S.last=today();persistS();renderAll();toast(DL?'✅ تم حفظ النسخة الاحتياطية '+(zip?'(JSON + ZIP) ':'')+'عبر نافذة الحفظ':'✅ تم حفظ النسخة الاحتياطية في مجلد التنزيلات (Downloads) بهاتفك: backup_'+today()+'.json'+(zip?' و backup_images_'+today()+'.zip':''));
+ let h=null;
+ try{h=await localHandle()}catch(e){if(e&&e.name==='AbortError')return;h=null}   /* إلغاء المستخدم = لا شيء يُحفظ */
+ const zip=await buildUnifiedZip();
+ let how='';
+ if(h){
+  try{const w=await h.createWritable();await w.write(zip);await w.close();await fhSet(h);how='fsa:'+h.name}
+  catch(e){h=null;try{const h2=await window.showSaveFilePicker({suggestedName:LOCAL_NAME,types:[{description:'ZIP',accept:{'application/zip':['.zip']}}]});const w=await h2.createWritable();await w.write(zip);await w.close();await fhSet(h2);how='fsa:'+h2.name}catch(e2){if(e2&&e2.name==='AbortError')return;how=''}}
+ }
+ if(!how){if(!await saveFile(zip,LOCAL_NAME))return;how=DL?'dl':'down'}
+ S.last=today();persistS();renderAll();
+ toast(how.startsWith('fsa:')?'✅ تم تحديث ملف النسخة المحلية (استُبدل القديم): '+how.slice(4):how==='dl'?'✅ تم حفظ النسخة المحلية '+LOCAL_NAME+' عبر نافذة الحفظ':'✅ حُفظت النسخة المحلية في Downloads باسم '+LOCAL_NAME+' — متصفحك لا يسمح بالاستبدال التلقائي، فإن ظهر الملف باسم (1) أو (2) فاحذف القديم');
 }
 function clean(d){
  if(!d||typeof d.mine!=='object'||typeof d.rec!=='object'||!Array.isArray(d.ops))throw new Error('bad');
@@ -1479,9 +1588,16 @@ async function applyRestore(text,zip){
   for(const o of d.ops){const b=blobOf(o.id);if(b){try{o.imgPath=await IMG.put(o.id,b);o.img=true}catch(x){o.img=false;o.imgPath=''}}else{o.img=false;o.imgPath=''}}
   {const keep=[];for(const r of d.imgs){if(r.status==='ok'){if(d.ops.some(o=>o.id===r.opId&&o.img)){r.imgPath=IMG.path(r.opId);keep.push(r)}}else{const b=blobOf(r.id);if(b){try{r.imgPath=await IMG.put(r.id,b);keep.push(r)}catch(x){}}}}d.imgs=keep}
   D=d;migImgs();persist();renderAll();toast('✅ تمت الاستعادة بنجاح')}catch(err){toast('❌ ملف غير صالح')}}
-$('#restoreFile').onchange=e=>{const fl=[...e.target.files];e.target.value='';
+/* استعادة من ZIP موحّد (data.json + Images) */
+async function restoreFromZip(zip){
+ let ents=[];try{ents=await zipRead(zip)}catch(e){}
+ const d=ents.find(f=>/(^|\/)data\.json$/i.test(f.name));
+ if(!d){toast('❌ هذا الملف لا يحتوي data.json — اختر ZIP النسخة الموحدة، أو ملف JSON القديم');return}
+ await applyRestore(await d.blob.text(),zip)}
+$('#restoreFile').onchange=async e=>{const fl=[...e.target.files];e.target.value='';
  const jf=fl.find(f=>/\.json$/i.test(f.name)||f.type==='application/json'),zf=fl.find(f=>/\.zip$/i.test(f.name));
- if(!jf){toast('اختر ملف النسخة (JSON) — ويمكنك اختيار ملف الصور (ZIP) معه');return}
+ if(!jf&&zf){await restoreFromZip(zf);return}
+ if(!jf){toast('اختر ملف النسخة: '+LOCAL_NAME);return}
  const r=new FileReader();r.onload=()=>applyRestore(r.result,zf||null);r.readAsText(jf)};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b){const g=e.target.closest('.gi[data-gid]');if(g){openRec(g.dataset.gid);return}const r=e.target.closest('tr[data-op]');if(r)openImg(r.dataset.op);return}const id=b.dataset.id,act=b.dataset.act;
@@ -1494,7 +1610,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='lkBack'){lockView='';renderLocks()}
  else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
  else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
- else if(act==='restore'){toast('⚠ اختر ملفين معاً من مجلد التنزيلات: ملف JSON وملف ZIP');$('#restoreFile').click()}
+ else if(act==='restore'){toast('اختر ملف النسخة: MyAuditor_LocalBackup.zip (أو نسخة قديمة: JSON + ZIP)');$('#restoreFile').click()}
  else if(act==='viewAcc'){showTab('ops');renderOps();$('#fAcc').value=id;$('#fRec').value='';renderOps()}
  else if(act==='viewRec'){showTab('ops');renderOps();$('#fRec').value=id;$('#fAcc').value='';renderOps()}
  else if(act==='delOp'){if(await ask('حذف هذه العملية؟')){const victims=new Set([id]);const self=D.ops.find(o=>o.id===id);if(self&&self.xfer)victims.add(self.xfer);D.ops.forEach(o=>{if(o.xfer===id)victims.add(o.id)});D.ops=D.ops.filter(o=>!victims.has(o.id));victims.forEach(v=>IMG.del(v).catch(()=>{}));persist();renderAll()}}
@@ -1585,6 +1701,7 @@ async function enter(session,mode){
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
  loadLocal(uid);
+ setTimeout(()=>{driveCatchUp()},2500);
  // سحب المفاتيح من حساب العميل
  S.claudeKey = ME.claude_key || '';
  S.googleClientId = ME.google_client_id || '';
@@ -2873,6 +2990,216 @@ renderAll();
   $('#chatQ').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); send($('#chatQ').value); } });
   document.querySelectorAll('#chatSugg button').forEach(b=>b.onclick = () => send(b.dataset.q));
   addMsg('a', 'مرحبًا! اسألني عن عملياتك، مثل: كم إجمالي مصاريفي هذا الشهر؟ أو ما هي أكبر 5 عمليات صادرة؟');
+})();
+</script>
+<script id="batch-js">
+/* ===== التجميع السريع: منفصل تمامًا عن D والسجلات والأرصدة ===== */
+(function(){
+  const $b = s => document.querySelector(s);
+  const E = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const normName = x => String(x || '').trim().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْ]/g,'').replace(/\s+/g,' ').toLowerCase();
+  const normRef = x => String(x || '').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  const money = n => (Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const parseAmt = v => { const t = String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,\s]/g,'').replace(/٫/g,'.'); const n = parseFloat(t); return isFinite(n) ? n : NaN; };
+  const KD = () => 'sf_batch_drafts:' + UID, KC = () => 'sf_batch_cur:' + UID;
+  const lsGet = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
+  const lsSet = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } };
+  const lsDel = k => { try{ localStorage.removeItem(k); }catch(e){} };
+  const bid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  let rows = [], loadedFor = '', curDraft = '', sub = 'cur', running = false, stopFlag = false, info = {};
+
+  window.opsSub = () => sub;
+  window.setOpsSub = which => {
+    sub = which === 'batch' ? 'batch' : 'cur';
+    $b('#subCur').hidden = sub !== 'cur'; $b('#subBatch').hidden = sub !== 'batch';
+    document.querySelectorAll('.subtabs button').forEach(b => { const on = b.dataset.sub === sub; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    const fab = document.getElementById('fab');
+    if(sub === 'batch'){ ensureLoaded(); renderAll(); if(fab) fab.style.display = 'none'; try{ document.getElementById('chat').classList.remove('open'); }catch(e){} }
+    else if(fab){ const t = document.getElementById('tab-ops'); fab.style.display = t && t.classList.contains('on') ? 'flex' : 'none'; }
+  };
+  document.querySelectorAll('.subtabs button').forEach(b => b.onclick = () => window.setOpsSub(b.dataset.sub));
+
+  function ensureLoaded(){
+    if(!UID || loadedFor === UID) return;
+    loadedFor = UID;
+    const c = lsGet(KC(), null);
+    rows = c && Array.isArray(c.rows) ? c.rows : []; curDraft = (c && c.draft) || ''; $b('#bxName').value = (c && c.name) || '';
+    if(c && c.who) $b('#bxWho').value = c.who;
+  }
+  const saveCur = () => { if(UID) lsSet(KC(), {rows, draft:curDraft, name:$b('#bxName').value, who:$b('#bxWho').value}); };
+  window.bxReset = () => { rows = []; loadedFor = ''; curDraft = ''; info = {}; running = false; stopFlag = true; try{ window.setOpsSub('cur'); }catch(e){} };
+  const _rr = window.revReset; window.revReset = function(){ try{ window.bxReset(); }catch(e){} return _rr && _rr.apply(this, arguments); };
+
+  /* ---- كشف التكرار (حيّ، لا يحذف شيئًا) ---- */
+  function compute(){
+    const seen = new Set(); info = {};
+    rows.forEach(r => {
+      const amt = parseAmt(r.amount), rf = normRef(r.ref);
+      const keys = [];
+      if(rf) keys.push('R:' + rf); else if(isFinite(amt) && amt > 0) keys.push('N:' + normName(r.name) + '|' + amt.toFixed(2) + '|' + (r.dt || ''));
+      if(r.hash && r.first) keys.push('H:' + r.hash);
+      const dupe = keys.some(k => seen.has(k));
+      const bad = !(isFinite(amt) && amt > 0);
+      if(dupe && !r.keep) info[r.id] = {k:'dup', amt};
+      else { info[r.id] = {k: bad ? 'bad' : 'ok', amt}; if(!bad) keys.forEach(k => seen.add(k)); }
+    });
+  }
+  const counted = r => info[r.id] && info[r.id].k === 'ok';
+
+  /* ---- العرض ---- */
+  function renderRows(){
+    compute();
+    $b('#bxRows').innerHTML = rows.length ? rows.map((r, i) => {
+      const k = info[r.id].k;
+      const badge = k === 'ok' ? '<span class="bx-badge ok">✓ محسوب</span>' : k === 'dup' ? '<span class="bx-badge dup">مكرر — مستبعد</span> <button type="button" class="b g sm" data-bx="keep" data-id="'+r.id+'">إبقاء</button>' : '<span class="bx-badge bad" title="'+E(r.err||'')+'">'+(r.err ? 'تعذّر الاستخراج' : 'ناقص')+'</span>';
+      return '<tr data-id="'+r.id+'" class="'+(k==='ok'?'':k)+'"><td>'+(i+1)+'</td>'
+        + '<td><input class="bx-in" data-bx="name" data-id="'+r.id+'" value="'+E(r.name)+'" list="bxNames" aria-label="الاسم"></td>'
+        + '<td><input class="bx-in" dir="ltr" inputmode="decimal" data-bx="amount" data-id="'+r.id+'" value="'+E(r.amount)+'" aria-label="المبلغ"></td>'
+        + '<td><input class="bx-in" dir="ltr" data-bx="ref" data-id="'+r.id+'" value="'+E(r.ref)+'" placeholder="—" aria-label="رقم العملية"></td>'
+        + '<td data-st>'+badge+'</td><td><button type="button" class="i d" data-bx="del" data-id="'+r.id+'" aria-label="حذف">✕</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">لا توجد بيانات — ارفع صورًا أو أضف يدويًا</td></tr>';
+    $b('#bxCount').textContent = rows.length;
+  }
+  function patchStatus(){
+    compute();
+    rows.forEach(r => { const tr = $b('#bxRows tr[data-id="'+r.id+'"]'); if(!tr) return; const k = info[r.id].k;
+      tr.className = k === 'ok' ? '' : k;
+      tr.querySelector('[data-st]').innerHTML = k === 'ok' ? '<span class="bx-badge ok">✓ محسوب</span>' : k === 'dup' ? '<span class="bx-badge dup">مكرر — مستبعد</span> <button type="button" class="b g sm" data-bx="keep" data-id="'+r.id+'">إبقاء</button>' : '<span class="bx-badge bad" title="'+E(r.err||'')+'">'+(r.err ? 'تعذّر الاستخراج' : 'ناقص')+'</span>'; });
+  }
+  function aggregate(){
+    const m = new Map();
+    rows.filter(counted).forEach(r => { const key = normName(r.name) || '—'; const g = m.get(key) || {name: String(r.name || '').trim() || '(بدون اسم)', total: 0, n: 0}; g.total += info[r.id].amt; g.n++; m.set(key, g); });
+    return [...m.values()].sort((a, b) => b.total - a.total);
+  }
+  function renderSummary(){
+    const agg = aggregate(), grand = agg.reduce((s, g) => s + g.total, 0);
+    const dups = rows.filter(r => info[r.id] && info[r.id].k === 'dup').length, bads = rows.filter(r => info[r.id] && info[r.id].k === 'bad').length;
+    $b('#bxAgg').innerHTML = agg.length ? agg.map(g => '<tr><td><b>'+E(g.name)+'</b></td><td>'+g.n+'</td><td dir="ltr" style="text-align:right;font-weight:700">'+money(g.total)+'</td></tr>').join('') : '<tr><td colspan="3" class="empty">لا توجد مبالغ محسوبة بعد</td></tr>';
+    $b('#bxGrand').textContent = money(grand);
+    $b('#bxSum').innerHTML = '<span class="tag">'+agg.length+' اسم</span><span class="tag">'+rows.filter(counted).length+' عملية محسوبة</span>' + (dups ? '<span class="tag pv">'+dups+' مكرر مستبعد</span>' : '') + (bads ? '<span class="tag out">'+bads+' ناقص/فاشل</span>' : '');
+    const names = [...new Set(rows.map(r => String(r.name || '').trim()).filter(Boolean))];
+    $b('#bxNames').innerHTML = names.map(n => '<option value="'+E(n)+'">').join('');
+    const nEl = $b('#stBatchN'); nEl.textContent = rows.length; nEl.hidden = !rows.length;
+    window.__bxText = ['اسم الشخص\tالإجمالي'].concat(agg.map(g => g.name + '\t' + money(g.total)), ['الإجمالي الكلي\t' + money(grand)]).join('\n');
+  }
+  function renderDrafts(){
+    const d = lsGet(KD(), {}), ids = Object.keys(d).sort((a, b) => (d[b].at || '').localeCompare(d[a].at || ''));
+    $b('#bxDrafts').innerHTML = ids.length ? ids.map(id => '<option value="'+id+'"'+(id===curDraft?' selected':'')+'>'+E(d[id].name)+' — '+(d[id].rows||[]).length+' صف — '+E((d[id].at||'').slice(0,16).replace('T',' '))+'</option>').join('') : '<option value="">لا توجد مسودات محفوظة</option>';
+  }
+  function renderAll(){ ensureLoaded(); renderRows(); renderSummary(); renderDrafts(); }
+  const stat = (h, cls) => { $b('#bxStat').innerHTML = h ? '<span class="msg '+(cls||'')+'" style="margin-top:10px">'+h+'</span>' : ''; };
+
+  /* ---- تحرير الصفوف (change لا input: لا إعادة رسم أثناء الكتابة) ---- */
+  $b('#bxRows').addEventListener('change', e => {
+    const t = e.target, id = t.dataset && t.dataset.id, f = t.dataset && t.dataset.bx; if(!id || !f) return;
+    const r = rows.find(x => x.id === id); if(!r) return;
+    if(f === 'name') r.name = t.value.trim();
+    else if(f === 'ref') r.ref = t.value.trim();
+    else if(f === 'amount'){ const n = parseAmt(t.value); r.amount = isFinite(n) ? n : t.value.trim(); t.value = r.amount; }
+    r.err = ''; r.keep = false; patchStatus(); renderSummary(); saveCur();
+  });
+  $b('#bxRows').addEventListener('click', e => {
+    const b = e.target.closest('[data-bx]'); if(!b || !b.dataset.id || b.tagName === 'INPUT') return;
+    if(b.dataset.bx === 'del'){ rows = rows.filter(x => x.id !== b.dataset.id); renderRows(); renderSummary(); saveCur(); }
+    else if(b.dataset.bx === 'keep'){ const r = rows.find(x => x.id === b.dataset.id); if(r){ r.keep = true; patchStatus(); renderSummary(); saveCur(); } }
+  });
+  $b('#bxPurge').onclick = async () => {
+    compute(); const n = rows.filter(r => info[r.id].k === 'dup').length;
+    if(!n){ toast('لا توجد مكررات'); return; }
+    if(!await ask('حذف ' + n + ' صف مكرر نهائيًا من هذه الدفعة؟')) return;
+    rows = rows.filter(r => info[r.id].k !== 'dup'); renderRows(); renderSummary(); saveCur();
+  };
+  $b('#bxAdd').onclick = () => {
+    const name = $b('#bxAN').value.trim(), amt = parseAmt($b('#bxAA').value), ref = $b('#bxAR').value.trim();
+    if(!(amt > 0)){ toast('أدخل مبلغًا صحيحًا'); return; }
+    rows.push({id: bid(), name, amount: amt, ref, dt: '', fname: 'يدوي', hash: '', first: false});
+    ['#bxAN','#bxAA','#bxAR'].forEach(s => $b(s).value = ''); renderRows(); renderSummary(); saveCur();
+  };
+  $b('#bxCopy').onclick = async () => { try{ await navigator.clipboard.writeText(window.__bxText || ''); toast('✅ نُسخ الجدول'); }catch(e){ toast('تعذّر النسخ تلقائيًا'); } };
+  $b('#bxWho').onchange = saveCur; $b('#bxName').onchange = saveCur;
+
+  /* ---- الاستخراج ---- */
+  const PROMPT_BX = who => 'أنت تقرأ صورة إشعار تحويل بنكي. أعد JSON فقط، بلا شرح، بهذا الشكل: {"items":[{"name":"","amount":0,"ref":"","datetime":"YYYY-MM-DD HH:mm"}]}.\n'
+    + 'name: ' + (who === 'receiver' ? 'اسم المستلم (المحوَّل إليه) كما يظهر في الصورة' : 'اسم المُرسِل (صاحب التحويل / المحوِّل) كما يظهر في الصورة، وإن لم يظهر فاسم الطرف الآخر') + '.\n'
+    + 'amount: رقم فقط بلا فواصل أو عملة. ref: رقم العملية/المرجع كما يظهر (حروف وأرقام) وإن لم يوجد فاتركه "". datetime: إن ظهر وإلا "".\n'
+    + 'إن احتوت الصورة على عدة عمليات فأعد عنصرًا لكل عملية. لا تخترع بيانات غير ظاهرة.';
+  async function askImage(blob, prompt){
+    if(!SAMPLE && !S.claudeKey && window.claude && claude.use){ try{ SAMPLE = await claude.use('sample'); }catch(e){} }
+    if(SAMPLE){ const r = await SAMPLE(prompt, {images:[blob], cache:false}); return r.text || ''; }
+    if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
+    if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
+    const b64 = (await blobToData(blob)).split(',')[1]; let r;
+    try{ r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:2000, messages:[{role:'user', content:[{type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}},{type:'text', text:prompt}]}]})}); }
+    catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
+    const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(apiReason(r.status, j));
+    return (j.content || []).map(c => c.text || '').join('');
+  }
+  window.bxAddFiles = async list => {
+    const fs = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+    if(!fs.length) return;
+    if(running){ toast('جارٍ معالجة دفعة سابقة'); return; }
+    ensureLoaded();
+    if(!S.claudeKey && !SAMPLE && !(window.claude && claude.use)){ stat('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.', 'err'); return; }
+    running = true; stopFlag = false; $b('#bxStop').hidden = false; $b('#bxBarW').hidden = false;
+    const who = $b('#bxWho').value; let done = 0, fatal = '', added = 0, failed = 0;
+    const upd = () => { $b('#bxBar').style.width = Math.round(done / fs.length * 100) + '%'; stat('<i class="spin"></i> جاري القراءة ' + done + ' من ' + fs.length + '...'); };
+    upd();
+    let next = 0;
+    const worker = async () => {
+      while(!stopFlag && !fatal){
+        const i = next++; if(i >= fs.length) break; const f = fs[i];
+        try{
+          const h = await sha(f);
+          const txt = await askImage(await toBlob(f, 1400, .8), PROMPT_BX(who));
+          const m = txt.match(/\{[\s\S]*\}/); if(!m) throw new Error('لم يُرجع النموذج بيانات');
+          let o; try{ o = JSON.parse(m[0]); }catch(x){ throw new Error('تعذّر تحليل رد النموذج'); }
+          const items = Array.isArray(o.items) && o.items.length ? o.items : [o];
+          items.forEach((x, idx) => { const amt = parseAmt(x.amount); rows.push({id: bid(), name: String(x.name || '').trim(), amount: isFinite(amt) ? amt : '', ref: String(x.ref || '').replace(/[^A-Za-z0-9]/g,''), dt: String(x.datetime || '').slice(0,16), fname: f.name, hash: h, first: idx === 0}); added++; });
+        }catch(e){
+          failed++; const msg = (e && e.message) || String(e);
+          rows.push({id: bid(), name: '', amount: '', ref: '', dt: '', fname: f.name, hash: '', first: false, err: msg});
+          if((e && e.code === 'not_granted') || /HTTP 40[13]/.test(msg)){ fatal = msg; }
+        }
+        done++; upd(); renderRows(); renderSummary(); saveCur();
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    running = false; $b('#bxStop').hidden = true; $b('#bxBarW').hidden = true; $b('#bxFiles').value = '';
+    compute();
+    const dups = rows.filter(r => info[r.id] && info[r.id].k === 'dup').length;
+    stat((stopFlag ? '⏹ أُوقفت المعالجة — ' : '✅ ') + 'اكتملت قراءة ' + done + ' من ' + fs.length + ' صورة؛ أُضيف ' + added + ' صف' + (dups ? '، واستُبعد تلقائيًا ' + dups + ' مكرر' : '') + (failed ? '، وتعذّر ' + failed : '') + (fatal ? ' — توقّف: ' + E(fatal) : ''), failed || fatal ? 'err' : 'ok');
+    renderRows(); renderSummary(); saveCur();
+  };
+  $b('#bxFiles').onchange = e => window.bxAddFiles(e.target.files);
+  $b('#bxStop').onclick = () => { stopFlag = true; };
+
+  /* ---- إدارة الدفعات ---- */
+  $b('#bxSave').onclick = () => {
+    if(!rows.length){ toast('الدفعة فارغة'); return; }
+    const d = lsGet(KD(), {}); const id = curDraft && d[curDraft] ? curDraft : bid();
+    const nm = $b('#bxName').value.trim() || ('دفعة ' + new Date().toISOString().slice(0,16).replace('T',' '));
+    d[id] = {id, name: nm, at: new Date().toISOString(), who: $b('#bxWho').value, rows};
+    if(!lsSet(KD(), d)){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
+    curDraft = id; $b('#bxName').value = nm; saveCur(); renderDrafts(); toast('✅ حُفظت المسودة: ' + nm);
+  };
+  $b('#bxResume').onclick = async () => {
+    const id = $b('#bxDrafts').value, d = lsGet(KD(), {}); if(!id || !d[id]){ toast('اختر مسودة أولاً'); return; }
+    if(rows.length && id !== curDraft && !await ask('ستُستبدل الدفعة الحالية غير المحفوظة بالمسودة المختارة. متابعة؟')) return;
+    rows = JSON.parse(JSON.stringify(d[id].rows || [])); curDraft = id; $b('#bxName').value = d[id].name || ''; if(d[id].who) $b('#bxWho').value = d[id].who;
+    stat(''); renderAll(); saveCur(); toast('✅ استُؤنفت: ' + d[id].name);
+  };
+  $b('#bxDelDraft').onclick = async () => {
+    const id = $b('#bxDrafts').value, d = lsGet(KD(), {}); if(!id || !d[id]){ toast('اختر مسودة أولاً'); return; }
+    if(!await ask('حذف المسودة «' + d[id].name + '» نهائيًا؟')) return;
+    delete d[id]; lsSet(KD(), d); if(curDraft === id) curDraft = ''; renderDrafts(); saveCur(); toast('تم حذف المسودة');
+  };
+  $b('#bxDelCur').onclick = async () => {
+    if(!rows.length && !$b('#bxName').value){ toast('الدفعة الحالية فارغة'); return; }
+    if(!await ask('حذف الدفعة الحالية (' + rows.length + ' صف)؟ لا يمسّ هذا المسودات المحفوظة ولا سجلات التطبيق.')) return;
+    rows = []; curDraft = ''; $b('#bxName').value = ''; stat(''); lsDel(KC()); renderAll(); toast('تم حذف الدفعة الحالية');
+  };
+  $b('#bxAR').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $b('#bxAdd').click(); } });
 })();
 </script>
 <script id="ui-js">
