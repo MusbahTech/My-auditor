@@ -461,7 +461,7 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 .gb-list{display:flex;flex-direction:column;gap:8px}
 .gb-g{border:1px solid var(--bd);border-radius:12px;background:var(--card);overflow:hidden}
 .gb-h{display:flex;width:100%;align-items:center;gap:10px;padding:13px 14px;border:0;background:transparent;color:var(--tx);font:inherit;cursor:pointer;text-align:start;min-height:52px}
-.gb-h .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-h{flex-wrap:wrap;row-gap:4px}.gb-h .nm{flex:1 1 100%;min-width:0;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.5;font-size:15px}.gb-h .t{margin-inline-start:auto}
 .gb-h .n{color:var(--mu);font-size:13px;white-space:nowrap}
 .gb-h .t{font-weight:800;white-space:nowrap}
 .gb-h .chev{transition:transform .15s;color:var(--mu)}.gb-g.open .chev{transform:rotate(180deg)}
@@ -567,7 +567,7 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <label class="f">إلى المستلم<select id="fRec"></select></label>
 <label class="f">بحث<span class="qwrap"><input id="fQ" type="search" placeholder="اسم، رقم حساب، رقم عملية، تعليق"><button type="button" id="btnQImg" class="qbtn" title="بحث برقم العملية من صورة إشعار" aria-label="بحث بصورة إشعار"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button><input type="file" id="qImg" accept="image/*" style="display:none"></span><small id="qStat" class="qstat"></small></label>
 </div>
-<div class="row"><button class="b g" id="advBtn" type="button"></button><button class="b g" type="button" data-act="lock"><span data-ic="lock"></span> قفل الجرد (تسوية)</button><button class="b g legBtn" type="button" data-act="legacy" style="display:none"></button></div>
+<div class="row"><button class="b g" id="advBtn" type="button"></button><button class="b g" id="pdfOps" type="button">📄 تصدير PDF</button><button class="b g" type="button" data-act="lock"><span data-ic="lock"></span> قفل الجرد (تسوية)</button><button class="b g legBtn" type="button" data-act="legacy" style="display:none"></button></div>
 <div id="adv" style="display:none;margin-top:14px"><div class="grid">
 <label class="f">يوم محدد<input id="fDay" type="date"></label>
 <label class="f">من تاريخ<input id="fFrom" type="date"></label>
@@ -610,6 +610,7 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
 <button class="b g" id="gbNew" type="button">＋ بدء دفعة جديدة</button>
 <button class="b" id="gbSave" type="button">💾 حفظ الدفعة الحالية</button>
 <button class="b g" id="gbOpen" type="button">📂 استئناف دفعة سابقة</button>
+<button class="b g" id="gbPdf" type="button">📄 تصدير PDF</button>
 </div>
 <div id="gbCur" class="hint" style="margin:10px 0 0"></div>
 <div id="gbSaved" hidden style="margin-top:8px"></div>
@@ -892,6 +893,9 @@ button[data-revopen]{cursor:pointer;border:0;font:inherit}
   </div>
   <div class="hint" style="margin-top:10px">تُخصم الرسوم من الحساب المحوِّل تلقائيًا مع كل تحويل بين حساباتك، دون إنشاء عملية منفصلة.</div>
 </div>
+<div class="card"><h2><span data-ic="sliders"></span> بيانات التقارير</h2>
+<label class="f">اسم المتجر / المؤسسة<input id="cfgStore" type="text" maxlength="80" placeholder="مثال: محل الفضيل للصرافة"></label>
+<div class="hint">يظهر بخط كبير في ترويسة ملفات PDF المصدّرة.</div></div>
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
 
 
@@ -2989,6 +2993,8 @@ renderAll();
 
   let rows = [], curId = '', curName = '', loadedFor = '', active = false, running = false, stopFlag = false, info = {}, openSet = new Set();
   window.gbActive = () => active;
+  window.gbExportData = () => { compute(); return groups().map(g => ({key: g.key, name: g.name, n: g.n, total: g.total, ops: g.ops.filter(r => info[r.id] && info[r.id].k === 'ok').map(r => ({ref: r.ref || '', dt: r.dt || '', amt: info[r.id].amt}))})); };
+  window.gbExportOne = key => { const g = window.gbExportData().find(x => x.key === key); if(g && g.n) window.pdfGroupsReport([g], 'كشف حساب — ' + g.name); else toast('لا توجد عمليات صالحة لهذا الاسم'); };
 
   function setSub(w){
     active = w === 'group';
@@ -3032,7 +3038,7 @@ renderAll();
     $g('#gbList').innerHTML = gs.length ? gs.map(g => {
       const op = openSet.has(g.key);
       return '<div class="gb-g'+(op?' open':'')+'" data-key="'+E(g.key)+'"><button type="button" class="gb-h" data-gb="tog" data-key="'+E(g.key)+'" aria-expanded="'+op+'"><span class="nm">'+E(g.name)+'</span><span class="n">'+g.n+' عملية</span><span class="t" dir="ltr">'+money(g.total)+'</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
-        + '<div class="gb-b">' + g.ops.map(r => { const i = info[r.id]; return '<div class="gb-op'+(i.k==='dup'?' dupe':'')+'"><b dir="ltr">'+money(i.amt)+'</b>'
+        + '<div class="gb-b"><div class="row" style="margin:0 0 6px"><button type="button" class="b g sm" data-gb="pdf1" data-key="'+E(g.key)+'">📄 كشف هذا الاسم</button></div>' + g.ops.map(r => { const i = info[r.id]; return '<div class="gb-op'+(i.k==='dup'?' dupe':'')+'"><b dir="ltr">'+money(i.amt)+'</b>'
           + (i.k === 'dup' ? '<button type="button" class="b g sm" data-gb="keep" data-id="'+r.id+'">إبقاء</button>' : '<span></span>') + '<button type="button" class="i d" data-gb="del" data-id="'+r.id+'" aria-label="حذف">✕</button>'
           + '<span class="meta">'+E(r.dt || 'بلا تاريخ')+' · '+(r.ref ? 'رقم العملية: <span dir="ltr">'+E(r.ref)+'</span>' : 'بلا رقم عملية')+(i.k==='dup'?' · <b>مكرر — مستبعد</b>':'')+'</span></div>'; }).join('')
         + '<div class="gb-ren"><input data-gb="ren" data-key="'+E(g.key)+'" value="'+E(g.name === '(بدون اسم)' ? '' : g.name)+'" placeholder="تصحيح الاسم" aria-label="تصحيح الاسم"></div></div></div>';
@@ -3047,6 +3053,7 @@ renderAll();
   $g('#gbList').addEventListener('click', e => {
     const b = e.target.closest('[data-gb]'); if(!b) return; const a = b.dataset.gb;
     if(a === 'tog'){ const k = b.dataset.key; openSet.has(k) ? openSet.delete(k) : openSet.add(k); const g = b.closest('.gb-g'); g.classList.toggle('open'); b.setAttribute('aria-expanded', openSet.has(k)); }
+    else if(a === 'pdf1'){ window.gbExportOne(b.dataset.key); }
     else if(a === 'del'){ rows = rows.filter(r => r.id !== b.dataset.id); render(); persistCur(); }
     else if(a === 'keep'){ const r = rows.find(x => x.id === b.dataset.id); if(r){ r.keep = true; render(); persistCur(); } }
   });
@@ -3750,5 +3757,174 @@ window.renderAccTot = function(){
     + kpi('navy','hash','الصرف الخاص', fmt(priv), 'n-or', 'صادر مصنَّف كصرف خاص');
 };
 </script>
+<script id="report-js">
+(function(){
+  const $r = s => document.querySelector(s);
+  const SK = 'sf_store_name';
+  const H2P_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+  let h2pP = null;
+  const p2 = x => String(x).padStart(2, '0');
+  const storeName = () => { try { return (localStorage.getItem(SK) || '').trim(); } catch(e) { return ''; } };
+  const money2 = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const dateLine = () => { const d = new Date(); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' — ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const fileStamp = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()); };
+
+  /* ---- تحميل المكتبة عند الحاجة فقط (أو في وقت الخمول) لعدم إبطاء التطبيق ---- */
+  function loadH2P(){
+    if(window.html2pdf) return Promise.resolve(window.html2pdf);
+    if(!h2pP) h2pP = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = H2P_URL; s.async = true;
+      s.onload = () => window.html2pdf ? res(window.html2pdf) : rej(new Error('المكتبة غير متاحة'));
+      s.onerror = () => { h2pP = null; s.remove(); rej(new Error('تعذّر تحميل مكتبة PDF — تحقق من الإنترنت')); };
+      document.head.appendChild(s);
+    });
+    return h2pP;
+  }
+  if('requestIdleCallback' in window) requestIdleCallback(() => loadH2P().catch(() => {}));
+  else setTimeout(() => loadH2P().catch(() => {}), 2500);
+
+  /* ---- اسم المتجر في الإعدادات ---- */
+  const inp = $r('#cfgStore');
+  if(inp){
+    inp.value = storeName();
+    inp.addEventListener('change', () => {
+      const v = inp.value.trim().slice(0, 80); inp.value = v;
+      try{ localStorage.setItem(SK, v); toast(v ? '✅ تم حفظ اسم المتجر' : 'تم مسح اسم المتجر'); }
+      catch(e){ toast('تعذّر الحفظ المحلي'); }
+    });
+  }
+
+  /* ---- أنماط التقرير (inline لضمان دقة الرسم في PDF) ---- */
+  const S = {
+    wrap: 'width:794px;box-sizing:border-box;padding:36px 40px 30px;background:#ffffff;color:#0f172a;font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;direction:rtl;font-size:12.5px;line-height:1.6',
+    head: 'text-align:center;border-bottom:3px solid #1e40af;padding-bottom:14px;margin-bottom:6px',
+    brand: 'margin:0 0 6px;font-size:28px;font-weight:800;color:#1e3a8a',
+    title: 'margin:0;font-size:16px;font-weight:700;color:#334155',
+    meta: 'margin-top:8px;font-size:11.5px;color:#64748b;direction:ltr',
+    h: 'margin:18px 0 8px;font-size:13.5px;font-weight:700;color:#1e3a8a;border-inline-start:4px solid #2563eb;padding-inline-start:8px',
+    tbl: 'width:100%;border-collapse:collapse;border:1px solid #cbd5e1',
+    th: 'background:#dbeafe;color:#1e3a8a;font-weight:700;padding:8px 7px;border:1px solid #bfdbfe;text-align:right;font-size:12px',
+    td: 'padding:7px;border:1px solid #e2e8f0;text-align:right;vertical-align:middle;font-size:12px',
+    ltr: 'direction:ltr;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums',
+    stat: 'flex:1;padding:10px;border:1px solid #dbeafe;background:#f8fafc;border-radius:8px;text-align:center',
+    grand: 'display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:14px 18px;background:#eff6ff;border:1.5px solid #2563eb;border-radius:10px;font-size:17px;font-weight:800;color:#1e3a8a',
+    sign: 'display:flex;justify-content:space-between;gap:30px;margin-top:40px',
+    box: 'flex:1;text-align:center;font-size:12px;color:#334155;padding-top:34px;border-top:1px dashed #94a3b8',
+    note: 'margin-top:22px;padding:10px 12px;border:1px dashed #cbd5e1;border-radius:8px;font-size:11.5px;color:#64748b;min-height:46px'
+  };
+
+  function head(title){
+    return '<div style="' + S.head + '"><div style="' + S.brand + '">' + esc(storeName() || 'تقرير مالي') + '</div>'
+      + '<div style="' + S.title + '">' + esc(title) + '</div>'
+      + '<div style="' + S.meta + '">' + dateLine() + '</div></div>';
+  }
+  function table(cols, rows){
+    return '<table style="' + S.tbl + '"><thead><tr>'
+      + cols.map(c => '<th style="' + S.th + (c.w ? ';width:' + c.w : '') + '">' + c.h + '</th>').join('')
+      + '</tr></thead><tbody>'
+      + rows.map((r, i) => '<tr style="page-break-inside:avoid;' + (i % 2 ? 'background:#f8fafc' : '') + '">'
+          + r.map((v, j) => '<td style="' + S.td + (cols[j].ltr ? ';' + S.ltr : '') + '">' + v + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table>';
+  }
+  function stats(items){
+    return '<div style="display:flex;gap:10px;margin-top:16px">' + items.map(([l, v]) =>
+      '<div style="' + S.stat + '"><div style="font-size:11.5px;color:#64748b">' + l + '</div>'
+      + '<div style="direction:ltr;font-weight:700;font-size:14px;color:#0f172a">' + v + '</div></div>').join('') + '</div>';
+  }
+  function grandBox(label, value){
+    return '<div style="' + S.grand + '"><span>' + label + '</span><span style="direction:ltr">' + value + '</span></div>';
+  }
+  function signature(){
+    return '<div style="' + S.sign + '"><div style="' + S.box + '">توقيع المُعِد</div><div style="' + S.box + '">الختم والتوقيع المعتمد</div></div>'
+      + '<div style="' + S.note + '">ملاحظات:</div>';
+  }
+
+  /* ---- محرك التصدير: بناء الصفحة خارج الشاشة ثم تحويلها إلى PDF ---- */
+  async function run(bodyHtml, fileName){
+    toast('⏳ جارٍ إنشاء ملف PDF…');
+    let el = null;
+    try{
+      const h2p = await loadH2P();
+      if(document.fonts && document.fonts.ready) await document.fonts.ready;
+      el = document.createElement('div');
+      el.style.cssText = 'position:fixed;left:-10000px;top:0;';
+      el.innerHTML = '<div style="' + S.wrap + '">' + bodyHtml + '</div>';
+      document.body.appendChild(el);
+      const node = el.firstElementChild;
+      const opt = {
+        margin: [10, 8, 14, 8],
+        filename: fileName,
+        image: {type: 'jpeg', quality: 0.98},
+        html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff'},
+        jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
+        pagebreak: {mode: ['css', 'legacy']}
+      };
+      await h2p().set(opt).from(node).toPdf().get('pdf').then(pdf => {
+        const n = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+        for(let i = 1; i <= n; i++){
+          pdf.setPage(i); pdf.setFontSize(9); pdf.setTextColor(120);
+          pdf.text(i + ' / ' + n, W / 2, H - 6, {align: 'center'});
+        }
+      }).save();
+      toast('✅ تم تنزيل ملف PDF');
+    }catch(err){
+      toast('❌ تعذّر إنشاء PDF: ' + ((err && err.message) || err));
+    }finally{
+      if(el) el.remove();
+    }
+  }
+
+  /* ---- تقرير 1: العمليات المعروضة حاليًا (بعد الفلترة) ---- */
+  window.pdfOpsReport = function(){
+    const list = filtered();
+    if(!list.length){ toast('لا توجد عمليات معروضة للتصدير'); return; }
+    const inT = list.filter(o => o.type === 'in').reduce((s, o) => s + (+o.amount || 0), 0);
+    const outT = list.filter(o => o.type === 'out').reduce((s, o) => s + (+o.amount || 0), 0);
+    const rows = list.map(o => [
+      esc(o.date),
+      esc(an(o.acct)),
+      o.type === 'in' ? '<b style="color:#15803d">وارد</b>' : '<b style="color:#b91c1c">صادر</b>',
+      esc(o.type === 'in' ? (o.from || '—') : (o.toName || o.to || '—')),
+      (o.type === 'in' ? '+' : '−') + fmt(o.amount),
+      esc(o.ref || '—'),
+      esc(o.note || '—')
+    ]);
+    const cols = [{h: 'التاريخ'}, {h: 'حسابي'}, {h: 'النوع'}, {h: 'الطرف الآخر'}, {h: 'المبلغ', ltr: true}, {h: 'رقم العملية', ltr: true}, {h: 'التعليق'}];
+    const body = head('كشف عمليات التحويل')
+      + '<div style="margin-top:12px;font-size:12px;color:#334155">عدد العمليات المعروضة: <b>' + list.length + '</b></div>'
+      + '<div style="margin-top:10px">' + table(cols, rows) + '</div>'
+      + stats([['إجمالي الوارد (SDG)', money2(inT)], ['إجمالي الصادر (SDG)', money2(outT)]])
+      + grandBox('صافي المعروض (SDG)', money2(inT - outT))
+      + signature();
+    run(body, 'operations-' + fileStamp() + '.pdf');
+  };
+
+  /* ---- تقرير 2: تجميع المبالغ (ملخص الأسماء + تفاصيل العمليات) ---- */
+  window.pdfGroupsReport = function(groups, title){
+    const gs = (groups || []).filter(g => g.n > 0);
+    if(!gs.length){ toast('لا توجد عمليات صالحة للتصدير'); return; }
+    const grand = gs.reduce((s, g) => s + g.total, 0), cnt = gs.reduce((s, g) => s + g.n, 0);
+    const sumRows = gs.map((g, i) => [String(i + 1), esc(g.name), String(g.n), money2(g.total)]);
+    const detRows = [];
+    gs.forEach(g => g.ops.forEach(o => detRows.push([esc(g.name), esc(o.ref || 'بلا رقم'), esc(o.dt || '—'), money2(o.amt)])));
+    const cols1 = [{h: '#', w: '40px'}, {h: 'الاسم'}, {h: 'عدد العمليات', w: '110px'}, {h: 'المبلغ الإجمالي (SDG)', ltr: true, w: '180px'}];
+    const cols2 = [{h: 'الاسم'}, {h: 'رقم العملية', ltr: true}, {h: 'التاريخ'}, {h: 'المبلغ (SDG)', ltr: true}];
+    const body = head(title)
+      + '<div style="' + S.h + '">ملخص الأسماء</div>' + table(cols1, sumRows)
+      + '<div style="' + S.h + '">تفاصيل العمليات</div>' + table(cols2, detRows)
+      + stats([['عدد الأسماء', String(gs.length)], ['عدد العمليات', String(cnt)]])
+      + grandBox('الإجمالي العام (SDG)', money2(grand))
+      + signature();
+    run(body, 'grouping-' + fileStamp() + '.pdf');
+  };
+
+  const po = $r('#pdfOps');
+  if(po) po.onclick = () => window.pdfOpsReport();
+  const gp = $r('#gbPdf');
+  if(gp) gp.onclick = () => window.pdfGroupsReport(window.gbExportData(), 'كشف عمليات - تجميع مبالغ');
+})();
+</script>
+
 </body>
 </html>
