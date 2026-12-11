@@ -3762,14 +3762,15 @@ window.renderAccTot = function(){
   const $r = s => document.querySelector(s);
   const SK = 'sf_store_name';
   const H2P_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+  const FONT = '"IBM Plex Sans Arabic", Tahoma, Arial, sans-serif';
   let h2pP = null;
   const p2 = x => String(x).padStart(2, '0');
   const storeName = () => { try { return (localStorage.getItem(SK) || '').trim(); } catch(e) { return ''; } };
   const money2 = n => (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const dateLine = () => { const d = new Date(); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' — ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const dateLine = () => { const d = new Date(); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + '  ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const fileStamp = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()); };
 
-  /* ---- تحميل المكتبة عند الحاجة فقط (أو في وقت الخمول) لعدم إبطاء التطبيق ---- */
+  /* ---- تحميل مكتبة PDF عند الحاجة فقط ---- */
   function loadH2P(){
     if(window.html2pdf) return Promise.resolve(window.html2pdf);
     if(!h2pP) h2pP = new Promise((res, rej) => {
@@ -3795,23 +3796,23 @@ window.renderAccTot = function(){
     });
   }
 
-  /* ---- أنماط التقرير (inline لضمان دقة الرسم في PDF) ---- */
+  /* ---- الأنماط: عرض المحتوى = عرض A4 منقوصًا منه الهوامش (210mm − 2×8mm ≈ 718px) ---- */
   const S = {
-    wrap: 'width:794px;box-sizing:border-box;padding:36px 40px 30px;background:#ffffff;color:#0f172a;font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;direction:rtl;font-size:12.5px;line-height:1.6',
-    head: 'text-align:center;border-bottom:3px solid #1e40af;padding-bottom:14px;margin-bottom:6px',
-    brand: 'margin:0 0 6px;font-size:28px;font-weight:800;color:#1e3a8a',
+    wrap: 'width:718px;box-sizing:border-box;padding:0 2px;background:#ffffff;color:#0f172a;font-family:' + FONT + ';direction:rtl;font-size:12px;line-height:1.6;text-align:right',
+    head: 'text-align:center;border-bottom:3px solid #1e40af;padding-bottom:12px;margin-bottom:4px',
+    brand: 'margin:0 0 4px;font-size:26px;font-weight:800;color:#1e3a8a',
     title: 'margin:0;font-size:16px;font-weight:700;color:#334155',
-    meta: 'margin-top:8px;font-size:11.5px;color:#64748b;direction:ltr',
-    h: 'margin:18px 0 8px;font-size:13.5px;font-weight:700;color:#1e3a8a;border-inline-start:4px solid #2563eb;padding-inline-start:8px',
+    meta: 'margin-top:6px;font-size:11px;color:#64748b;direction:ltr',
+    h: 'margin:16px 0 8px;font-size:13.5px;font-weight:700;color:#1e3a8a;border-inline-start:4px solid #2563eb;padding-inline-start:8px',
     tbl: 'width:100%;border-collapse:collapse;border:1px solid #cbd5e1',
-    th: 'background:#dbeafe;color:#1e3a8a;font-weight:700;padding:8px 7px;border:1px solid #bfdbfe;text-align:right;font-size:12px',
-    td: 'padding:7px;border:1px solid #e2e8f0;text-align:right;vertical-align:middle;font-size:12px',
+    th: 'background:#dbeafe;color:#1e3a8a;font-weight:700;padding:7px 6px;border:1px solid #bfdbfe;text-align:right;font-size:12px;white-space:nowrap',
+    td: 'padding:6px;border:1px solid #e2e8f0;text-align:right;vertical-align:middle;font-size:11.5px;overflow-wrap:anywhere',
     ltr: 'direction:ltr;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums',
-    stat: 'flex:1;padding:10px;border:1px solid #dbeafe;background:#f8fafc;border-radius:8px;text-align:center',
-    grand: 'display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:14px 18px;background:#eff6ff;border:1.5px solid #2563eb;border-radius:10px;font-size:17px;font-weight:800;color:#1e3a8a',
-    sign: 'display:flex;justify-content:space-between;gap:30px;margin-top:40px',
-    box: 'flex:1;text-align:center;font-size:12px;color:#334155;padding-top:34px;border-top:1px dashed #94a3b8',
-    note: 'margin-top:22px;padding:10px 12px;border:1px dashed #cbd5e1;border-radius:8px;font-size:11.5px;color:#64748b;min-height:46px'
+    totRow: 'background:#1e3a8a;color:#ffffff;font-weight:800;font-size:13px',
+    stat: 'flex:1;padding:9px;border:1px solid #dbeafe;background:#f8fafc;border-radius:8px;text-align:center',
+    sign: 'display:flex;justify-content:space-between;gap:24px;margin-top:34px',
+    box: 'flex:1;text-align:center;font-size:12px;color:#334155;padding-top:30px;border-top:1px dashed #94a3b8',
+    note: 'margin-top:18px;padding:10px 12px;border:1px dashed #cbd5e1;border-radius:8px;font-size:11px;color:#64748b;min-height:44px'
   };
 
   function head(title){
@@ -3819,66 +3820,80 @@ window.renderAccTot = function(){
       + '<div style="' + S.title + '">' + esc(title) + '</div>'
       + '<div style="' + S.meta + '">' + dateLine() + '</div></div>';
   }
-  function table(cols, rows){
-    return '<table style="' + S.tbl + '"><thead><tr>'
-      + cols.map(c => '<th style="' + S.th + (c.w ? ';width:' + c.w : '') + '">' + c.h + '</th>').join('')
-      + '</tr></thead><tbody>'
-      + rows.map((r, i) => '<tr style="page-break-inside:avoid;' + (i % 2 ? 'background:#f8fafc' : '') + '">'
-          + r.map((v, j) => '<td style="' + S.td + (cols[j].ltr ? ';' + S.ltr : '') + '">' + v + '</td>').join('') + '</tr>').join('')
-      + '</tbody></table>';
+  /* cols: [{h, w?, ltr?}] — rows: [[html,...]] — total: optional array مثل rows بنفس الطول، يُعرض بخلفية داكنة */
+  function table(cols, rows, total){
+    const cell = (v, c, extra) => '<td style="' + S.td + (c.ltr ? ';' + S.ltr : '') + (extra || '') + '">' + v + '</td>';
+    const thead = '<thead><tr>' + cols.map(c => '<th style="' + S.th + (c.w ? ';width:' + c.w : '') + '">' + c.h + '</th>').join('') + '</tr></thead>';
+    const body = rows.map((r, i) => '<tr style="page-break-inside:avoid;' + (i % 2 ? 'background:#f8fafc' : '') + '">'
+      + r.map((v, j) => cell(v, cols[j])).join('') + '</tr>').join('');
+    const foot = total ? '<tr style="page-break-inside:avoid">' + total.map((v, j) => cell(v, cols[j], ';' + S.totRow)).join('') + '</tr>' : '';
+    return '<table style="' + S.tbl + '">' + thead + '<tbody>' + body + foot + '</tbody></table>';
   }
   function stats(items){
-    return '<div style="display:flex;gap:10px;margin-top:16px">' + items.map(([l, v]) =>
-      '<div style="' + S.stat + '"><div style="font-size:11.5px;color:#64748b">' + l + '</div>'
+    return '<div style="display:flex;gap:10px;margin-top:14px">' + items.map(([l, v]) =>
+      '<div style="' + S.stat + '"><div style="font-size:11px;color:#64748b">' + l + '</div>'
       + '<div style="direction:ltr;font-weight:700;font-size:14px;color:#0f172a">' + v + '</div></div>').join('') + '</div>';
-  }
-  function grandBox(label, value){
-    return '<div style="' + S.grand + '"><span>' + label + '</span><span style="direction:ltr">' + value + '</span></div>';
   }
   function signature(){
     return '<div style="' + S.sign + '"><div style="' + S.box + '">توقيع المُعِد</div><div style="' + S.box + '">الختم والتوقيع المعتمد</div></div>'
       + '<div style="' + S.note + '">ملاحظات:</div>';
   }
 
-  /* ---- محرك التصدير: بناء الصفحة خارج الشاشة ثم تحويلها إلى PDF ---- */
+  /* ---- ترقيم الصفحات بالعربية: صورة نصية تُرسم على كل صفحة (الخطوط الافتراضية في jsPDF لا تدعم العربية) ---- */
+  function footImg(text){
+    const c = document.createElement('canvas'); c.width = 900; c.height = 100;
+    const x = c.getContext('2d');
+    x.fillStyle = '#64748b'; x.font = '600 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, 450, 52);
+    return c.toDataURL('image/png');
+  }
+  function addFooters(pdf){
+    const n = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+    for(let i = 1; i <= n; i++){
+      pdf.setPage(i);
+      pdf.addImage(footImg('صفحة ' + i + ' من ' + n), 'PNG', W / 2 - 22, H - 10, 44, 4.9);
+    }
+  }
+
+  /* ---- محرك التصدير ----
+     الصفحة تُبنى داخل طبقة مرئية ملء الشاشة (وليس خارج الشاشة)، لأن html2canvas
+     يُخرج صفحة فارغة للعناصر الموضوعة خارج نطاق العرض. */
   async function run(bodyHtml, fileName){
     toast('⏳ جارٍ إنشاء ملف PDF…');
-    let el = null;
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#ffffff;overflow:auto;-webkit-overflow-scrolling:touch';
+    ov.innerHTML = '<div style="position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#1e3a8a;color:#fff;padding:7px 16px;border-radius:999px;font:600 13px ' + FONT + ';z-index:2">⏳ جارٍ إنشاء ملف PDF…</div>'
+      + '<div id="pdfNode" style="' + S.wrap + ';padding-top:44px">' + bodyHtml + '</div>';
+    document.body.appendChild(ov);
+    const y = window.scrollY;
+    window.scrollTo(0, 0);
     try{
       const h2p = await loadH2P();
       if(document.fonts && document.fonts.ready) await document.fonts.ready;
-      el = document.createElement('div');
-      el.style.cssText = 'position:fixed;left:-10000px;top:0;';
-      el.innerHTML = '<div style="' + S.wrap + '">' + bodyHtml + '</div>';
-      document.body.appendChild(el);
-      const node = el.firstElementChild;
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const node = ov.querySelector('#pdfNode');
       const opt = {
         margin: [10, 8, 14, 8],
         filename: fileName,
         image: {type: 'jpeg', quality: 0.98},
-        html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff'},
+        html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, logging: false},
         jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
         pagebreak: {mode: ['css', 'legacy']}
       };
-      await h2p().set(opt).from(node).toPdf().get('pdf').then(pdf => {
-        const n = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
-        for(let i = 1; i <= n; i++){
-          pdf.setPage(i); pdf.setFontSize(9); pdf.setTextColor(120);
-          pdf.text(i + ' / ' + n, W / 2, H - 6, {align: 'center'});
-        }
-      }).save();
+      await h2p().set(opt).from(node).toPdf().get('pdf').then(addFooters).save();
       toast('✅ تم تنزيل ملف PDF');
     }catch(err){
       toast('❌ تعذّر إنشاء PDF: ' + ((err && err.message) || err));
     }finally{
-      if(el) el.remove();
+      ov.remove();
+      window.scrollTo(0, y);
     }
   }
 
   /* ---- تقرير 1: العمليات المعروضة حاليًا (بعد الفلترة) ---- */
   window.pdfOpsReport = function(){
-    const list = filtered();
-    if(!list.length){ toast('لا توجد عمليات معروضة للتصدير'); return; }
+    const list = filtered();                       /* نفس قائمة الجدول المعروض */
+    if(!list.length){ toast('⚠ لا توجد عمليات معروضة — غيّر الفلاتر ثم أعد التصدير'); return; }
     const inT = list.filter(o => o.type === 'in').reduce((s, o) => s + (+o.amount || 0), 0);
     const outT = list.filter(o => o.type === 'out').reduce((s, o) => s + (+o.amount || 0), 0);
     const rows = list.map(o => [
@@ -3890,31 +3905,38 @@ window.renderAccTot = function(){
       esc(o.ref || '—'),
       esc(o.note || '—')
     ]);
-    const cols = [{h: 'التاريخ'}, {h: 'حسابي'}, {h: 'النوع'}, {h: 'الطرف الآخر'}, {h: 'المبلغ', ltr: true}, {h: 'رقم العملية', ltr: true}, {h: 'التعليق'}];
+    const cols = [
+      {h: 'التاريخ', w: '92px'}, {h: 'حسابي', w: '88px'}, {h: 'النوع', w: '50px'},
+      {h: 'الطرف الآخر'}, {h: 'المبلغ', w: '92px', ltr: true}, {h: 'رقم العملية', w: '96px', ltr: true}, {h: 'التعليق', w: '80px'}
+    ];
     const body = head('كشف عمليات التحويل')
-      + '<div style="margin-top:12px;font-size:12px;color:#334155">عدد العمليات المعروضة: <b>' + list.length + '</b></div>'
-      + '<div style="margin-top:10px">' + table(cols, rows) + '</div>'
-      + stats([['إجمالي الوارد (SDG)', money2(inT)], ['إجمالي الصادر (SDG)', money2(outT)]])
-      + grandBox('صافي المعروض (SDG)', money2(inT - outT))
+      + '<div style="margin-top:10px;font-size:12px;color:#334155">عدد العمليات: <b>' + list.length + '</b></div>'
+      + '<div style="margin-top:8px">' + table(cols, rows) + '</div>'
+      + stats([['إجمالي الوارد (SDG)', money2(inT)], ['إجمالي الصادر (SDG)', money2(outT)], ['الصافي (SDG)', money2(inT - outT)]])
       + signature();
     run(body, 'operations-' + fileStamp() + '.pdf');
   };
 
-  /* ---- تقرير 2: تجميع المبالغ (ملخص الأسماء + تفاصيل العمليات) ---- */
+  /* ---- تقرير 2: تجميع المبالغ ----
+     الجزء العلوي: ملخص (اسم المحوَّل له | عدد العمليات | إجمالي المبلغ) + صف الإجمالي العام
+     الجزء السفلي: تفاصيل كل عملية (الاسم | المبلغ | التاريخ | رقم العملية) + إجمالي */
   window.pdfGroupsReport = function(groups, title){
     const gs = (groups || []).filter(g => g.n > 0);
-    if(!gs.length){ toast('لا توجد عمليات صالحة للتصدير'); return; }
+    if(!gs.length){ toast('⚠ لا توجد عمليات صالحة للتصدير'); return; }
     const grand = gs.reduce((s, g) => s + g.total, 0), cnt = gs.reduce((s, g) => s + g.n, 0);
+
+    const sumCols = [{h: '#', w: '34px'}, {h: 'اسم المحوَّل له'}, {h: 'عدد العمليات', w: '96px'}, {h: 'إجمالي المبلغ (SDG)', w: '150px', ltr: true}];
     const sumRows = gs.map((g, i) => [String(i + 1), esc(g.name), String(g.n), money2(g.total)]);
+    const sumTotal = ['', 'الإجمالي العام', String(cnt), money2(grand)];
+
+    const detCols = [{h: 'اسم المحوَّل له'}, {h: 'المبلغ (SDG)', w: '120px', ltr: true}, {h: 'التاريخ', w: '130px'}, {h: 'رقم العملية', w: '120px', ltr: true}];
     const detRows = [];
-    gs.forEach(g => g.ops.forEach(o => detRows.push([esc(g.name), esc(o.ref || 'بلا رقم'), esc(o.dt || '—'), money2(o.amt)])));
-    const cols1 = [{h: '#', w: '40px'}, {h: 'الاسم'}, {h: 'عدد العمليات', w: '110px'}, {h: 'المبلغ الإجمالي (SDG)', ltr: true, w: '180px'}];
-    const cols2 = [{h: 'الاسم'}, {h: 'رقم العملية', ltr: true}, {h: 'التاريخ'}, {h: 'المبلغ (SDG)', ltr: true}];
+    gs.forEach(g => g.ops.forEach(o => detRows.push([esc(g.name), money2(o.amt), esc(o.dt || '—'), esc(o.ref || 'بلا رقم')])));
+    const detTotal = ['الإجمالي (' + detRows.length + ' عملية)', money2(grand), '', ''];
+
     const body = head(title)
-      + '<div style="' + S.h + '">ملخص الأسماء</div>' + table(cols1, sumRows)
-      + '<div style="' + S.h + '">تفاصيل العمليات</div>' + table(cols2, detRows)
-      + stats([['عدد الأسماء', String(gs.length)], ['عدد العمليات', String(cnt)]])
-      + grandBox('الإجمالي العام (SDG)', money2(grand))
+      + '<div style="' + S.h + '">ملخص حسب الاسم</div>' + table(sumCols, sumRows, sumTotal)
+      + '<div style="' + S.h + '">تفاصيل العمليات</div>' + table(detCols, detRows, detTotal)
       + signature();
     run(body, 'grouping-' + fileStamp() + '.pdf');
   };
