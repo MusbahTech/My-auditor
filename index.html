@@ -104,6 +104,12 @@ tr[data-op]{cursor:pointer}
 .stat.big{background:linear-gradient(135deg,var(--soft),var(--bg));border-color:color-mix(in srgb,var(--pr) 45%,var(--bd))}
 /* ===== Gallery ===== */
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+#galBar{display:flex;flex-direction:column;gap:8px}
+#galBar>.b{width:100%}
+.gpair{display:flex;flex-wrap:nowrap;gap:8px;align-items:stretch;width:100%}
+.gpair>.b{flex:1 1 0;min-width:0;min-height:44px;white-space:normal;line-height:1.3;text-align:center;padding:6px 10px;font-size:13px}
+button.b.g.gdel{color:var(--out);border-color:color-mix(in srgb,var(--out) 45%,transparent);background:color-mix(in srgb,var(--out) 8%,transparent)}
+button.b.g.gdel:hover{background:color-mix(in srgb,var(--out) 16%,transparent);filter:none}
 .gi{border:1px solid var(--bd);border-radius:12px;padding:6px;text-align:center;cursor:pointer;font-size:11.5px;background:var(--bg);transition:.15s}
 .gi:hover{border-color:var(--pr);transform:translateY(-2px)}
 .gi img{width:100%;height:92px;object-fit:cover;border-radius:8px;display:block;margin-bottom:5px}
@@ -1113,12 +1119,26 @@ async function openImg(id){
 let gf='',gUrls=[],gSeq=0,galOn=false;
 const lk=id=>{const o=D.ops.find(x=>x.id===id);return !!(o&&o.lockId)};
 async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
+async function delGroupImgs(st){
+  if(st!=='dup'&&st!=='fail')return;                       /* لا يحذف إلا المكررة أو غير الناجحة */
+  const list=D.imgs.filter(r=>r.status===st&&r.status!=='ok');
+  if(!list.length){toast('لا توجد صور لحذفها');renderGallery();return}
+  const label=st==='dup'?'صورة مكررة':'صورة غير ناجحة';
+  if(!await ask(`هل أنت متأكد من حذف ${list.length} ${label}؟`))return;
+  D.imgs=D.imgs.filter(r=>!(r.status===st&&r.status!=='ok'));   /* السجلات الأخرى (ومنها الناجحة) لا تُمس */
+  list.forEach(r=>{IMG.del(r.id).catch(()=>{})});               /* ملف الصورة نفسه (المفتاح = id للمكررة/الفاشلة) */
+  if(galOn&&gf===st)galOn=false;
+  persist();
+  toast(`✅ تم حذف ${list.length} ${label}`);
+  renderAll();
+}
+
 async function renderGallery(){
  const my=++gSeq;
  D.imgs=D.imgs.filter(r=>r.status!=='ok'||D.ops.some(o=>o.id===r.opId));
  const A=D.imgs.filter(r=>r.status!=='ok'||!lk(r.opId)),c=s=>A.filter(r=>r.status===s).length;
  const chip=(f,t)=>`<button class="b ${galOn&&gf===f?'':'g'} sm" data-act="gal" data-f="${f}">${t}</button>`;
- $('#galBar').innerHTML=chip('',`${ic('image')} عرض كل الصور (${A.length})`)+chip('dup',`${ic('alert')} الصور المكررة (${c('dup')})`)+chip('fail',`${ic('xcircle')} الصور التي لم تنجح (${c('fail')})`);
+ const pr=(f,t,n,lbl)=>`<div class="gpair">${chip(f,t)}${n?`<button class="b g sm gdel" data-act="delGroup" data-f="${f}">${lbl}</button>`:''}</div>`;$('#galBar').innerHTML=chip('',`${ic('image')} عرض كل الصور (${A.length})`)+pr('dup',`${ic('alert')} الصور المكررة (${c('dup')})`,c('dup'),'مسح المكررة 🗑️')+pr('fail',`${ic('xcircle')} الصور التي لم تنجح (${c('fail')})`,c('fail'),'مسح غير الناجحة 🗑️');
  const l=galOn?A.filter(r=>!gf||r.status===gf).slice().reverse().slice(0,60):[],h=[],urls=[];
  for(const r of l){let u='';try{const b=await IMG.get(r.status==='ok'?r.opId:r.id);if(b){u=URL.createObjectURL(b);urls.push(u)}}catch(e){}
   const lab=r.status==='ok'?'<span class="tag cu">ناجحة</span>':r.status==='dup'?'<span class="tag pv">مكررة</span>':'<span class="tag out">فاشلة</span>';
@@ -1593,7 +1613,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='lkView'){lockView=id;renderLocks();scrollTo({top:0})}
  else if(act==='lkBack'){lockView='';renderLocks()}
  else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
- else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
+ else if(act==='delGroup'){await delGroupImgs(b.dataset.f)}
+  else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
  else if(act==='restore'){toast('اختر ملف النسخة: MyAuditor_LocalBackup.zip (أو نسخة قديمة: JSON + ZIP)');$('#restoreFile').click()}
  else if(act==='viewAcc'){showTab('ops');renderOps();$('#fAcc').value=id;$('#fRec').value='';renderOps()}
  else if(act==='viewRec'){showTab('ops');renderOps();$('#fRec').value=id;$('#fAcc').value='';renderOps()}
