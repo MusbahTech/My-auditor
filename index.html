@@ -276,6 +276,27 @@ button.kpi.on{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(-
 .kpi .kl{font-size:clamp(11px,3.3vw,13px);overflow-wrap:anywhere}
 .kpi b{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .kpi.h .kt{min-width:0}
+
+/* ===== تبويب العمليات: شريط البحث وصف الإجراءات (تنسيق فقط) ===== */
+label.f .qwrap input{min-height:52px;padding:12px 46px 12px 16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx)}
+label.f .qwrap input::placeholder{color:color-mix(in srgb,var(--mu) 75%,transparent);font-size:14px}
+label.f .qwrap .qbtn{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);flex:0 0 40px;width:40px;height:40px;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--mu);box-shadow:none}
+label.f .qwrap .qbtn:hover{background:var(--soft);color:var(--pr)}
+label.f .qwrap{position:relative;display:block}
+label.f .qwrap .qbtn svg{display:none}
+label.f .qwrap .qbtn::before{content:"";display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url('data:image/svg+xml;utf8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="11" cy="11" r="7"/%3E%3Cpath d="M21 21l-4.3-4.3"/%3E%3C/svg%3E') center/20px no-repeat;mask:url('data:image/svg+xml;utf8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"%3E%3Ccircle cx="11" cy="11" r="7"/%3E%3Cpath d="M21 21l-4.3-4.3"/%3E%3C/svg%3E') center/20px no-repeat}
+
+.row.ops-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.row.ops-actions>button.b{flex:none;width:100%;min-width:0;min-height:68px;height:auto;padding:10px 6px;flex-direction:column;gap:6px;border-radius:12px;background:var(--card);border:1px solid var(--bd);color:var(--tx);font-size:13px;font-weight:600;line-height:1.3;white-space:normal;text-align:center;box-shadow:none}
+.row.ops-actions>button.b:hover{background:var(--soft);filter:none}
+.row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic]{color:var(--pr)}
+.row.ops-actions>button.b .ic{width:20px;height:20px}
+.row.ops-actions>button#pdfOps::before{content:"";display:block;width:20px;height:20px;background:var(--pr);-webkit-mask:url('data:image/svg+xml;utf8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/%3E%3Cpath d="M14 2v6h6M8 13h8M8 17h8"/%3E%3C/svg%3E') center/20px no-repeat;mask:url('data:image/svg+xml;utf8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/%3E%3Cpath d="M14 2v6h6M8 13h8M8 17h8"/%3E%3C/svg%3E') center/20px no-repeat}
+.row.ops-actions>button.legBtn{display:none!important}
+@media (max-width:600px){
+  .row.ops-actions{gap:8px}
+  .row.ops-actions>button.b{font-size:12.5px;min-height:64px;padding:8px 4px}
+}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -731,7 +752,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <label class="f">إلى المستلم<select id="fRec"></select></label>
 <label class="f">بحث<span class="qwrap"><input id="fQ" type="search" placeholder="اسم، رقم حساب، رقم عملية، تعليق"><button type="button" id="btnQImg" class="qbtn" title="بحث برقم العملية من صورة إشعار" aria-label="بحث بصورة إشعار"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button><input type="file" id="qImg" accept="image/*" style="display:none"></span><small id="qStat" class="qstat"></small></label>
 </div>
-<div class="row"><button class="b g" id="advBtn" type="button"></button><button class="b g" id="pdfOps" type="button">📄 تصدير PDF</button><button class="b g" type="button" data-act="lock"><span data-ic="lock"></span> قفل الجرد (تسوية)</button><button class="b g legBtn" type="button" data-act="legacy" style="display:none"></button></div>
+<div class="row ops-actions"><button class="b g" id="advBtn" type="button"></button><button class="b g" id="pdfOps" type="button" title="تصدير PDF">PDF</button><button class="b g" type="button" data-act="lock" title="قفل الجرد (تسوية)"><span data-ic="lock"></span> قفل الجرد</button><button class="b g legBtn" type="button" data-act="legacy" style="display:none"></button></div>
 <div id="adv" style="display:none;margin-top:14px"><div class="grid">
 <label class="f">يوم محدد<input id="fDay" type="date"></label>
 <label class="f">من تاريخ<input id="fFrom" type="date"></label>
