@@ -298,6 +298,18 @@ label.f .qwrap .qbtn::before{content:none}
   .row.ops-actions>button.b{font-size:12.5px;min-height:64px;padding:8px 4px}
 }
 #fcCard{display:none!important}
+
+/* ===== تبويب العمليات: تطابق دقيق مع المرجع (CSS فقط) ===== */
+label.f .qwrap{display:flex;gap:8px;align-items:center;width:100%;margin-bottom:12px}
+label.f .qwrap .qbtn{width:48px;height:48px;flex-shrink:0;border-radius:12px;border:1px solid #d1d5db;background:#fff;display:flex;justify-content:center;align-items:center;padding:0;min-height:48px;flex:0 0 48px;box-shadow:none}
+label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;border:none;padding:0 16px;font-size:14px;background-image:none;min-height:48px;min-width:0}
+.row.ops-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.row.ops-actions>button.b{height:48px;min-height:48px;padding:0 6px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;background:#fff;border:1px solid #d1d5db;border-radius:12px;font-size:13px;font-weight:600;color:#1f2937;white-space:nowrap;min-width:0}
+.row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic]{width:18px;height:18px;color:#2563eb}
+:root[data-theme=dark] label.f .qwrap .qbtn{background:var(--card);border-color:var(--bd)}
+:root[data-theme=dark] label.f .qwrap input{background:var(--soft);color:var(--tx)}
+:root[data-theme=dark] .row.ops-actions>button.b{background:var(--card);border-color:var(--bd);color:var(--tx)}
+:root[data-theme=dark] .row.ops-actions>button.b .ic,:root[data-theme=dark] .row.ops-actions>button.b span[data-ic]{color:var(--pr)}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
