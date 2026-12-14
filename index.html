@@ -375,6 +375,18 @@ body.sub-has-bar{padding-top:52px}
 .q-btn{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
 .q-btn:hover{background:var(--soft)}
 .q-foot{display:flex;justify-content:flex-start;margin-top:4px}
+
+/* ===== طلب الاشتراك (مرحلة الباقات فقط) ===== */
+label[hidden]{display:none!important}
+.sub-buy-ov{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl}
+.sub-buy{width:min(94vw,520px);max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sub-buy h2{margin:0 0 10px;font-size:18px}
+.sub-buy .f{margin-top:10px}
+.sub-buy-msg{min-height:1.2em;font-size:13px;margin-top:6px}
+.sub-buy-msg.err{color:var(--out)}
+.sub-buy-msg.ok{color:var(--ok,#16a34a)}
+.sub-buy .sub-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sub-buy .sub-acts .b{flex:1 1 auto}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1141,7 +1153,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="hint">يظهر بخط كبير في ترويسة ملفات PDF المصدّرة.</div></div>
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
 <div class="card"><h2><span data-ic="user"></span> الاشتراك</h2><div id="subExpInfo" style="font-size:14px;line-height:2"></div></div>
-<div class="card" id="subPayCard" hidden><h2><span data-ic="wallet"></span> بيانات الدفع للاشتراك</h2><div class="hint" style="margin-bottom:10px">تظهر لجميع المستخدمين في شاشة الاشتراك.</div><label class="f">اسم البنك<input id="subPayBank" type="text"></label><label class="f">اسم صاحب الحساب<input id="subPayAcct" type="text"></label><label class="f">رقم الحساب<input id="subPayNo" type="text" dir="ltr"></label><label class="f">رقم واتساب الاستفسار<input id="subPayWa" type="text" dir="ltr" placeholder="249xxxxxxxxx"></label><label class="f">ملاحظة<input id="subPayNote" type="text"></label><div class="row"><button class="b" id="subPaySave" type="button">حفظ بيانات الدفع</button></div></div>
+<div class="card" id="subPayCard" hidden><h2><span data-ic="wallet"></span> بيانات الدفع للاشتراك</h2><div class="hint" style="margin-bottom:10px">تظهر لجميع المستخدمين في شاشة الاشتراك.</div><label class="f">اسم البنك<input id="subPayBank" type="text"></label><label class="f">اسم صاحب الحساب<input id="subPayAcct" type="text"></label><label class="f">رقم الحساب<input id="subPayNo" type="text" dir="ltr"></label><label class="f">رقم واتساب المدير<input id="subPayWa" type="text" dir="ltr" placeholder="249xxxxxxxxx"></label><label class="f">ملاحظة<input id="subPayNote" type="text"></label><label class="f">العملة<input id="subPayCur" type="text" dir="ltr"></label><div class="row"><button class="b" id="subPaySave" type="button">حفظ بيانات الدفع</button></div></div>
 
 
 <div class="card">
@@ -1209,7 +1221,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div id="auth" class="ov"><div class="card" style="max-width:430px;width:100%">
 <div class="authlogo"><span class="logo"><span data-ic="scale"></span></span><h2>المدقق المالي الذكي</h2><p>سجّل الدخول للمتابعة</p></div>
 <div id="aTabs"><button class="b" data-at="client" type="button">دخول عميل</button><button class="b g" data-at="admin" type="button">دخول مدير</button><button class="b g" data-at="signup" type="button">حساب جديد</button></div>
-<form id="fLogin"><label class="f">البريد الإلكتروني<input id="lEmail" type="email" dir="ltr" required autocomplete="username"></label><label class="f">كلمة المرور<span class="pw"><input id="lPass" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="eye" data-eye="lPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="sw"><input type="checkbox" id="rememberMe"> تذكرني</label><div class="row"><button class="b" type="submit" id="lBtn" style="flex:1">دخول</button><button class="b g" type="button" data-at="forgot">نسيت كلمة المرور؟</button></div></form>
+<form id="fLogin"><label class="f">البريد الإلكتروني<input id="lEmail" type="email" dir="ltr" required autocomplete="username"></label><label class="f">كلمة المرور<span class="pw"><input id="lPass" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="eye" data-eye="lPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="sw"><input type="checkbox" id="rememberMe"> تذكرني</label><div class="row"><button class="b" type="submit" id="lBtn" style="flex:1">دخول</button><button class="b g" type="button" data-at="forgot">نسيت كلمة المرور؟</button><button class="b g" type="button" id="subBuyBtn">طلب اشتراك</button></div></form>
 <form id="fSignup" style="display:none" autocomplete="off"><label class="f">الاسم الكامل<input id="sName" required></label><label class="f">البريد الإلكتروني<input id="sEmail" type="email" dir="ltr" required></label><label class="f">رقم الهاتف<input id="sPhone" type="tel" dir="ltr" required></label><label class="f">اسم المستخدم / المنشأة (اختياري)<input id="sOrg"></label><label class="f">كلمة المرور (8 أحرف على الأقل)<span class="pw"><input id="sPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><button type="button" class="eye" data-eye="sPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="f">ملاحظات (اختياري)<input id="sNotes"></label><div class="row"><button class="b" type="submit" id="sBtn" style="flex:1">إرسال طلب إنشاء حساب</button></div></form>
 <form id="fForgot" style="display:none"><label class="f">البريد الإلكتروني<input id="fEmail" type="email" dir="ltr" required></label><div class="row"><button class="b" type="submit" style="flex:1">إرسال رابط الاستعادة</button><button class="b g" type="button" data-at="client">رجوع</button></div></form>
 <form id="fNewPass" style="display:none"><label class="f">كلمة المرور الجديدة (8 أحرف على الأقل)<span class="pw"><input id="nPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><button type="button" class="eye" data-eye="nPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><div class="row"><button class="b" type="submit" style="flex:1">حفظ كلمة المرور</button></div></form>
@@ -4477,6 +4489,7 @@ async function subGate(p){
 }
 
 async function subEnter(session, p, uid){
+  return false;   /* مرحلة طلب الاشتراك: لا حجب ولا حالات */
   if(p.status !== 'active') return false;   /* الحالات الأخرى تُعالَج بشاشة الحساب الحالية */
   const u = (session && session.user) || {};
   const em = String(p.email || u.email || '').toLowerCase();
@@ -4490,6 +4503,7 @@ async function subEnter(session, p, uid){
 }
 
 function assertWritable(){
+  return true;   /* مرحلة طلب الاشتراك: لا قراءة فقط */
   if(!SUB_ST || SUB_ST.perm || SUB_ST.state === 'active') return true;
   if(SUB_ST.state === 'expired') toast('انتهى الاشتراك — وضع القراءة فقط. جدّد اشتراكك للمتابعة');
   else toast('يلزم اشتراك فعّال لتنفيذ هذا الإجراء');
@@ -4504,6 +4518,7 @@ function subExpLine(){
 }
 
 function subApplyRO(){
+  return;   /* معطّل في هذه المرحلة */
   const st = SUB_ST; if(!st || !ME) return;
   const em = subMail(), ro = st.state === 'expired';
   const info = $('#subExpInfo'); if(info) info.textContent = subExpLine();
@@ -4723,6 +4738,123 @@ $('#subPaySave').onclick = () => {
     window.renderAll=function(){ const r=baseRA.apply(this,arguments); try{ qRender(); }catch(e){} return r; };
   }
   try{ qRender(); }catch(e){}
+})();
+</script>
+
+<script id="sub-buy-js">
+(function(){
+  /* 1) إنشاء الحساب: البريد + كلمة المرور فقط (لا نلمس signUp نفسه) */
+  ['sName','sPhone','sOrg','sNotes'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.required=false; el.value='';
+    const w=el.closest('label'); if(w) w.hidden=true;
+  });
+
+  /* 2) بيانات الدفع المحفوظة تُدمج فوق الافتراضية */
+  try{
+    const o=JSON.parse(localStorage.getItem('sf_sub_payment')||'null');
+    if(o&&typeof o==='object'){ SUB_CONFIG.payment=Object.assign({},SUB_CONFIG.payment,o); if(o.currency) SUB_CONFIG.currency=o.currency; }
+  }catch(e){}
+
+  const admins=()=>SUB_CONFIG.admins.map(x=>String(x).toLowerCase());
+  const digits=x=>String(x||'').replace(/\D/g,'');
+  const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+
+  /* 3) إعدادات الدفع للمدير فقط (تبويب الإعدادات) */
+  let syncedFor='';
+  function syncAdminCard(){
+    const pc=document.getElementById('subPayCard'); if(!pc) return;
+    const em=String((typeof ME!=='undefined'&&ME&&ME.email)||'').toLowerCase();
+    const isAdm=!!em&&admins().includes(em);
+    pc.hidden=!isAdm;
+    if(isAdm && syncedFor!==em){
+      const P=SUB_CONFIG.payment;
+      document.getElementById('subPayBank').value=P.bankName||'';
+      document.getElementById('subPayAcct').value=P.accountName||'';
+      document.getElementById('subPayNo').value=P.accountNumber||'';
+      document.getElementById('subPayWa').value=P.whatsapp||'';
+      document.getElementById('subPayNote').value=P.note||'';
+      document.getElementById('subPayCur').value=SUB_CONFIG.currency||'';
+      syncedFor=em;
+    }
+    if(!isAdm) syncedFor='';
+  }
+  const saveBtn=document.getElementById('subPaySave');
+  if(saveBtn){
+    saveBtn.onclick=()=>{
+      const em=String((ME&&ME.email)||'').toLowerCase();
+      if(!admins().includes(em)){ toast('هذا الإجراء للمالك فقط'); return; }
+      const o={bankName:val('subPayBank'),accountName:val('subPayAcct'),accountNumber:val('subPayNo'),
+        whatsapp:digits(val('subPayWa')),note:val('subPayNote'),currency:val('subPayCur')||SUB_CONFIG.currency};
+      SUB_CONFIG.payment=Object.assign({},SUB_CONFIG.payment,o);
+      SUB_CONFIG.currency=o.currency;
+      try{ localStorage.setItem('sf_sub_payment',JSON.stringify(o)); }catch(e){}
+      toast('✅ حُفظت بيانات الاشتراك');
+    };
+  }
+  const baseRA=window.renderAll;
+  if(typeof baseRA==='function'){
+    window.renderAll=function(){ const r=baseRA.apply(this,arguments); try{ syncAdminCard(); }catch(e){} return r; };
+  }
+  try{ syncAdminCard(); }catch(e){}
+
+  /* 4) شاشة الباقات وطلب الاشتراك */
+  let selPlan='';
+  async function sessionEmail(){
+    try{ const {data}=await sb.auth.getSession(); return (data&&data.session&&data.session.user&&data.session.user.email)||''; }
+    catch(e){ return ''; }
+  }
+  async function openBuy(){
+    let ov=document.getElementById('subBuyOv');
+    if(!ov){ ov=document.createElement('div'); ov.id='subBuyOv'; ov.className='sub-buy-ov'; document.body.appendChild(ov); }
+    selPlan='';
+    const P=SUB_CONFIG.payment;
+    ov.innerHTML='<div class="sub-buy" role="dialog" aria-modal="true" aria-labelledby="subBuyT">'
+      +'<h2 id="subBuyT">باقات الاشتراك</h2>'
+      +'<div class="sub-plans">'+SUB_CONFIG.plans.map(p=>
+        '<button type="button" class="sub-plan" data-buy-plan="'+esc(p.id)+'" aria-pressed="false"><b>'+esc(p.label)+'</b><span>'+p.months+(p.months===1?' شهر':' أشهر')+'</span><em>'+esc(String(p.price))+' '+esc(SUB_CONFIG.currency)+'</em></button>').join('')
+      +'</div>'
+      +'<div class="sub-pay"><div><b>معلومات الدفع</b></div>'
+      +'<div>البنك: <b>'+esc(P.bankName||'—')+'</b></div>'
+      +'<div>اسم صاحب الحساب: <b>'+esc(P.accountName||'—')+'</b></div>'
+      +'<div>رقم الحساب: <b dir="ltr">'+esc(P.accountNumber||'—')+'</b></div>'
+      +(P.note?'<div class="sub-note">'+esc(P.note)+'</div>':'')+'</div>'
+      +'<label class="f">البريد الإلكتروني<input id="subBuyMail" type="email" dir="ltr" autocomplete="email"></label>'
+      +'<div class="sub-buy-msg" id="subBuyMsg" role="status"></div>'
+      +'<div class="sub-acts"><button type="button" class="b" data-buy="send">إرسال الطلب على واتساب</button>'
+      +'<button type="button" class="b g" data-buy="close">إغلاق</button></div></div>';
+    const inp=document.getElementById('subBuyMail');
+    const se=await sessionEmail();
+    if(inp && !inp.value) inp.value = se || (document.getElementById('lEmail')||{}).value || '';
+  }
+  function closeBuy(){ const ov=document.getElementById('subBuyOv'); if(ov) ov.remove(); }
+  function buyMsg(t,err){ const m=document.getElementById('subBuyMsg'); if(m){ m.textContent=t; m.className='sub-buy-msg '+(err?'err':'ok'); } }
+  function sendBuy(){
+    const mail=val('subBuyMail');
+    const pl=SUB_CONFIG.plans.find(x=>x.id===selPlan);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ buyMsg('أدخل بريداً إلكترونياً صحيحاً.',true); return; }
+    if(!pl){ buyMsg('اختر باقة أولاً.',true); return; }
+    const wa=digits(SUB_CONFIG.payment.whatsapp);
+    if(!wa){ buyMsg('رقم واتساب المدير غير مضبوط بعد.',true); return; }
+    const text='طلب اشتراك جديد\nالباقة: '+pl.label+' — '+pl.price+' '+SUB_CONFIG.currency+'\nالإيميل: '+mail;
+    window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(text),'_blank','noopener');
+    toast('سيتم فتح واتساب، أرسل الرسالة لإتمام الطلب');
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#subBuyBtn')){ openBuy(); return; }
+    const ov=document.getElementById('subBuyOv');
+    if(!ov) return;
+    if(e.target===ov){ closeBuy(); return; }
+    const pb=e.target.closest('[data-buy-plan]');
+    if(pb){
+      selPlan=pb.dataset.buyPlan;
+      ov.querySelectorAll('.sub-plan').forEach(b=>{ const on=b.dataset.buyPlan===selPlan; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+      return;
+    }
+    const b=e.target.closest('[data-buy]'); if(!b) return;
+    if(b.dataset.buy==='close') closeBuy(); else if(b.dataset.buy==='send') sendBuy();
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeBuy(); });
 })();
 </script>
 </body>
