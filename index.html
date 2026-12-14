@@ -3351,23 +3351,73 @@ renderAll();
     if(rows.length && !await ask('بدء دفعة جديدة؟ ستُفرَّغ الدفعة الحالية من الشاشة (احفظها أولاً إن أردت الاحتفاظ بها).')) return;
     rows = []; curId = ''; curName = ''; openSet = new Set(); stat(''); persistCur(); render(); toast('بدأت دفعة جديدة');
   };
-  $g('#gbSave').onclick = () => {
+  /* ---- أسماء الدفعات: مساعدات + نافذة إدخال الاسم (معزولة داخل هذا السكربت) ---- */
+  const dmy = () => { const d = new Date(), p = x => String(x).padStart(2,'0'); return p(d.getDate()) + '-' + p(d.getMonth()+1); };
+  const nameOf = b => (b && b.name && String(b.name).trim()) || ('دفعة ' + String((b && b.at) || '').slice(0,10));
+  (function injectCss(){
+    const st = document.createElement('style');
+    st.textContent = '.gbm-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}'
+      + '.gbm-box{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:18px;width:min(92vw,380px);box-shadow:0 20px 50px rgba(0,0,0,.3)}'
+      + '.gbm-t{font-weight:700;margin-bottom:12px}'
+      + '.gbm-in{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:10px 12px;font:inherit}'
+      + '.gbm-err{color:var(--out);font-size:13px;min-height:1.2em;margin-top:6px}'
+      + '.gbm-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}';
+    document.head.appendChild(st);
+  })();
+  function askName(title, initial){
+    return new Promise(res => {
+      const ov = document.createElement('div');
+      ov.className = 'gbm-ov';
+      ov.innerHTML = '<div class="gbm-box" role="dialog" aria-modal="true"><div class="gbm-t"></div><input class="gbm-in" type="text" maxlength="60" aria-label="اسم الدفعة"><div class="gbm-err"></div><div class="gbm-acts"><button type="button" class="b g sm gbm-no">إلغاء</button><button type="button" class="b sm gbm-ok">حفظ</button></div></div>';
+      ov.querySelector('.gbm-t').textContent = title;
+      const inp = ov.querySelector('.gbm-in'), err = ov.querySelector('.gbm-err');
+      inp.value = initial || '';
+      const close = v => { ov.remove(); document.removeEventListener('keydown', onKey, true); res(v); };
+      const ok = () => { const v = inp.value.trim(); if(!v){ err.textContent = 'يرجى إدخال اسم للدفعة'; inp.focus(); return; } close(v); };
+      const onKey = e => { if(e.key === 'Escape'){ e.preventDefault(); close(null); } else if(e.key === 'Enter' && ov.isConnected){ e.preventDefault(); ok(); } };
+      ov.querySelector('.gbm-ok').onclick = ok;
+      ov.querySelector('.gbm-no').onclick = () => close(null);
+      ov.addEventListener('mousedown', e => { if(e.target === ov) close(null); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(ov);
+      setTimeout(() => { inp.focus(); inp.select(); }, 0);
+    });
+  }
+
+  /* ---- حفظ: أول مرة يُطلب الاسم، بعدها تحديث صامت ---- */
+  $g('#gbSave').onclick = async () => {
     if(!rows.length){ toast('الدفعة فارغة — لا شيء للحفظ'); return; }
-    const nm = curName || ('دفعة ' + new Date().toISOString().slice(0,16).replace('T',' '));
-    const id = curId || bid(); curId = id; curName = nm;
-    if(!commit(m => { m.batches[id] = {id, name: nm, at: new Date().toISOString(), rows}; m.cur = {id, name: nm, rows}; })){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
-    render(); renderSaved(); toast('✅ حُفظت: ' + nm);
+    let name = curName;
+    const isFirst = !curId;
+    if(isFirst){
+      const v = await askName('اسم الدفعة', 'دفعة ' + dmy());
+      if(!v) return;
+      name = v;
+    }
+    const id = curId || bid();
+    if(!commit(m => { m.batches[id] = {id, name, at: new Date().toISOString(), rows}; m.cur = {id, name, rows}; })){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
+    curId = id; curName = name;
+    render(); renderSaved();
+    toast(isFirst ? ('✅ حُفظت: ' + name) : 'تم تحديث الدفعة بنجاح');
   };
   function renderSaved(){
     const box = $g('#gbSaved'), b = mine().batches || {}, ids = Object.keys(b).sort((x, y) => (b[y].at || '').localeCompare(b[x].at || ''));
-    box.innerHTML = ids.length ? ids.map(id => '<div class="gb-sv"><div class="i0"><b>'+E(b[id].name)+'</b><br><small>'+(b[id].rows||[]).length+' صف — '+E((b[id].at||'').slice(0,16).replace('T',' '))+'</small></div><button class="b sm" type="button" data-sv="open" data-id="'+id+'">استئناف</button><button class="b g sm d" type="button" data-sv="del" data-id="'+id+'" aria-label="حذف">🗑</button></div>').join('') : '<div class="hint">لا توجد دفعات محفوظة بعد.</div>';
+    box.innerHTML = ids.length ? ids.map(id => '<div class="gb-sv"><div class="i0"><b>'+E(nameOf(b[id]))+'</b><br><small>'+(b[id].rows||[]).length+' صف — '+E((b[id].at||'').slice(0,16).replace('T',' '))+'</small></div><button class="b g sm" type="button" data-sv="rename" data-id="'+id+'" aria-label="تعديل الاسم" title="تعديل الاسم">✏️</button><button class="b sm" type="button" data-sv="open" data-id="'+id+'">استئناف</button><button class="b g sm d" type="button" data-sv="del" data-id="'+id+'" aria-label="حذف">🗑</button></div>').join('') : '<div class="hint">لا توجد دفعات محفوظة بعد.</div>';
   }
   $g('#gbOpen').onclick = () => { const box = $g('#gbSaved'); box.hidden = !box.hidden; if(!box.hidden) renderSaved(); };
   $g('#gbSaved').addEventListener('click', async e => {
     const b = e.target.closest('[data-sv]'); if(!b) return; const id = b.dataset.id, saved = mine().batches[id]; if(!saved) return;
+    if(b.dataset.sv === 'rename'){
+      const nv = await askName('تعديل اسم الدفعة', nameOf(saved));
+      if(!nv) return;
+      commit(m => { if(m.batches[id]) m.batches[id].name = nv; if(m.cur && m.cur.id === id) m.cur.name = nv; });
+      if(curId === id){ curName = nv; render(); }
+      renderSaved(); toast('✅ تم تغيير الاسم');
+      return;
+    }
     if(b.dataset.sv === 'open'){
       if(rows.length && id !== curId && !await ask('ستُستبدل الدفعة الحالية غير المحفوظة بالدفعة المختارة. متابعة؟')) return;
-      rows = JSON.parse(JSON.stringify(saved.rows || [])); curId = id; curName = saved.name; openSet = new Set(); stat(''); persistCur(); render(); $g('#gbSaved').hidden = true; toast('✅ استُؤنفت: ' + saved.name);
+      rows = JSON.parse(JSON.stringify(saved.rows || [])); curId = id; curName = nameOf(saved); openSet = new Set(); stat(''); persistCur(); render(); $g('#gbSaved').hidden = true; toast('✅ استُؤنفت: ' + saved.name);
     }else if(await ask('حذف الدفعة المحفوظة «' + saved.name + '» نهائيًا؟')){
       commit(m => { delete m.batches[id]; }); if(curId === id){ curId = ''; persistCur(); render(); } renderSaved(); toast('تم حذف الدفعة');
     }
