@@ -315,6 +315,7 @@ label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;bo
 .md{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0 14px;background:var(--bg)}
 .md-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;align-items:end}
 .md-fields[hidden]{display:none}
+.md-fields .md-amt,.md-fields .md-ref{min-width:0}
 .md-last{grid-column:1/-1;font-size:12.5px;color:var(--mu)}
 .md-btns{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .md-btns .b{min-height:44px;justify-content:center}
@@ -322,6 +323,18 @@ label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;bo
 .md-msg.err{color:var(--out)}
 .md-msg.ok{color:var(--ok,#16a34a)}
 @media (max-width:600px){.md-fields{grid-template-columns:1fr}}
+/* ===== المحول إليهم: ComboBox على الحقل نفسه ===== */
+.rq-wrap{position:relative}
+.rq-wrap>input{padding-inline-end:72px}
+.rq-x,.rq-arr{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:0;background:transparent;color:var(--mu);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none}
+.rq-x{inset-inline-end:38px}
+.rq-arr{inset-inline-end:4px}
+.rq-x:hover,.rq-arr:hover{background:var(--soft);color:var(--tx)}
+.rq-list{display:none;position:absolute;top:calc(100% + 4px);inset-inline:0;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);z-index:60;padding:4px}
+.rq-wrap.open .rq-list{display:block}
+.rq-item{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;border-radius:8px;color:var(--tx);font-size:14px;cursor:pointer;min-height:40px;box-shadow:none}
+.rq-item:hover{background:var(--soft)}
+.rq-empty{padding:10px 12px;color:var(--mu);font-size:13px}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1101,19 +1114,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="md-fields" id="mdFields" hidden>
 <label class="f">الرصيد الافتتاحي<input id="mdOpen" type="number" step="0.01" inputmode="decimal"></label>
 <div class="md-last" id="mdLast"></div>
-<label class="f">مبلغ التسوية<input id="mdAmt" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label>
-<label class="f">رقم العملية<input id="mdRef" type="text" inputmode="numeric" autocomplete="off" placeholder="إجباري"></label>
+<label class="f md-amt">مبلغ التسوية<input id="mdAmt" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+<label class="f md-ref">رقم العملية<input id="mdRef" type="text" inputmode="numeric" autocomplete="off" placeholder="أدخل رقم العملية"></label>
 <div class="md-btns"><button class="b md-in" id="mdIn" type="button">+ وارد</button><button class="b g md-out" id="mdOut" type="button">− صادر</button><button class="b" id="mdSave" type="button">تأكيد / حفظ</button></div>
 <p class="hint md-msg" id="mdMsg" role="status" aria-live="polite"></p>
 </div>
 </div>
 <p class="hint" style="margin:10px 0 14px">تُضاف الحسابات تلقائياً من الإشعارات. عدّل الاسم والرصيد الافتتاحي مباشرة في الجدول، أو استخدم «تسوية سريعة» لإضافة مبلغ أو خصمه من الرصيد الافتتاحي.</p>
+<p class="hint" id="mdTblHint" style="margin:0 0 10px">اختر حساباً من الحقل أعلاه لعرض بياناته.</p>
 <div class="tw"><table style="min-width:640px"><thead><tr><th>رقم الحساب</th><th>الاسم</th><th>الرصيد الافتتاحي / تسوية سريعة</th><th></th></tr></thead><tbody id="mineBody"></tbody></table></div>
 </div>
 
 <div class="card">
 <h2><span data-ic="users"></span> المحوَّل إليهم</h2>
-<label class="f">المحول إليهم (بحث)<select id="rPick"></select></label>
 <input id="rQ" type="search" placeholder="بحث بالاسم أو رقم الحساب" style="margin-bottom:12px">
 <div class="tw"><table style="min-width:520px"><thead><tr><th>الاسم</th><th>رقم الحساب</th><th>عدد التحويلات</th><th>الإجمالي</th><th></th></tr></thead><tbody id="recBody"></tbody></table></div>
 </div>
@@ -2571,7 +2584,7 @@ renderAll();
     build();refresh();
   }
 
-  ['fAcc','fRec','lkAcc','lockAcc','mdAcc','rPick'].forEach(id=>{
+  ['fAcc','fRec','lkAcc','lockAcc','mdAcc'].forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.tagName==='SELECT'&&!el.dataset.apReady){el.dataset.apReady='1';enhance(el);}
   });
@@ -4178,45 +4191,55 @@ window.renderAccTot = function(){
 <script>
 (function(){
   const $m=id=>document.getElementById(id);
-  const acc=$m('mdAcc'),rec=$m('rPick'),fields=$m('mdFields'),open=$m('mdOpen'),last=$m('mdLast'),
-        amt=$m('mdAmt'),ref=$m('mdRef'),msg=$m('mdMsg'),bIn=$m('mdIn'),bOut=$m('mdOut'),bSave=$m('mdSave'),rq=$m('rQ');
+  const acc=$m('mdAcc'),fields=$m('mdFields'),open=$m('mdOpen'),last=$m('mdLast'),hint=$m('mdTblHint'),
+        amt=$m('mdAmt'),ref=$m('mdRef'),msg=$m('mdMsg'),bIn=$m('mdIn'),bOut=$m('mdOut'),bSave=$m('mdSave');
   if(!acc||!bIn)return;
   const show=(t,err)=>{msg.textContent=t;msg.className='hint md-msg '+(err?'err':'ok')};
   const opt=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>';
+
+  /* ---- المحول منهم: حقل ذكي واحد + لوحة ثابتة ---- */
   function showPanel(){
     const k=acc.value,a=k&&D.mine[k];
     fields.hidden=!a;
+    hint.hidden=!!a;
     if(!a)return;
     if(document.activeElement!==open)open.value=+a.opening||0;
     const la=(a.adj||[]).slice(-1)[0];
     last.textContent=la?('آخر تسوية: '+(la.d>0?'+':'')+fmt(la.d)+' — '+la.at):'لا توجد تسويات سابقة';
   }
-  function fillLists(){
+  function applyTable(){
+    const k=acc.value;
+    document.querySelectorAll('#mineBody tr').forEach(tr=>{
+      const f=tr.firstElementChild;
+      tr.style.display=(!k||!f||f.textContent.trim()!==k)?'none':'';
+    });
+    hint.hidden=!!k;
+  }
+  function fillAcc(){
     if(typeof D==='undefined'||!D||!D.mine)return;
-    const a0=acc.value,r0=rec.value;
+    const a0=acc.value;
     acc.innerHTML='<option value="">اختر الحساب</option>'+Object.keys(D.mine).map(k=>opt(k,an(k))).join('');
     if(a0&&D.mine[a0])acc.value=a0;
-    rec.innerHTML='<option value="">كل المستلمين</option>'+Object.keys(D.rec||{}).map(k=>opt(k,(D.rec[k].name||'—')+' — '+k)).join('');
-    if(r0&&D.rec&&D.rec[r0])rec.value=r0;
-    showPanel();
+    showPanel();applyTable();
   }
-  const baseRA=window.renderAll;
-  if(typeof baseRA==='function')window.renderAll=function(){const r=baseRA.apply(this,arguments);fillLists();return r};
-  acc.addEventListener('change',showPanel);
-  rec.addEventListener('change',()=>{if(rq){rq.value=rec.value;if(typeof renderLists==='function')renderLists()}});
+  acc.addEventListener('change',()=>{showPanel();applyTable()});
+  const bRL=window.renderLists;
+  if(typeof bRL==='function')window.renderLists=function(){const r=bRL.apply(this,arguments);applyTable();return r};
+  const bRA=window.renderAll;
+  if(typeof bRA==='function')window.renderAll=function(){const r=bRA.apply(this,arguments);fillAcc();return r};
 
   function manual(type){
     const k=acc.value,a=k&&D.mine[k],v=parseFloat(amt.value),r=ref.value.trim();
     if(!a){show('اختر الحساب أولاً.',true);return}
-    if(!(v>0)){show('أدخل مبلغاً صحيحاً أكبر من صفر.',true);return}
-    if(!r){show('رقم العملية إجباري.',true);return}
+    if(!r){show('يرجى إدخال رقم العملية.',true);ref.focus();return}
+    if(!(v>0)){show('أدخل مبلغاً صحيحاً أكبر من صفر.',true);amt.focus();return}
     const n=new Date(),p=x=>String(x).padStart(2,'0');
     const dt=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate())+' '+p(n.getHours())+':'+p(n.getMinutes());
     const o=type==='out'
       ?{amount:v,from_account:k,to_account:'',to_name:'',datetime:dt,ref:r,note:''}
       :{amount:v,from_account:'',to_account:k,to_name:'',datetime:dt,ref:r,note:''};
     const res=addOp(o);   /* فحص التكرار نفسه المستخدم للإشعارات الآلية */
-    if(res==='dup'){show('رقم العملية موجود مسبقاً، لم تُضف العملية.',true);toast('❌ رقم العملية موجود مسبقاً');return}
+    if(res==='dup'){show('❌ رقم العملية مكرر: رُفضت العملية (منع التكرار).',true);toast('❌ رقم العملية موجود مسبقاً');ref.focus();return}
     if(res==='cancelled'){show('أُلغي الحفظ بعد تنبيه سقف التحويل.',true);return}
     if(!res){show('بيانات غير مكتملة، تحقق من الحقول.',true);return}
     persist();
@@ -4231,13 +4254,57 @@ window.renderAccTot = function(){
     const k=acc.value,a=k&&D.mine[k],v=parseFloat(open.value);
     if(!a){show('اختر الحساب أولاً.',true);return}
     if(!isFinite(v)){show('أدخل رقماً صحيحاً للرصيد الافتتاحي.',true);return}
-    a.opening=Math.round(v*100)/100;   /* الحساب المختار فقط */
+    a.opening=Math.round(v*100)/100;
     persist();
     if(typeof cloudOK!=='undefined'&&cloudOK&&typeof cloudSave==='function'){clearTimeout(cloudT);cloudT=null;cloudSave()}
     show('✅ حُفظ الرصيد الافتتاحي للحساب.',false);
     renderAll();
   });
-  fillLists();
+
+  /* ---- المحول إليهم: حقل rQ نفسه يصبح ComboBox (بلا حقل إضافي) ---- */
+  const rq=$m('rQ');
+  if(rq&&!rq.dataset.cb){
+    rq.dataset.cb='1';
+    const wrap=document.createElement('div');
+    wrap.className='rq-wrap';
+    wrap.style.marginBottom=rq.style.marginBottom||'12px';
+    rq.style.marginBottom='0';
+    rq.parentNode.insertBefore(wrap,rq);
+    wrap.appendChild(rq);
+    wrap.insertAdjacentHTML('beforeend',
+      '<button type="button" class="rq-x" aria-label="مسح الاختيار"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'+
+      '<button type="button" class="rq-arr" aria-label="فتح القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'+
+      '<div class="rq-list" role="listbox"></div>');
+    const list=wrap.querySelector('.rq-list'),bx=wrap.querySelector('.rq-x'),ba=wrap.querySelector('.rq-arr');
+    let typing=false;
+    const norm=s=>String(s==null?'':s).toLowerCase().replace(/\s+/g,' ').trim();
+    function render(q){
+      const nq=norm(q);
+      const its=Object.keys(D.rec||{}).filter(k=>!nq||norm(k+' '+(D.rec[k].name||'')).includes(nq));
+      list.innerHTML=its.length
+        ?its.map(k=>'<button type="button" class="rq-item" data-v="'+esc(k)+'">'+esc((D.rec[k].name||'—')+' — '+k)+'</button>').join('')
+        :'<div class="rq-empty">لا توجد نتائج</div>';
+    }
+    function openList(){wrap.classList.add('open');render(typing?rq.value:'')}
+    function closeList(){wrap.classList.remove('open');typing=false}
+    rq.addEventListener('focus',()=>{typing=false;openList()});
+    rq.addEventListener('click',()=>{if(!wrap.classList.contains('open'))openList()});
+    rq.addEventListener('input',()=>{typing=true;openList();render(rq.value)});
+    rq.addEventListener('keydown',e=>{if(e.key==='Escape'){closeList();rq.blur()}});
+    list.addEventListener('mousedown',e=>e.preventDefault());
+    list.addEventListener('click',e=>{
+      const b=e.target.closest('.rq-item');if(!b)return;
+      rq.value=b.dataset.v;closeList();if(typeof renderLists==='function')renderLists();
+    });
+    bx.addEventListener('click',e=>{
+      e.preventDefault();rq.value='';closeList();if(typeof renderLists==='function')renderLists();rq.focus();
+    });
+    ba.addEventListener('mousedown',e=>e.preventDefault());
+    ba.addEventListener('click',()=>{wrap.classList.contains('open')?closeList():(rq.focus(),openList())});
+    document.addEventListener('mousedown',e=>{if(wrap.classList.contains('open')&&!wrap.contains(e.target))closeList()});
+  }
+
+  fillAcc();
 })();
 </script>
 </body>
