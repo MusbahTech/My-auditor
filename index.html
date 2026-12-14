@@ -387,6 +387,21 @@ label[hidden]{display:none!important}
 .sub-buy-msg.ok{color:var(--ok,#16a34a)}
 .sub-buy .sub-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .sub-buy .sub-acts .b{flex:1 1 auto}
+
+/* ===== تبويب العمليات: النص داخل أزرار الإجراءات يبقى داخل حدوده (الحجم كما هو) ===== */
+.row.ops-actions>button.b{height:48px;min-height:48px;padding:4px 6px;min-width:0;overflow:hidden;white-space:normal;word-break:break-word;text-align:center;line-height:1.2;font-size:11.5px}
+.row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic]{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button.b .ic svg{width:16px;height:16px}
+.row.ops-actions>button.b svg{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button#pdfOps::before{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button.b>span:not([data-ic]){min-width:0}
+@media (min-width:601px){.row.ops-actions>button.b{font-size:12px}}
+
+/* ===== أزرار العمليات: النص داخل الحدود دون تغيير الحجم (تعديل نصي فقط) ===== */
+.row.ops-actions>button.b{font-size:12px;line-height:1.2;white-space:normal;word-break:break-word;overflow-wrap:anywhere;text-align:center;min-width:0;overflow:hidden;gap:4px;padding:0 4px}
+.row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic],.row.ops-actions>button.b svg{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button#pdfOps::before{flex:none;width:16px;height:16px;mask-size:16px 16px;-webkit-mask-size:16px 16px}
+@media (max-width:600px){.row.ops-actions>button.b{font-size:11.5px;padding:0 3px}}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -4759,6 +4774,15 @@ $('#subPaySave').onclick = () => {
 
   const admins=()=>SUB_CONFIG.admins.map(x=>String(x).toLowerCase());
   const digits=x=>String(x||'').replace(/\D/g,'');
+  function normalizeWa(raw){
+    let d = String(raw||'').replace(/[^\d]/g,'');
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.startsWith('249')) return d;
+    if (d.startsWith('0')) return '249' + d.slice(1);
+    if (d.length === 9 && d.startsWith('9')) return '249' + d;
+    return d;
+  }
+  window.normalizeWa=normalizeWa;
   const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
 
   /* 3) إعدادات الدفع للمدير فقط (تبويب الإعدادات) */
@@ -4835,7 +4859,7 @@ $('#subPaySave').onclick = () => {
     const pl=SUB_CONFIG.plans.find(x=>x.id===selPlan);
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ buyMsg('أدخل بريداً إلكترونياً صحيحاً.',true); return; }
     if(!pl){ buyMsg('اختر باقة أولاً.',true); return; }
-    const wa=digits(SUB_CONFIG.payment.whatsapp);
+    const wa=normalizeWa(SUB_CONFIG.payment.whatsapp);
     if(!wa){ buyMsg('رقم واتساب المدير غير مضبوط بعد.',true); return; }
     const text='طلب اشتراك جديد\nالباقة: '+pl.label+' — '+pl.price+' '+SUB_CONFIG.currency+'\nالإيميل: '+mail;
     window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(text),'_blank','noopener');
