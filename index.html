@@ -358,6 +358,23 @@ label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;bo
 body.sub-has-bar{padding-top:52px}
 .sub-locked{opacity:.45;pointer-events:none!important}
 #subPayCard[hidden]{display:none}
+#subScr[hidden],#subBar[hidden]{display:none!important;pointer-events:none!important}
+
+/* ===== طابور الاستخراج - المرحلة 1: تصنيف الأخطاء وشريحة عرض مصغّرة ===== */
+.q-pill{position:fixed;bottom:22px;inset-inline-start:14px;z-index:55;display:inline-flex;align-items:center;gap:8px;max-width:min(60vw,260px);height:36px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--out) 35%,transparent);background:color-mix(in srgb,var(--out) 10%,var(--card));color:var(--out);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.q-pill[hidden]{display:none}
+.q-pill .q-dot{width:8px;height:8px;border-radius:50%;background:var(--out);flex:none}
+.q-pill .q-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-pop{position:fixed;bottom:66px;inset-inline-start:14px;z-index:56;width:min(88vw,320px);max-height:50vh;overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:10px}
+.q-pop[hidden]{display:none}
+.q-pop h4{margin:2px 4px 8px;font-size:13.5px}
+.q-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:var(--bg);margin-bottom:6px}
+.q-item .q-meta{flex:1;min-width:0}
+.q-item .q-name{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-item .q-why{font-size:12px;color:var(--out)}
+.q-btn{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
+.q-btn:hover{background:var(--soft)}
+.q-foot{display:flex;justify-content:flex-start;margin-top:4px}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1289,6 +1306,8 @@ const SUB_CONFIG = {
     'mosbahalgaddal@gmail.com',
     'mosbahnaz69@gmail.com'
   ],
+  // حسابات قديمة معفاة يدوياً (أضف البريد هنا فقط)
+  grandfathered: [],
   // تفعيل يدوي من المالك بتعديل الكود: البريد -> تاريخ الانتهاء (YYYY-MM-DD)
   subscriptions: {
     // 'user@example.com': '2026-03-01'
@@ -1916,7 +1935,7 @@ const ADMF={all:'إجمالي المسجلين',active:'العملاء النش�
 const admMatch=(r,f)=>f==='admins'?r.role==='admin':r.role==='client'&&(f==='all'||(f==='accepted'?(r.status==='active'||r.status==='suspended'):r.status===f));
 let aMode='client',gateTimer=null,admTimer=null,cloudT=null,cloudOK=false,admRows=[],admPendPrev=null,admEditId='';
 function aMsg(t,ok){const m=$('#aMsg');m.textContent=t||'';m.style.color=ok?'var(--in)':'var(--out)'}
-function aShow(m){aMode=m;
+function aShow(m){ try{subReset()}catch(e){};aMode=m;
  $('#fLogin').style.display=(m==='client'||m==='admin')?'':'none';$('#fSignup').style.display=m==='signup'?'':'none';
  $('#fForgot').style.display=m==='forgot'?'':'none';$('#fNewPass').style.display=m==='newpass'?'':'none';
  document.querySelectorAll('#aTabs [data-at]').forEach(b=>b.classList.toggle('g',b.dataset.at!==m));
@@ -1964,9 +1983,10 @@ async function enter(session,mode){
  else if(p&&!error){save(PKEY,p);document.body.classList.remove('is-offline')}
  if(error||!p){await sb.auth.signOut();aMsg('تعذّر تحميل بيانات الحساب'+(error?' — '+error.message:''));return false}
  if(mode==='admin'&&!(p.role==='admin'&&p.status==='active')){await sb.auth.signOut();aShow('admin');aMsg('هذا الحساب ليس حساب مدير');return false}
+ if(await subEnter(session,p,uid))return true;
  ME=p;UID=uid;IMG.ensure();setTimeout(()=>{window.revRestore&&window.revRestore()},0);
  if(p.status!=='active'||isExpired(p)){showGate(p);return true}
- const subHandled=await subEnter(session,p,uid);if(subHandled)return true;
+
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
  loadLocal(uid);
@@ -4430,36 +4450,41 @@ const subYmd = () => { const d = new Date(), p = x => String(x).padStart(2, '0')
 const subDays = end => Math.ceil((new Date(end + 'T23:59:59').getTime() - Date.now()) / 86400000);
 const subMail = () => String((ME && ME.email) || '').toLowerCase();
 
-function centerAL(user, grand){
+function centerAL(user){
   const em = String((user && user.email) || '').toLowerCase();
-  if(subAdmins().includes(em)) return {state: 'active', perm: true, admin: true, end: null};
-  const e = SUB_CONFIG.subscriptions[em];
-  if(e){
-    const ok = Date.now() <= new Date(e + 'T23:59:59').getTime();
-    return {state: ok ? 'active' : 'expired', perm: false, end: e};
+  const eq = list => (list || []).some(x => String(x).toLowerCase() === em);
+  if(!em) return {state: 'unsubscribed', perm: false, end: null, reason: 'new'};
+  if(eq(SUB_CONFIG.admins)) return {state: 'active', perm: true, admin: true, end: null, reason: 'admin'};
+  const k = Object.keys(SUB_CONFIG.subscriptions || {}).find(x => String(x).toLowerCase() === em);
+  if(k){
+    const end = SUB_CONFIG.subscriptions[k];
+    const ok = Date.now() <= new Date(end + 'T23:59:59').getTime();
+    return {state: ok ? 'active' : 'expired', perm: false, end, reason: 'subscribed'};
   }
-  if(grand) return {state: 'active', perm: true, end: null, grand: true};
-  return {state: 'unsubscribed', perm: false, end: null};
+  if(eq(SUB_CONFIG.grandfathered)) return {state: 'active', perm: true, end: null, reason: 'grandfathered'};
+  return {state: 'unsubscribed', perm: false, end: null, reason: 'new'};
 }
 
-async function subGate(p, uid){
-  const em = String((p && p.email) || '').toLowerCase(), key = 'sf_sub_state_' + em;
-  if(!navigator.onLine){ const c = load(key, null); if(c && c.state) return c; }
-  let grand = (p && p.status === 'active') || hasData(load('sf_data:' + uid, null));
-  if(!grand && navigator.onLine){
-    try{ const {data} = await sb.from('user_data').select('user_id').eq('user_id', uid).maybeSingle(); if(data) grand = true; }catch(e){}
-  }
-  const st = centerAL({email: em}, grand);
-  save(key, st);
+function subLog(st, em){
+  console.log('Subscription Check: ' + em + ' | Status: ' + st.state + ' | Reason: ' + st.reason);
+}
+
+async function subGate(p){
+  const em = String((p && p.email) || (ME && ME.email) || '').toLowerCase();
+  const st = centerAL({email: em});
+  subLog(st, em);
   return st;
 }
 
 async function subEnter(session, p, uid){
+  if(p.status !== 'active') return false;   /* الحالات الأخرى تُعالَج بشاشة الحساب الحالية */
   const u = (session && session.user) || {};
+  const em = String(p.email || u.email || '').toLowerCase();
   subJustConf = /type=(signup|email_change)/.test(location.hash || '') ||
     !!(u.email_confirmed_at && Date.now() - new Date(u.email_confirmed_at).getTime() < 30 * 60000);
-  SUB_ST = await subGate(p, uid);
-  if(SUB_ST.state === 'unsubscribed'){ subShow('new'); return true; }
+  SUB_ST = centerAL({email: em});
+  subLog(SUB_ST, em);
+  if(SUB_ST.state === 'unsubscribed'){ ME = p; UID = uid; subShow('new'); return true; }
   setTimeout(subApplyRO, 0);   /* بعد startApp */
   return false;
 }
@@ -4600,7 +4625,7 @@ function subClick(e){
 async function subRefresh(){
   if(!sb || !ME) return;
   try{
-    SUB_ST = await subGate(ME, UID);
+    SUB_ST = await subGate(ME);
     if(SUB_ST.state === 'active'){ location.reload(); return; }
     toast('لم يتم تفعيل الاشتراك بعد');
     subRender();
@@ -4615,6 +4640,90 @@ $('#subPaySave').onclick = () => {
   save('sf_sub_payment', o);
   toast('✅ حُفظت بيانات الدفع');
 };
+</script>
+
+<script id="q-js">
+/* ===== طابور الاستخراج - المرحلة 1 =====
+   لا يغيّر منطق الاستخراج ولا الحلقات الحالية. يصنّف الفشل ويعرض الشريحة فقط. */
+(function(){
+  const LABEL={offline:'لا يوجد اتصال بالإنترنت',timeout:'انتهت مهلة الاتصال',rate_limit:'تجاوز حد الطلبات',
+    api_key:'مفتاح API غير صالح أو غير مُدخل',extract_fail:'تعذّر استخراج البيانات من الصورة',unknown:'خطأ غير معروف'};
+  function qClass(err){
+    const t=String(err||'');
+    if((typeof navigator!=='undefined'&&navigator.onLine===false)||/تعذّر الاتصال|Failed to fetch|NetworkError|network/i.test(t))return 'offline';
+    if(/مهلة|timeout|AbortError/i.test(t))return 'timeout';
+    if(/تجاوز الحد|429|انتظر/.test(t))return 'rate_limit';
+    if(/مفتاح|لا يوجد مفتاح|401|403|صلاحية/.test(t))return 'api_key';
+    if(/بيانات الإشعار ناقصة|لم يُرجع|تعذّر تحليل/.test(t))return 'extract_fail';
+    return 'unknown';
+  }
+  window.qClass=qClass;
+
+  /* الشريحة واللوحة: عناصر مضافة للصفحة، لا تحجز مساحة من التخطيط */
+  const pill=document.createElement('button');
+  pill.type='button'; pill.className='q-pill'; pill.hidden=true; pill.setAttribute('data-q','open');
+  pill.setAttribute('aria-label','المهام الفاشلة في الاستخراج');
+  pill.innerHTML='<span class="q-dot"></span><span class="q-txt"></span>';
+  const pop=document.createElement('div');
+  pop.className='q-pop'; pop.hidden=true; pop.setAttribute('role','dialog');
+  document.body.appendChild(pill); document.body.appendChild(pop);
+
+  let dismissedAt=-1;   /* عدد الفاشلة وقت الإخفاء؛ تعود الشريحة إذا زاد العدد */
+
+  function failed(){ return (Array.isArray(D.imgs)?D.imgs:[]).filter(r=>r&&r.status==='fail'); }
+
+  function qRender(){
+    const f=failed(), n=f.length;
+    if(!n){ pill.hidden=true; pop.hidden=true; dismissedAt=-1; return; }
+    const last=f[f.length-1], why=LABEL[qClass(last.err)];
+    pill.querySelector('.q-txt').textContent=n+' فاشلة — '+why;
+    pill.hidden=(dismissedAt===n);
+    if(pop.hidden===false) qPaint();
+  }
+
+  function qPaint(){
+    const f=failed();
+    pop.innerHTML='<h4>'+f.length+' صورة لم تُستخرج</h4>'+
+      f.map(r=>'<div class="q-item"><div class="q-meta"><div class="q-name"></div><div class="q-why"></div></div>'+
+        '<button type="button" class="q-btn" data-q="retry" data-id="'+String(r.id).replace(/"/g,'')+'">إعادة الآن</button></div>').join('')+
+      '<div class="q-foot"><button type="button" class="q-btn" data-q="hide">إخفاء</button></div>';
+    pop.querySelectorAll('.q-item').forEach((el,i)=>{
+      const r=f[i];
+      el.querySelector('.q-name').textContent=r.name||'صورة';
+      el.querySelector('.q-why').textContent=LABEL[qClass(r.err)]+(r.err?' — '+String(r.err).slice(0,80):'');
+    });
+  }
+
+  async function qRetry(id){
+    const r=D.imgs.find(x=>x.id===id); if(!r) return;
+    let bl=null; try{ bl=await IMG.get(id); }catch(e){}
+    if(!bl){ toast('الصورة غير متوفرة'); return; }
+    /* نفس مسار زر «إعادة» الحالي تماماً */
+    D.imgs=D.imgs.filter(x=>x.id!==id); IMG.del(id).catch(()=>{}); persist();
+    pop.hidden=true;
+    handleFiles([new File([bl], r.name||'img.jpg', {type: bl.type||'image/jpeg'})]);
+  }
+
+  pill.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(pop.hidden){ qPaint(); pop.hidden=false; } else pop.hidden=true;
+  });
+  pop.addEventListener('click',e=>{
+    const b=e.target.closest('[data-q]'); if(!b) return;
+    if(b.dataset.q==='retry') qRetry(b.dataset.id);
+    else if(b.dataset.q==='hide'){ dismissedAt=failed().length; pop.hidden=true; qRender(); }
+  });
+  document.addEventListener('click',e=>{
+    if(!pop.hidden && !pop.contains(e.target) && e.target!==pill) pop.hidden=true;
+  });
+
+  /* تحديث الشريحة مع كل تحديث للواجهة (بعد أي تغيير في الحالات) */
+  const baseRA=window.renderAll;
+  if(typeof baseRA==='function'){
+    window.renderAll=function(){ const r=baseRA.apply(this,arguments); try{ qRender(); }catch(e){} return r; };
+  }
+  try{ qRender(); }catch(e){}
+})();
 </script>
 </body>
 </html>
