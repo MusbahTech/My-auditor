@@ -1153,7 +1153,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="hint">يظهر بخط كبير في ترويسة ملفات PDF المصدّرة.</div></div>
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
 <div class="card"><h2><span data-ic="user"></span> الاشتراك</h2><div id="subExpInfo" style="font-size:14px;line-height:2"></div></div>
-<div class="card" id="subPayCard" hidden><h2><span data-ic="wallet"></span> بيانات الدفع للاشتراك</h2><div class="hint" style="margin-bottom:10px">تظهر لجميع المستخدمين في شاشة الاشتراك.</div><label class="f">اسم البنك<input id="subPayBank" type="text"></label><label class="f">اسم صاحب الحساب<input id="subPayAcct" type="text"></label><label class="f">رقم الحساب<input id="subPayNo" type="text" dir="ltr"></label><label class="f">رقم واتساب المدير<input id="subPayWa" type="text" dir="ltr" placeholder="249xxxxxxxxx"></label><label class="f">ملاحظة<input id="subPayNote" type="text"></label><label class="f">العملة<input id="subPayCur" type="text" dir="ltr"></label><div class="row"><button class="b" id="subPaySave" type="button">حفظ بيانات الدفع</button></div></div>
+
 
 
 <div class="card">
@@ -1212,6 +1212,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <section id="tab-adm" class="tab">
+<div class="card" id="subPayCard" hidden><h2><span data-ic="wallet"></span> بيانات الدفع للاشتراك</h2><div class="hint" style="margin-bottom:10px">تظهر لجميع المستخدمين في شاشة الاشتراك.</div><label class="f">اسم البنك<input id="subPayBank" type="text"></label><label class="f">اسم صاحب الحساب<input id="subPayAcct" type="text"></label><label class="f">رقم الحساب<input id="subPayNo" type="text" dir="ltr"></label><label class="f">رقم واتساب المدير<input id="subPayWa" type="text" dir="ltr" placeholder="249xxxxxxxxx"></label><label class="f">ملاحظة<input id="subPayNote" type="text"></label><label class="f">العملة<input id="subPayCur" type="text" dir="ltr"></label><div class="row"><button class="b" id="subPaySave" type="button">حفظ بيانات الدفع</button></div></div>
 <div class="grid kgrid" id="admStats" style="margin-bottom:16px"></div>
 <div class="card"><h2><span data-ic="bell"></span> طلبات التسجيل الجديدة</h2><div class="tw"><table style="min-width:700px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>المنشأة</th><th>ملاحظات</th><th>التاريخ</th><th></th></tr></thead><tbody id="admPend"></tbody></table></div></div>
 <div class="card" id="admCliCard"><h2><span data-ic="users"></span> المستخدمون والعملاء</h2><div id="admFltBar"></div><input id="admQ" type="search" placeholder="بحث بالاسم أو البريد" style="margin-bottom:12px"><div class="tw"><table style="min-width:1020px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الاشتراك</th><th>الحالة</th><th>التسجيل</th><th>آخر دخول</th><th>إجراءات</th></tr></thead><tbody id="admCli"></tbody></table></div></div>
