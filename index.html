@@ -335,6 +335,29 @@ label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;bo
 .rq-item{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;border-radius:8px;color:var(--tx);font-size:14px;cursor:pointer;min-height:40px;box-shadow:none}
 .rq-item:hover{background:var(--soft)}
 .rq-empty{padding:10px 12px;color:var(--mu);font-size:13px}
+
+/* ===== نظام الاشتراكات (واجهة + حماية للقراءة فقط) ===== */
+.sub-scr{position:fixed;inset:0;z-index:300;background:var(--bg);overflow:auto;padding:16px;display:flex;justify-content:center;align-items:flex-start;direction:rtl}
+.sub-scr[hidden]{display:none}
+.sub-box{width:100%;max-width:480px;margin:auto 0;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px}
+.sub-box h2{margin:0 0 6px;font-size:18px}
+.sub-exp{color:var(--mu);font-size:13px;margin-bottom:8px}
+.sub-plans{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+@media (min-width:600px){.sub-plans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sub-plan{display:flex;flex-direction:column;gap:4px;align-items:center;padding:12px 8px;border:2px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--tx);cursor:pointer;min-height:64px}
+.sub-plan.on{border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 22%,transparent)}
+.sub-plan em{font-style:normal;font-weight:800}
+.sub-pay{background:var(--bg);border-radius:12px;padding:12px;margin:10px 0;line-height:1.9;font-size:14px}
+.sub-note{color:var(--mu)}
+.sub-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sub-acts .b{flex:1 1 auto}
+.sub-ok{background:color-mix(in srgb,var(--ok,#16a34a) 14%,var(--card));border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700}
+.sub-pend{padding:12px;border-radius:12px;background:var(--bg);margin-bottom:10px}
+.sub-bar{position:fixed;top:0;inset-inline:0;z-index:150;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--bd);font-size:14px}
+.sub-bar[hidden]{display:none}
+body.sub-has-bar{padding-top:52px}
+.sub-locked{opacity:.45;pointer-events:none!important}
+#subPayCard[hidden]{display:none}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1100,6 +1123,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <label class="f">اسم المتجر / المؤسسة<input id="cfgStore" type="text" maxlength="80" placeholder="مثال: محل الفضيل للصرافة"></label>
 <div class="hint">يظهر بخط كبير في ترويسة ملفات PDF المصدّرة.</div></div>
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
+<div class="card"><h2><span data-ic="user"></span> الاشتراك</h2><div id="subExpInfo" style="font-size:14px;line-height:2"></div></div>
+<div class="card" id="subPayCard" hidden><h2><span data-ic="wallet"></span> بيانات الدفع للاشتراك</h2><div class="hint" style="margin-bottom:10px">تظهر لجميع المستخدمين في شاشة الاشتراك.</div><label class="f">اسم البنك<input id="subPayBank" type="text"></label><label class="f">اسم صاحب الحساب<input id="subPayAcct" type="text"></label><label class="f">رقم الحساب<input id="subPayNo" type="text" dir="ltr"></label><label class="f">رقم واتساب الاستفسار<input id="subPayWa" type="text" dir="ltr" placeholder="249xxxxxxxxx"></label><label class="f">ملاحظة<input id="subPayNote" type="text"></label><div class="row"><button class="b" id="subPaySave" type="button">حفظ بيانات الدفع</button></div></div>
 
 
 <div class="card">
@@ -1251,6 +1276,32 @@ const kpi=(k,i,t,v,n,s,x)=>`<div class="kpi v ${k}${x?' clk':''}"${x?` ${x} role
 function fillIcons(r){(r||document).querySelectorAll('[data-ic]').forEach(e=>{if(!e.firstChild)e.innerHTML=ic(e.dataset.ic)})}
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('تعذّر الحفظ المحلي')}}
+/* ===== إعدادات الاشتراك (عدّلها هنا) ===== */
+const SUB_CONFIG = {
+  currency: 'SDG',
+  plans: [
+    { id: '1m', label: 'شهر واحد', months: 1, price: 150000 },
+    { id: '3m', label: '3 أشهر', months: 3, price: 400000 },
+    { id: '6m', label: '6 أشهر', months: 6, price: 6000000 }
+  ],
+  admins: [
+    'mosbahgredminote12pro5g@gmail.com',
+    'mosbahalgaddal@gmail.com',
+    'mosbahnaz69@gmail.com'
+  ],
+  // تفعيل يدوي من المالك بتعديل الكود: البريد -> تاريخ الانتهاء (YYYY-MM-DD)
+  subscriptions: {
+    // 'user@example.com': '2026-03-01'
+  },
+  payment: {
+    bankName: '',
+    accountName: '',
+    accountNumber: '',
+    whatsapp: '',
+    note: ''
+  }
+};
+SUB_CONFIG.payment = Object.assign({}, SUB_CONFIG.payment, (load('sf_sub_payment', {}) || {}));
 const CFG={SUPABASE_URL:'https://orzioxeyyfwllmkcyobg.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_mjMd1GUQ0Pv75ldo0q3tZw_1nhhV-Uz'};
 
 const blankD=()=>({mine:{},rec:{},ops:[],locks:[],imgs:[]}),blankS=()=>({theme:null,remind:true,last:'',claudeKey:'',googleClientId:''});
@@ -1443,6 +1494,7 @@ function addMulti(o){
  persist();renderAll();return {groups,n:groups.reduce((s,g)=>s+g.ops.length,0)};
 }
 function addOp(o){
+ if(!assertWritable())return null;
  const amount=parseFloat(String(o.amount).replace(/,/g,'')),from=nz(o.from_account),to=nz(o.to_account),ref=String(o.ref||'').trim();
  if(!(amount>0)||(!from&&!to))return null;
  if(ref&&D.ops.some(x=>x.ref===ref))return 'dup';
@@ -1488,6 +1540,7 @@ async function extractData(blob){
 }
 
 async function handleFiles(list){
+ if(!assertWritable())return;
  const fs=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));
  if(!fs.length)return;
  if(busy){toast('جارٍ معالجة دفعة سابقة');return}
@@ -1832,6 +1885,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='delRec'){if(await ask('حذف المستلم من القائمة؟ (تبقى عملياته المسجلة)')){delete D.rec[id];persist();renderAll()}}
  else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IMG.clear().catch(()=>{});persist();renderAll()}}
  else if(act==='adjAdd'||act==='adjSub'){
+  if(!assertWritable())return;
   const a=D.mine[id],inp=document.querySelector(`input[data-k="adjv"][data-id="${id}"]`),v=parseFloat(inp&&inp.value);
   if(!a)return;if(!isFinite(v)||v===0){toast('❌ أدخل مبلغ التسوية (رقم موجب أو سالب، غير الصفر)');return}
   const d=act==='adjAdd'?v:-v,before=+a.opening||0;a.opening=Math.round((before+d)*100)/100;
@@ -1912,6 +1966,7 @@ async function enter(session,mode){
  if(mode==='admin'&&!(p.role==='admin'&&p.status==='active')){await sb.auth.signOut();aShow('admin');aMsg('هذا الحساب ليس حساب مدير');return false}
  ME=p;UID=uid;IMG.ensure();setTimeout(()=>{window.revRestore&&window.revRestore()},0);
  if(p.status!=='active'||isExpired(p)){showGate(p);return true}
+ const subHandled=await subEnter(session,p,uid);if(subHandled)return true;
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
  loadLocal(uid);
@@ -1938,7 +1993,7 @@ function startApp(){
  clearInterval(admTimer);if(adm){admRefresh();admTimer=setInterval(admRefresh,30000)}}
 function resetSession(){
  clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;admF='';
- window.revReset&&window.revReset();UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
+ window.revReset&&window.revReset();subReset();SUB_ST=null;UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
  $('#me').textContent='';$('#logout').style.display='none';$('#admTab').style.display='none';$('#gate').style.display='none';$('#admDlg').style.display='none';
  $('#auth').style.display='flex';aShow('client');try{renderAll();showTab('ops')}catch(e){}}
 async function logout(){try{if(cloudT){clearTimeout(cloudT);cloudT=null;await cloudSave()}}catch(e){}try{await sb.auth.signOut()}catch(e){}resetSession()}
@@ -2679,6 +2734,7 @@ renderAll();
   })[code] || ('تعذّر التسجيل (' + code + ')');
 
   async function startVoice(){
+ if(!assertWritable())return;
     if(window.ensureMic && !(await window.ensureMic())) return;
     if(!SR){ setVStatus('متصفحك لا يدعم الإدخال الصوتي. جرّب Chrome على أندرويد أو Safari على الآيفون.', true); return; }
     finalText = '';
@@ -3311,6 +3367,7 @@ renderAll();
     return (j.content || []).map(c => c.text || '').join('');
   }
   window.gbAddFiles = async list => {
+    if(!assertWritable()) return;
     const fs = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
     if(!fs.length) return;
     if(running){ toast('جارٍ معالجة دفعة سابقة'); return; }
@@ -3348,6 +3405,7 @@ renderAll();
 
   /* ---- شريط الدفعات ---- */
   $g('#gbNew').onclick = async () => {
+    if(!assertWritable()) return;
     if(rows.length && !await ask('بدء دفعة جديدة؟ ستُفرَّغ الدفعة الحالية من الشاشة (احفظها أولاً إن أردت الاحتفاظ بها).')) return;
     rows = []; curId = ''; curName = ''; openSet = new Set(); stat(''); persistCur(); render(); toast('بدأت دفعة جديدة');
   };
@@ -4301,6 +4359,7 @@ window.renderAccTot = function(){
   bIn.addEventListener('click',()=>manual('in'));
   bOut.addEventListener('click',()=>manual('out'));
   bSave.addEventListener('click',()=>{
+    if(!assertWritable())return;
     const k=acc.value,a=k&&D.mine[k],v=parseFloat(open.value);
     if(!a){show('اختر الحساب أولاً.',true);return}
     if(!isFinite(v)){show('أدخل رقماً صحيحاً للرصيد الافتتاحي.',true);return}
@@ -4356,6 +4415,206 @@ window.renderAccTot = function(){
 
   fillAcc();
 })();
+</script>
+
+<script id="sub-js">
+/* ===== نظام الاشتراكات: الحالة والشاشة والحماية =====
+   ملاحظة: هذه الحماية في الواجهة. الحماية الفعلية للبيانات تتطلب سياسات RLS في Supabase. */
+let SUB_ST = null, subJustConf = false, subSel = '', subMode = 'new';
+const subAdmins = () => SUB_CONFIG.admins.map(x => String(x).toLowerCase());
+const subMoney = n => Number(n || 0).toLocaleString('en-US') + ' ' + SUB_CONFIG.currency;
+const subDigits = x => String(x || '').replace(/\D/g, '');
+const subReqKey = em => 'sf_sub_req_' + em;
+const subReq = em => load(subReqKey(em), null);
+const subYmd = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()); };
+const subDays = end => Math.ceil((new Date(end + 'T23:59:59').getTime() - Date.now()) / 86400000);
+const subMail = () => String((ME && ME.email) || '').toLowerCase();
+
+function centerAL(user, grand){
+  const em = String((user && user.email) || '').toLowerCase();
+  if(subAdmins().includes(em)) return {state: 'active', perm: true, admin: true, end: null};
+  const e = SUB_CONFIG.subscriptions[em];
+  if(e){
+    const ok = Date.now() <= new Date(e + 'T23:59:59').getTime();
+    return {state: ok ? 'active' : 'expired', perm: false, end: e};
+  }
+  if(grand) return {state: 'active', perm: true, end: null, grand: true};
+  return {state: 'unsubscribed', perm: false, end: null};
+}
+
+async function subGate(p, uid){
+  const em = String((p && p.email) || '').toLowerCase(), key = 'sf_sub_state_' + em;
+  if(!navigator.onLine){ const c = load(key, null); if(c && c.state) return c; }
+  let grand = (p && p.status === 'active') || hasData(load('sf_data:' + uid, null));
+  if(!grand && navigator.onLine){
+    try{ const {data} = await sb.from('user_data').select('user_id').eq('user_id', uid).maybeSingle(); if(data) grand = true; }catch(e){}
+  }
+  const st = centerAL({email: em}, grand);
+  save(key, st);
+  return st;
+}
+
+async function subEnter(session, p, uid){
+  const u = (session && session.user) || {};
+  subJustConf = /type=(signup|email_change)/.test(location.hash || '') ||
+    !!(u.email_confirmed_at && Date.now() - new Date(u.email_confirmed_at).getTime() < 30 * 60000);
+  SUB_ST = await subGate(p, uid);
+  if(SUB_ST.state === 'unsubscribed'){ subShow('new'); return true; }
+  setTimeout(subApplyRO, 0);   /* بعد startApp */
+  return false;
+}
+
+function assertWritable(){
+  if(!SUB_ST || SUB_ST.perm || SUB_ST.state === 'active') return true;
+  if(SUB_ST.state === 'expired') toast('انتهى الاشتراك — وضع القراءة فقط. جدّد اشتراكك للمتابعة');
+  else toast('يلزم اشتراك فعّال لتنفيذ هذا الإجراء');
+  return false;
+}
+
+function subExpLine(){
+  const st = SUB_ST; if(!st) return '';
+  if(st.perm) return 'اشتراك دائم';
+  if(st.end) return 'تاريخ انتهاء الاشتراك: ' + st.end + ' — الأيام المتبقية: ' + Math.max(0, subDays(st.end));
+  return 'غير مفعّل';
+}
+
+function subApplyRO(){
+  const st = SUB_ST; if(!st || !ME) return;
+  const em = subMail(), ro = st.state === 'expired';
+  const info = $('#subExpInfo'); if(info) info.textContent = subExpLine();
+  document.body.classList.toggle('sub-ro', ro);
+  ['btnQImg','gbFiles','gbNew','mdIn','mdOut','mdSave'].concat([]).forEach(id => {
+    const el = document.getElementById(id); if(el){ el.classList.toggle('sub-locked', ro); el.disabled = ro; }
+  });
+  document.querySelectorAll('[data-act="adjAdd"],[data-act="adjSub"]').forEach(el => { el.classList.toggle('sub-locked', ro); el.disabled = ro; });
+
+  const adm = subAdmins().includes(em);
+  const pc = $('#subPayCard'); if(pc) pc.hidden = !adm;
+  if(adm){
+    const P = SUB_CONFIG.payment;
+    $('#subPayBank').value = P.bankName || ''; $('#subPayAcct').value = P.accountName || '';
+    $('#subPayNo').value = P.accountNumber || ''; $('#subPayWa').value = P.whatsapp || ''; $('#subPayNote').value = P.note || '';
+  }
+
+  let bar = $('#subBar');
+  if(!bar){ bar = document.createElement('div'); bar.id = 'subBar'; bar.className = 'sub-bar'; bar.hidden = true; document.body.prepend(bar); }
+  let txt = '';
+  if(ro) txt = 'انتهى اشتراكك — وضع القراءة فقط';
+  else if(st.end && !st.perm){
+    const d = subDays(st.end);
+    if([5, 4, 3].includes(d)){
+      const k = 'sf_sub_warn_' + em + '_' + d + '_' + subYmd();
+      if(!load(k, null)){ save(k, 1); txt = 'بقي على اشتراكك ' + d + ' أيام — يرجى التجديد'; }
+    }
+  }
+  if(txt){
+    bar.innerHTML = '<span></span><button type="button" class="b sm" id="subRenew">تجديد</button>';
+    bar.firstElementChild.textContent = txt;
+    bar.hidden = false; document.body.classList.add('sub-has-bar');
+    $('#subRenew').onclick = () => subShow('renewal');
+  } else {
+    bar.hidden = true; document.body.classList.remove('sub-has-bar');
+  }
+}
+
+function subReset(){
+  const el = $('#subScr'); if(el) el.hidden = true;
+  const b = $('#subBar'); if(b) b.hidden = true;
+  document.body.classList.remove('sub-ro', 'sub-has-bar');
+  subSel = '';
+}
+
+function subShow(mode){
+  subMode = mode;
+  let el = $('#subScr');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'subScr'; el.className = 'sub-scr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.addEventListener('click', subClick);
+    document.body.appendChild(el);
+  }
+  $('#auth').style.display = 'none';
+  $('#gate').style.display = 'none';
+  el.hidden = false;
+  subRender();
+}
+
+function subRender(){
+  const el = $('#subScr'); if(!el) return;
+  const em = subMail(), req = subReq(em), P = SUB_CONFIG.payment, ren = subMode === 'renewal';
+  const plans = SUB_CONFIG.plans.map(p =>
+    '<button type="button" class="sub-plan' + (subSel === p.id ? ' on' : '') + '" data-plan="' + esc(p.id) + '" aria-pressed="' + (subSel === p.id) + '">'
+    + '<b>' + esc(p.label) + '</b><span>' + p.months + (p.months === 1 ? ' شهر' : ' أشهر') + '</span><em>' + esc(subMoney(p.price)) + '</em></button>').join('');
+  const pay = '<div class="sub-pay"><div>البنك: <b>' + esc(P.bankName || '—') + '</b></div>'
+    + '<div>صاحب الحساب: <b>' + esc(P.accountName || '—') + '</b></div>'
+    + '<div>رقم الحساب: <b dir="ltr">' + esc(P.accountNumber || '—') + '</b></div>'
+    + (P.note ? '<div class="sub-note">' + esc(P.note) + '</div>' : '') + '</div>';
+  const waOk = !!subDigits(P.whatsapp);
+  const wa = '<button type="button" class="b g" data-sub="wa"' + (waOk ? '' : ' disabled') + ' style="width:100%">📲 إرسال إشعار على واتساب</button>'
+    + (waOk ? '' : '<div class="hint">رقم الواتساب غير مضبوط بعد</div>');
+  let body;
+  if(req){
+    const pl = SUB_CONFIG.plans.find(x => x.id === req.planId);
+    body = '<div class="sub-pend"><b>طلبك قيد المراجعة</b><p class="hint" style="margin:6px 0 0">سيتم التفعيل بعد التحقق من الدفع.</p>'
+      + (pl ? '<div class="hint">الخطة: ' + esc(pl.label) + ' — ' + esc(subMoney(req.price)) + '</div>' : '') + '</div>'
+      + wa
+      + '<div class="sub-acts"><button type="button" class="b" data-sub="refresh">تحديث الحالة</button><button type="button" class="b g" data-sub="out">تسجيل الخروج</button></div>';
+  } else {
+    body = '<p class="hint">' + (ren ? 'انتهى اشتراكك. اختر خطة للتجديد.' : 'لم يتم تقديم طلب اشتراك بعد، يرجى الاشتراك أولاً.') + '</p>'
+      + '<div class="sub-plans">' + plans + '</div>' + pay + wa
+      + '<button type="button" class="b" data-sub="sent"' + (subSel ? '' : ' disabled') + ' style="width:100%;margin-top:8px">لقد حوّلت المبلغ وأرسلت الإشعار</button>'
+      + '<div class="sub-acts">' + (ren ? '<button type="button" class="b g" data-sub="back">رجوع</button>' : '')
+      + '<button type="button" class="b g" data-sub="refresh">تحديث الحالة</button><button type="button" class="b g" data-sub="out">تسجيل الخروج</button></div>';
+  }
+  const banner = subJustConf ? '<div class="sub-ok">✅ تم تأكيد بريدك الإلكتروني بنجاح</div>' : '';
+  el.innerHTML = '<div class="sub-box">' + banner + '<h2>الاشتراك في المدقق المالي الذكي</h2>'
+    + '<div class="sub-exp">' + esc(subExpLine()) + '</div>' + body + '</div>';
+}
+
+function subWaText(){
+  const pl = SUB_CONFIG.plans.find(x => x.id === subSel);
+  return ['مرحباً، أرسل إشعار دفع لاشتراك المدقق المالي الذكي.', 'البريد: ' + subMail(),
+    pl ? 'الخطة: ' + pl.label : 'الخطة: (لم تُحدد بعد)', pl ? 'المبلغ: ' + subMoney(pl.price) : ''].filter(Boolean).join('\n');
+}
+
+function subClick(e){
+  const pb = e.target.closest('[data-plan]');
+  if(pb){ subSel = pb.dataset.plan; subRender(); return; }
+  const b = e.target.closest('[data-sub]'); if(!b) return;
+  const a = b.dataset.sub;
+  if(a === 'wa'){
+    const d = subDigits(SUB_CONFIG.payment.whatsapp); if(!d) return;
+    window.open('https://wa.me/' + d + '?text=' + encodeURIComponent(subWaText()), '_blank', 'noopener');
+  }
+  else if(a === 'sent'){
+    const pl = SUB_CONFIG.plans.find(x => x.id === subSel);
+    if(!pl){ toast('اختر خطة أولاً'); return; }
+    save(subReqKey(subMail()), {planId: pl.id, price: pl.price, at: new Date().toISOString()});
+    subRender(); toast('تم تسجيل طلبك — قيد المراجعة');
+  }
+  else if(a === 'refresh') subRefresh();
+  else if(a === 'out') logout();
+  else if(a === 'back') { const el = $('#subScr'); if(el) el.hidden = true; }
+}
+
+async function subRefresh(){
+  if(!sb || !ME) return;
+  try{
+    SUB_ST = await subGate(ME, UID);
+    if(SUB_ST.state === 'active'){ location.reload(); return; }
+    toast('لم يتم تفعيل الاشتراك بعد');
+    subRender();
+  }catch(e){ toast('تعذّر تحديث الحالة'); }
+}
+
+$('#subPaySave').onclick = () => {
+  if(!subAdmins().includes(subMail())){ toast('هذا الإجراء للمالك فقط'); return; }
+  const o = {bankName: $('#subPayBank').value.trim(), accountName: $('#subPayAcct').value.trim(),
+    accountNumber: $('#subPayNo').value.trim(), whatsapp: $('#subPayWa').value.trim(), note: $('#subPayNote').value.trim()};
+  SUB_CONFIG.payment = Object.assign({}, SUB_CONFIG.payment, o);
+  save('sf_sub_payment', o);
+  toast('✅ حُفظت بيانات الدفع');
+};
 </script>
 </body>
 </html>
