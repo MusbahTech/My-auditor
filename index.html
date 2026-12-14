@@ -310,6 +310,18 @@ label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;bo
 :root[data-theme=dark] label.f .qwrap input{background:var(--soft);color:var(--tx)}
 :root[data-theme=dark] .row.ops-actions>button.b{background:var(--card);border-color:var(--bd);color:var(--tx)}
 :root[data-theme=dark] .row.ops-actions>button.b .ic,:root[data-theme=dark] .row.ops-actions>button.b span[data-ic]{color:var(--pr)}
+
+/* ===== المحول منهم: لوحة التحكم الثابتة ===== */
+.md{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0 14px;background:var(--bg)}
+.md-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;align-items:end}
+.md-fields[hidden]{display:none}
+.md-last{grid-column:1/-1;font-size:12.5px;color:var(--mu)}
+.md-btns{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.md-btns .b{min-height:44px;justify-content:center}
+.md-msg{grid-column:1/-1;margin:4px 0 0;min-height:1em}
+.md-msg.err{color:var(--out)}
+.md-msg.ok{color:var(--ok,#16a34a)}
+@media (max-width:600px){.md-fields{grid-template-columns:1fr}}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1084,12 +1096,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <label class="f">اسم مخصص<input id="aName" placeholder="حسابي في بنك الخرطوم"></label>
 <label class="f">&nbsp;<button class="b" type="submit"><span data-ic="plus"></span> إضافة حساب</button></label>
 </form>
+<div class="md" id="mdBox">
+<div class="md-pick"><label class="f">المحول منهم (بحث)<select id="mdAcc"></select></label></div>
+<div class="md-fields" id="mdFields" hidden>
+<label class="f">الرصيد الافتتاحي<input id="mdOpen" type="number" step="0.01" inputmode="decimal"></label>
+<div class="md-last" id="mdLast"></div>
+<label class="f">مبلغ التسوية<input id="mdAmt" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+<label class="f">رقم العملية<input id="mdRef" type="text" inputmode="numeric" autocomplete="off" placeholder="إجباري"></label>
+<div class="md-btns"><button class="b md-in" id="mdIn" type="button">+ وارد</button><button class="b g md-out" id="mdOut" type="button">− صادر</button><button class="b" id="mdSave" type="button">تأكيد / حفظ</button></div>
+<p class="hint md-msg" id="mdMsg" role="status" aria-live="polite"></p>
+</div>
+</div>
 <p class="hint" style="margin:10px 0 14px">تُضاف الحسابات تلقائياً من الإشعارات. عدّل الاسم والرصيد الافتتاحي مباشرة في الجدول، أو استخدم «تسوية سريعة» لإضافة مبلغ أو خصمه من الرصيد الافتتاحي.</p>
 <div class="tw"><table style="min-width:640px"><thead><tr><th>رقم الحساب</th><th>الاسم</th><th>الرصيد الافتتاحي / تسوية سريعة</th><th></th></tr></thead><tbody id="mineBody"></tbody></table></div>
 </div>
 
 <div class="card">
 <h2><span data-ic="users"></span> المحوَّل إليهم</h2>
+<label class="f">المحول إليهم (بحث)<select id="rPick"></select></label>
 <input id="rQ" type="search" placeholder="بحث بالاسم أو رقم الحساب" style="margin-bottom:12px">
 <div class="tw"><table style="min-width:520px"><thead><tr><th>الاسم</th><th>رقم الحساب</th><th>عدد التحويلات</th><th>الإجمالي</th><th></th></tr></thead><tbody id="recBody"></tbody></table></div>
 </div>
@@ -2547,7 +2571,7 @@ renderAll();
     build();refresh();
   }
 
-  ['fAcc','fRec','lkAcc','lockAcc'].forEach(id=>{
+  ['fAcc','fRec','lkAcc','lockAcc','mdAcc','rPick'].forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.tagName==='SELECT'&&!el.dataset.apReady){el.dataset.apReady='1';enhance(el);}
   });
@@ -4149,6 +4173,71 @@ window.renderAccTot = function(){
   tg.addEventListener('click',()=>setOpen(card.classList.contains('collapsed')));
   /* أزرار التنبيه (عرض المكررة/الفاشلة) تفتح القسم قبل إظهاره */
   document.addEventListener('click',e=>{if(e.target.closest('[data-act="gal"][data-show]'))setOpen(true)},true);
+})();
+</script>
+<script>
+(function(){
+  const $m=id=>document.getElementById(id);
+  const acc=$m('mdAcc'),rec=$m('rPick'),fields=$m('mdFields'),open=$m('mdOpen'),last=$m('mdLast'),
+        amt=$m('mdAmt'),ref=$m('mdRef'),msg=$m('mdMsg'),bIn=$m('mdIn'),bOut=$m('mdOut'),bSave=$m('mdSave'),rq=$m('rQ');
+  if(!acc||!bIn)return;
+  const show=(t,err)=>{msg.textContent=t;msg.className='hint md-msg '+(err?'err':'ok')};
+  const opt=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>';
+  function showPanel(){
+    const k=acc.value,a=k&&D.mine[k];
+    fields.hidden=!a;
+    if(!a)return;
+    if(document.activeElement!==open)open.value=+a.opening||0;
+    const la=(a.adj||[]).slice(-1)[0];
+    last.textContent=la?('آخر تسوية: '+(la.d>0?'+':'')+fmt(la.d)+' — '+la.at):'لا توجد تسويات سابقة';
+  }
+  function fillLists(){
+    if(typeof D==='undefined'||!D||!D.mine)return;
+    const a0=acc.value,r0=rec.value;
+    acc.innerHTML='<option value="">اختر الحساب</option>'+Object.keys(D.mine).map(k=>opt(k,an(k))).join('');
+    if(a0&&D.mine[a0])acc.value=a0;
+    rec.innerHTML='<option value="">كل المستلمين</option>'+Object.keys(D.rec||{}).map(k=>opt(k,(D.rec[k].name||'—')+' — '+k)).join('');
+    if(r0&&D.rec&&D.rec[r0])rec.value=r0;
+    showPanel();
+  }
+  const baseRA=window.renderAll;
+  if(typeof baseRA==='function')window.renderAll=function(){const r=baseRA.apply(this,arguments);fillLists();return r};
+  acc.addEventListener('change',showPanel);
+  rec.addEventListener('change',()=>{if(rq){rq.value=rec.value;if(typeof renderLists==='function')renderLists()}});
+
+  function manual(type){
+    const k=acc.value,a=k&&D.mine[k],v=parseFloat(amt.value),r=ref.value.trim();
+    if(!a){show('اختر الحساب أولاً.',true);return}
+    if(!(v>0)){show('أدخل مبلغاً صحيحاً أكبر من صفر.',true);return}
+    if(!r){show('رقم العملية إجباري.',true);return}
+    const n=new Date(),p=x=>String(x).padStart(2,'0');
+    const dt=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate())+' '+p(n.getHours())+':'+p(n.getMinutes());
+    const o=type==='out'
+      ?{amount:v,from_account:k,to_account:'',to_name:'',datetime:dt,ref:r,note:''}
+      :{amount:v,from_account:'',to_account:k,to_name:'',datetime:dt,ref:r,note:''};
+    const res=addOp(o);   /* فحص التكرار نفسه المستخدم للإشعارات الآلية */
+    if(res==='dup'){show('رقم العملية موجود مسبقاً، لم تُضف العملية.',true);toast('❌ رقم العملية موجود مسبقاً');return}
+    if(res==='cancelled'){show('أُلغي الحفظ بعد تنبيه سقف التحويل.',true);return}
+    if(!res){show('بيانات غير مكتملة، تحقق من الحقول.',true);return}
+    persist();
+    amt.value='';ref.value='';
+    show('✅ أُضيفت العملية '+(type==='out'?'صادرة':'واردة')+' وحُدّثت الأرصدة.',false);
+    toast('✅ تمت العملية اليدوية');
+    renderAll();
+  }
+  bIn.addEventListener('click',()=>manual('in'));
+  bOut.addEventListener('click',()=>manual('out'));
+  bSave.addEventListener('click',()=>{
+    const k=acc.value,a=k&&D.mine[k],v=parseFloat(open.value);
+    if(!a){show('اختر الحساب أولاً.',true);return}
+    if(!isFinite(v)){show('أدخل رقماً صحيحاً للرصيد الافتتاحي.',true);return}
+    a.opening=Math.round(v*100)/100;   /* الحساب المختار فقط */
+    persist();
+    if(typeof cloudOK!=='undefined'&&cloudOK&&typeof cloudSave==='function'){clearTimeout(cloudT);cloudT=null;cloudSave()}
+    show('✅ حُفظ الرصيد الافتتاحي للحساب.',false);
+    renderAll();
+  });
+  fillLists();
 })();
 </script>
 </body>
