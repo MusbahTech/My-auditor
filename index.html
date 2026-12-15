@@ -410,6 +410,14 @@ label[hidden]{display:none!important}
 #sub-db-bar .sub-db-txt{font-weight:700}
 #sub-db-bar .b{min-height:36px;flex:none}
 
+
+/* ===== المحوَّل إليهم: النتائج فقط داخل مساحة محدودة ===== */
+.rcui-box{max-height:240px;overflow-y:auto;border-radius:12px}
+.rcui-box[hidden],.rcui-hint[hidden],.rcui-count[hidden],.rcui-empty[hidden]{display:none!important}
+.rcui-hint{font-size:12.5px;color:var(--mu);padding:2px 4px 8px;line-height:1.6}
+.rcui-count{font-size:12.5px;color:var(--mu);margin:0 0 6px}
+.rcui-empty{font-size:13px;color:var(--mu);text-align:center;padding:14px 8px}
+.rq-wrap .rq-list{display:none!important}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -5029,6 +5037,87 @@ $('#subPaySave').onclick = () => {
   window.addEventListener('online',subDbRefresh);
   setInterval(()=>{ currentUid().then(uid=>{ if(uid) subDbRefresh(); }); },60000);
   window.subDbRefresh=subDbRefresh;
+})();
+</script>
+
+<script id="rcui-js">
+/* المحوَّل إليهم: لا تُعرض القائمة الكاملة إلا عند البحث أو عند الضغط على السهم */
+(function(){
+  const rq=document.getElementById('rQ'), body=document.getElementById('recBody');
+  if(!rq||!body) return;
+  const tw=body.closest('.tw'), card=rq.closest('.card');
+  if(!tw||!card) return;
+  const box=document.createElement('div'); box.className='rcui-box';
+  tw.parentNode.insertBefore(box,tw); box.appendChild(tw);
+  const hint=document.createElement('div'); hint.className='rcui-hint';
+  hint.textContent='اكتب اسماً أو رقم حساب للبحث، أو اضغط السهم لعرض الكل.';
+  const cnt=document.createElement('div'); cnt.className='rcui-count';
+  const empty=document.createElement('div'); empty.className='rcui-empty'; empty.textContent='لا توجد نتائج مطابقة';
+  box.parentNode.insertBefore(hint,box); box.parentNode.insertBefore(cnt,box);
+  box.parentNode.insertBefore(empty,box.nextSibling);
+  let all=false;
+  const arr=card.querySelector('.rq-arr'), xb=card.querySelector('.rq-x');
+  function sync(){
+    const show=!!rq.value.trim()||all;
+    const n=[...body.querySelectorAll('tr')].filter(tr=>!tr.querySelector('td[colspan]')).length;
+    box.hidden=!show;
+    hint.hidden=show;
+    cnt.hidden=!show;
+    cnt.textContent='نتائج البحث: '+n;
+    tw.style.display=(show&&n===0)?'none':'';
+    empty.hidden=!(show&&n===0);
+    if(arr) arr.setAttribute('aria-expanded', String(all));
+  }
+  const baseRL=window.renderLists;
+  if(typeof baseRL==='function'){
+    window.renderLists=function(){ const r=baseRL.apply(this,arguments); try{ sync(); }catch(e){} return r; };
+  }
+  rq.addEventListener('input',()=>setTimeout(sync,0));
+  if(arr){
+    arr.addEventListener('click',()=>{ all=!all; if(typeof renderLists==='function') renderLists(); });
+  }
+  if(xb){
+    xb.addEventListener('click',()=>{ all=false; if(typeof renderLists==='function') renderLists(); });
+  }
+  sync();
+})();
+</script>
+
+<script id="reorder-js">
+/* ترتيب بطاقات تبويب الإعدادات والقوائم (تغيير ترتيب DOM فقط، دون تغيير محتوى أو وظائف) */
+(function(){
+  const sec=document.getElementById('tab-set'); if(!sec) return;
+  /* 1) إعدادات التحويل: عنوانها وحاويتها ليست داخل بطاقة؛ نلفّها ببطاقة مطابقة للباقي */
+  const kids=[...sec.children];
+  const firstCard=kids.find(e=>e.classList&&e.classList.contains('card'));
+  const h2=kids.find(e=>e.tagName==='H2');
+  if(h2 && !(h2.parentElement&&h2.parentElement.classList.contains('card'))){
+    const w=document.createElement('div'); w.className='card';
+    sec.insertBefore(w,h2);
+    let n=h2; const moved=[];
+    while(n && n!==firstCard){ const nx=n.nextElementSibling; if(n.tagName!=='SCRIPT') moved.push(n); n=nx; }
+    moved.forEach(e=>w.appendChild(e));
+  }
+  /* 2) الترتيب المطلوب */
+  const rank=t=>{
+    if(t.includes('حسابي')) return 1;
+    if(t.includes('حالة الاشتراك')) return 2.5;
+    if(t==='الاشتراك') return 2;
+    if(t.includes('إعدادات التحويل')) return 3;
+    if(t.includes('بيانات التقارير')) return 4;
+    if(t.includes('منهم')) return 5;
+    if(t.includes('إليهم')) return 6;
+    if(t.includes('Google Drive')) return 7;
+    if(t.includes('النسخ الاحتياطي')) return 8;
+    if(t.includes('منطقة الخطر')) return 9;
+    return 99;
+  };
+  const cards=[...sec.children].filter(e=>e.classList&&e.classList.contains('card'));
+  const items=cards.map((c,i)=>{ const hh=c.querySelector('h2'); const t=hh?hh.textContent.trim():''; return {c,i,r:rank(t),t}; });
+  items.sort((a,b)=>a.r-b.r || a.i-b.i);
+  items.forEach(it=>sec.appendChild(it.c));
+  /* بطاقة «الاشتراك» القديمة الفارغة تُخفى؛ بطاقة «حالة الاشتراك» تحلّ محلها */
+  items.forEach(it=>{ if(it.t==='الاشتراك'){ it.c.hidden=true; } });
 })();
 </script>
 </body>
