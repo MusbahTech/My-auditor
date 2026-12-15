@@ -402,6 +402,14 @@ label[hidden]{display:none!important}
 .row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic],.row.ops-actions>button.b svg{flex-shrink:0;width:16px;height:16px}
 .row.ops-actions>button#pdfOps::before{flex:none;width:16px;height:16px;mask-size:16px 16px;-webkit-mask-size:16px 16px}
 @media (max-width:600px){.row.ops-actions>button.b{font-size:11.5px;padding:0 3px}}
+
+/* ===== حالة الاشتراك من قاعدة البيانات (قراءة فقط) ===== */
+#subDbCard .sub-db-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--bd);padding:4px 0;font-size:14px}
+#subDbCard .sub-db-row span:first-child{color:var(--mu)}
+#subDbCard .sub-db-note{margin-top:8px;font-size:13px;color:var(--mu)}
+#sub-db-bar .sub-db-txt{font-weight:700}
+#sub-db-bar .b{min-height:36px;flex:none}
+
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1063,7 +1071,33 @@ button:disabled{opacity:.5;cursor:not-allowed}
     .stats-bar .sum .st { height:38px; font-size:12.5px; }
     main { padding-top:16px; }
   }
-.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}.chipgrid{display:grid !important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) !important;gap:6px !important;align-items:stretch;}.chipgrid .st{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px !important;height:auto !important;padding:5px 4px !important;font-size:11px !important;line-height:1.25 !important;white-space:normal !important;overflow:hidden;border-radius:10px !important;border:1px solid transparent;font-weight:600;min-width:0;}.chipgrid .st-matched{border-color:var(--okline) !important}.chipgrid .st-amount_diff,.chipgrid .st-duplicate{border-color:var(--warnline) !important}.chipgrid .st-only1,.chipgrid .st-only2{border-color:var(--badline) !important}@media (max-width:600px){.chipgrid{gap:4px !important}.chipgrid .st{font-size:10.5px !important;padding:4px 3px !important}}</style>
+.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}.chipgrid{display:grid !important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) !important;gap:6px !important;align-items:stretch;}.chipgrid .st{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px !important;height:auto !important;padding:5px 4px !important;font-size:11px !important;line-height:1.25 !important;white-space:normal !important;overflow:hidden;border-radius:10px !important;border:1px solid transparent;font-weight:600;min-width:0;}.chipgrid .st-matched{border-color:var(--okline) !important}.chipgrid .st-amount_diff,.chipgrid .st-duplicate{border-color:var(--warnline) !important}.chipgrid .st-only1,.chipgrid .st-only2{border-color:var(--badline) !important}@media (max-width:600px){.chipgrid{gap:4px !important}.chipgrid .st{font-size:10.5px !important;padding:4px 3px !important}}/* ===== المطابقة التقليدية: محاذاة الصفوف بين العمودين (CSS فقط) ===== */
+#inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;row-gap:10px;column-gap:14px;align-items:stretch}
+#inputs>.cell{display:grid;grid-row:1 / -1;grid-template-rows:subgrid;min-width:0}
+#inputs>.cell>.panel{display:grid;grid-row:1 / -1;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:10px;min-width:0;height:100%;box-sizing:border-box}
+#inputs .panel>.btns{display:contents}
+#inputs .panel .btn{width:100%;min-height:46px;height:46px;box-sizing:border-box;border-radius:12px;justify-content:center;align-items:center;margin:0}
+#inputs .panel label.file-btn{background:var(--card);color:var(--tx);border:1px solid var(--bd);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#inputs .panel label.file-btn:hover{background:var(--soft)}
+#inputs .panel textarea{min-height:110px;box-sizing:border-box;width:100%;margin:0}
+#inputs .panel .hint{align-self:center;text-align:center;font-size:12.5px;color:var(--mu);line-height:1.6;margin:0;padding:6px 4px}
+#inputs .panel .pending{margin:0;min-height:0}
+#inputs .panel details{margin:0;align-self:end}
+#inputs .panel details>summary{cursor:pointer;text-align:center;font-size:13px;color:var(--pr);padding:6px 0;list-style:none}
+#inputs .panel details>summary::-webkit-details-marker{display:none}
+/* placement: left column (.cell.r) and right column rows aligned */
+#inputs>.cell.r>.panel>textarea{grid-column:1;grid-row:1}
+#inputs>.cell.r>.panel>#btnText{grid-column:1;grid-row:2}
+#inputs>.cell.r>.panel>.btns>label.file-btn{grid-column:1;grid-row:3}
+#inputs>.cell.r>.panel>.btns>#btnNImg{grid-column:1;grid-row:4}
+#inputs>.cell.r>.panel>#pendN{grid-column:1;grid-row:5}
+#inputs>.cell.r>.panel>details{grid-column:1;grid-row:6}
+#inputs>.cell:not(.r)>.panel>.hint{grid-column:1;grid-row:1 / span 2}
+#inputs>.cell:not(.r)>.panel>.btns>label.file-btn{grid-column:1;grid-row:3}
+#inputs>.cell:not(.r)>.panel>.btns>#btnAImg{grid-column:1;grid-row:4}
+#inputs>.cell:not(.r)>.panel>#pendA{grid-column:1;grid-row:5}
+#inputs>.cell:not(.r)>.panel>details{grid-column:1;grid-row:6}
+</style>
 
 <div class="topwrap">
   <header class="topbar">
@@ -4829,6 +4863,7 @@ $('#subPaySave').onclick = () => {
     try{ const {data}=await sb.auth.getSession(); return (data&&data.session&&data.session.user&&data.session.user.email)||''; }
     catch(e){ return ''; }
   }
+  window.subOpenBuy=()=>openBuy();
   async function openBuy(){
     let ov=document.getElementById('subBuyOv');
     if(!ov){ ov=document.createElement('div'); ov.id='subBuyOv'; ov.className='sub-buy-ov'; document.body.appendChild(ov); }
@@ -4880,6 +4915,120 @@ $('#subPaySave').onclick = () => {
     if(b.dataset.buy==='close') closeBuy(); else if(b.dataset.buy==='send') sendBuy();
   });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeBuy(); });
+})();
+</script>
+
+<script id="sub-db-js">
+/* ===== حالة الاشتراك من profiles (قراءة فقط، لا تكتب في Supabase) ===== */
+(function(){
+  const DAY=86400000;
+  const pad=x=>String(x).padStart(2,'0');
+  const ymd=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());};
+  const STATUS={active:'نشط',pending:'قيد المراجعة'};
+
+  /* عدد الأيام: التاريخ بدون وقت يُحسب حتى نهاية اليوم */
+  function daysLeft(exp){
+    if(!exp) return null;
+    const e=String(exp);
+    const end=/^\d{4}-\d{2}-\d{2}$/.test(e)?new Date(e+'T23:59:59'):new Date(e);
+    if(isNaN(end.getTime())) return null;
+    return Math.ceil((end.getTime()-Date.now())/DAY);
+  }
+
+  async function currentUid(){
+    try{ const {data}=await sb.auth.getSession(); return (data&&data.session&&data.session.user&&data.session.user.id)||''; }
+    catch(e){ return ''; }
+  }
+
+  /* جلب من profiles وتخزين محلي؛ عند الفشل تُستخدم النسخة المخزّنة بصمت */
+  async function subDbRefresh(){
+    try{
+      const {data:{user}}=await sb.auth.getUser();
+      if(user){
+        const {data,error}=await sb.from('profiles').select('status, plan, plan_expires').eq('id',user.id).maybeSingle();
+        if(!error && data){
+          save('sf_sub_db_'+user.id,{status:data.status||'',plan:data.plan||'',plan_expires:data.plan_expires||null,fetched_at:new Date().toISOString()});
+        }
+      }
+    }catch(e){ /* أوفلاين أو خطأ شبكة: نستخدم النسخة المخزّنة */ }
+    subDbRender();
+  }
+
+  function subDbRender(){
+    currentUid().then(uid=>{
+      const info=document.getElementById('subDbInfo');
+      const cached=uid?load('sf_sub_db_'+uid,null):null;
+      if(info){
+        if(!cached){
+          info.innerHTML='<div class="sub-db-note">لا توجد بيانات اشتراك بعد.</div>';
+        } else {
+          const d=daysLeft(cached.plan_expires);
+          const dtxt=!cached.plan_expires?'غير محدد / دائم':(d>0?(d+' يوم'):'منتهٍ');
+          info.innerHTML=
+            '<div class="sub-db-row"><span>الباقة</span><b>'+esc(cached.plan||'—')+'</b></div>'+
+            '<div class="sub-db-row"><span>الحالة</span><b>'+esc(STATUS[cached.status]||cached.status||'—')+'</b></div>'+
+            '<div class="sub-db-row"><span>تاريخ الانتهاء</span><b dir="ltr">'+esc(cached.plan_expires||'غير محدد')+'</b></div>'+
+            '<div class="sub-db-row"><span>الأيام المتبقية</span><b>'+esc(dtxt)+'</b></div>'+
+            (cached.status==='pending'?'<div class="sub-db-note">طلبك قيد المراجعة</div>':'');
+        }
+      }
+      subDbBar(uid,cached);
+    });
+  }
+
+  function subDbBar(uid,cached){
+    let bar=document.getElementById('sub-db-bar');
+    if(!bar){
+      bar=document.createElement('div');
+      bar.id='sub-db-bar'; bar.className='sub-bar'; bar.hidden=true;
+      bar.innerHTML='<span class="sub-db-txt"></span><button type="button" class="b sm" id="sub-db-renew">تجديد</button>';
+      document.body.prepend(bar);
+      document.getElementById('sub-db-renew').onclick=()=>{ if(window.subOpenBuy) window.subOpenBuy(); };
+    }
+    const hide=()=>{ bar.hidden=true; document.body.classList.remove('sub-has-bar'); };
+    const show=(txt,renew)=>{
+      bar.querySelector('.sub-db-txt').textContent=txt;
+      bar.querySelector('#sub-db-renew').hidden=!renew;
+      bar.hidden=false; document.body.classList.add('sub-has-bar');
+    };
+    if(!cached||!uid){ hide(); return; }
+    const d=daysLeft(cached.plan_expires);
+    if(cached.status==='pending'){ show('طلبك قيد المراجعة',false); return; }
+    if(d!==null && d<=0){ show('انتهى اشتراكك — يرجى التجديد',true); return; }
+    if(cached.status==='active' && d!==null && [5,4,3].includes(d)){
+      const k='sf_sub_warn_'+uid+'_'+d+'_'+ymd();
+      if(!load(k,null)){ save(k,1); show('بقي على اشتراكك '+d+' أيام — يرجى التجديد',true); return; }
+      /* ظهر اليوم بالفعل: يبقى مخفياً حتى الغد */
+    }
+    hide();
+  }
+
+  /* بطاقة الحالة بجانب قسم الاشتراك الموجود في الإعدادات */
+  function addCard(){
+    if(document.getElementById('subDbCard')) return;
+    const ref=document.getElementById('subExpInfo');
+    const anchor=ref&&ref.closest('.card');
+    if(!anchor) return;
+    const card=document.createElement('div');
+    card.className='card'; card.id='subDbCard';
+    card.innerHTML='<h2>'+ic('user')+' حالة الاشتراك</h2><div id="subDbInfo"></div>';
+    anchor.insertAdjacentElement('afterend',card);
+  }
+
+  addCard();
+  subDbRender();
+
+  /* التحديث: عند الدخول والجلسة والعودة للواجهة والاتصال وكل 60 ثانية */
+  try{
+    sb.auth.onAuthStateChange(ev=>{
+      if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED') subDbRefresh();
+      if(ev==='SIGNED_OUT'){ const b=document.getElementById('sub-db-bar'); if(b) b.hidden=true; }
+    });
+  }catch(e){}
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') subDbRefresh(); });
+  window.addEventListener('online',subDbRefresh);
+  setInterval(()=>{ currentUid().then(uid=>{ if(uid) subDbRefresh(); }); },60000);
+  window.subDbRefresh=subDbRefresh;
 })();
 </script>
 </body>
