@@ -310,6 +310,106 @@ label.f .qwrap input{flex:1;height:48px;border-radius:12px;background:#f3f4f6;bo
 :root[data-theme=dark] label.f .qwrap input{background:var(--soft);color:var(--tx)}
 :root[data-theme=dark] .row.ops-actions>button.b{background:var(--card);border-color:var(--bd);color:var(--tx)}
 :root[data-theme=dark] .row.ops-actions>button.b .ic,:root[data-theme=dark] .row.ops-actions>button.b span[data-ic]{color:var(--pr)}
+
+/* ===== المحول منهم: لوحة التحكم الثابتة ===== */
+.md{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0 14px;background:var(--bg)}
+.md-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;align-items:end}
+.md-fields[hidden]{display:none}
+.md-fields .md-amt,.md-fields .md-ref{min-width:0}
+.md-last{grid-column:1/-1;font-size:12.5px;color:var(--mu)}
+.md-btns{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.md-btns .b{min-height:44px;justify-content:center}
+.md-msg{grid-column:1/-1;margin:4px 0 0;min-height:1em}
+.md-msg.err{color:var(--out)}
+.md-msg.ok{color:var(--ok,#16a34a)}
+@media (max-width:600px){.md-fields{grid-template-columns:1fr}}
+/* ===== المحول إليهم: ComboBox على الحقل نفسه ===== */
+.rq-wrap{position:relative}
+.rq-wrap>input{padding-inline-end:72px}
+.rq-x,.rq-arr{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;min-height:32px;padding:0;border:0;background:transparent;color:var(--mu);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none}
+.rq-x{inset-inline-end:38px}
+.rq-arr{inset-inline-end:4px}
+.rq-x:hover,.rq-arr:hover{background:var(--soft);color:var(--tx)}
+.rq-list{display:none;position:absolute;top:calc(100% + 4px);inset-inline:0;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);z-index:60;padding:4px}
+.rq-wrap.open .rq-list{display:block}
+.rq-item{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;border-radius:8px;color:var(--tx);font-size:14px;cursor:pointer;min-height:40px;box-shadow:none}
+.rq-item:hover{background:var(--soft)}
+.rq-empty{padding:10px 12px;color:var(--mu);font-size:13px}
+
+/* ===== نظام الاشتراكات (واجهة + حماية للقراءة فقط) ===== */
+.sub-scr{position:fixed;inset:0;z-index:300;background:var(--bg);overflow:auto;padding:16px;display:flex;justify-content:center;align-items:flex-start;direction:rtl}
+.sub-scr[hidden]{display:none}
+.sub-box{width:100%;max-width:480px;margin:auto 0;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px}
+.sub-box h2{margin:0 0 6px;font-size:18px}
+.sub-exp{color:var(--mu);font-size:13px;margin-bottom:8px}
+.sub-plans{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+@media (min-width:600px){.sub-plans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sub-plan{display:flex;flex-direction:column;gap:4px;align-items:center;padding:12px 8px;border:2px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--tx);cursor:pointer;min-height:64px}
+.sub-plan.on{border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 22%,transparent)}
+.sub-plan em{font-style:normal;font-weight:800}
+.sub-pay{background:var(--bg);border-radius:12px;padding:12px;margin:10px 0;line-height:1.9;font-size:14px}
+.sub-note{color:var(--mu)}
+.sub-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sub-acts .b{flex:1 1 auto}
+.sub-ok{background:color-mix(in srgb,var(--ok,#16a34a) 14%,var(--card));border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700}
+.sub-pend{padding:12px;border-radius:12px;background:var(--bg);margin-bottom:10px}
+.sub-bar{position:fixed;top:0;inset-inline:0;z-index:150;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--bd);font-size:14px}
+.sub-bar[hidden]{display:none}
+body.sub-has-bar{padding-top:52px}
+.sub-locked{opacity:.45;pointer-events:none!important}
+#subPayCard[hidden]{display:none}
+#subScr[hidden],#subBar[hidden]{display:none!important;pointer-events:none!important}
+
+/* ===== طابور الاستخراج - المرحلة 1: تصنيف الأخطاء وشريحة عرض مصغّرة ===== */
+.q-pill{position:fixed;bottom:22px;inset-inline-start:14px;z-index:55;display:inline-flex;align-items:center;gap:8px;max-width:min(60vw,260px);height:36px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--out) 35%,transparent);background:color-mix(in srgb,var(--out) 10%,var(--card));color:var(--out);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.q-pill[hidden]{display:none}
+.q-pill .q-dot{width:8px;height:8px;border-radius:50%;background:var(--out);flex:none}
+.q-pill .q-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-pop{position:fixed;bottom:66px;inset-inline-start:14px;z-index:56;width:min(88vw,320px);max-height:50vh;overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:10px}
+.q-pop[hidden]{display:none}
+.q-pop h4{margin:2px 4px 8px;font-size:13.5px}
+.q-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:var(--bg);margin-bottom:6px}
+.q-item .q-meta{flex:1;min-width:0}
+.q-item .q-name{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-item .q-why{font-size:12px;color:var(--out)}
+.q-btn{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
+.q-btn:hover{background:var(--soft)}
+.q-foot{display:flex;justify-content:flex-start;margin-top:4px}
+
+/* ===== طلب الاشتراك (مرحلة الباقات فقط) ===== */
+label[hidden]{display:none!important}
+.sub-buy-ov{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl}
+.sub-buy{width:min(94vw,520px);max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sub-buy h2{margin:0 0 10px;font-size:18px}
+.sub-buy .f{margin-top:10px}
+.sub-buy-msg{min-height:1.2em;font-size:13px;margin-top:6px}
+.sub-buy-msg.err{color:var(--out)}
+.sub-buy-msg.ok{color:var(--ok,#16a34a)}
+.sub-buy .sub-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sub-buy .sub-acts .b{flex:1 1 auto}
+
+/* ===== تبويب العمليات: النص داخل أزرار الإجراءات يبقى داخل حدوده (الحجم كما هو) ===== */
+.row.ops-actions>button.b{height:48px;min-height:48px;padding:4px 6px;min-width:0;overflow:hidden;white-space:normal;word-break:break-word;text-align:center;line-height:1.2;font-size:11.5px}
+.row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic]{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button.b .ic svg{width:16px;height:16px}
+.row.ops-actions>button.b svg{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button#pdfOps::before{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button.b>span:not([data-ic]){min-width:0}
+@media (min-width:601px){.row.ops-actions>button.b{font-size:12px}}
+
+/* ===== أزرار العمليات: النص داخل الحدود دون تغيير الحجم (تعديل نصي فقط) ===== */
+.row.ops-actions>button.b{font-size:12px;line-height:1.2;white-space:normal;word-break:break-word;overflow-wrap:anywhere;text-align:center;min-width:0;overflow:hidden;gap:4px;padding:0 4px}
+.row.ops-actions>button.b .ic,.row.ops-actions>button.b span[data-ic],.row.ops-actions>button.b svg{flex-shrink:0;width:16px;height:16px}
+.row.ops-actions>button#pdfOps::before{flex:none;width:16px;height:16px;mask-size:16px 16px;-webkit-mask-size:16px 16px}
+@media (max-width:600px){.row.ops-actions>button.b{font-size:11.5px;padding:0 3px}}
+
+/* ===== حالة الاشتراك من قاعدة البيانات (قراءة فقط) ===== */
+#subDbCard .sub-db-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--bd);padding:4px 0;font-size:14px}
+#subDbCard .sub-db-row span:first-child{color:var(--mu)}
+#subDbCard .sub-db-note{margin-top:8px;font-size:13px;color:var(--mu)}
+#sub-db-bar .sub-db-txt{font-weight:700}
+#sub-db-bar .b{min-height:36px;flex:none}
+
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -971,7 +1071,33 @@ button:disabled{opacity:.5;cursor:not-allowed}
     .stats-bar .sum .st { height:38px; font-size:12.5px; }
     main { padding-top:16px; }
   }
-.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}.chipgrid{display:grid !important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) !important;gap:6px !important;align-items:stretch;}.chipgrid .st{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px !important;height:auto !important;padding:5px 4px !important;font-size:11px !important;line-height:1.25 !important;white-space:normal !important;overflow:hidden;border-radius:10px !important;border:1px solid transparent;font-weight:600;min-width:0;}.chipgrid .st-matched{border-color:var(--okline) !important}.chipgrid .st-amount_diff,.chipgrid .st-duplicate{border-color:var(--warnline) !important}.chipgrid .st-only1,.chipgrid .st-only2{border-color:var(--badline) !important}@media (max-width:600px){.chipgrid{gap:4px !important}.chipgrid .st{font-size:10.5px !important;padding:4px 3px !important}}</style>
+.stats-bar .sum{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}.stats-bar .sum .st{height:30px !important;font-size:11.5px !important;padding:0 6px !important;border-radius:8px !important;font-weight:600}.stats-bar{padding:0 14px 10px !important}.topbar{padding:10px 14px !important}.topbar .brand{font-size:16px !important}.chipgrid{display:grid !important;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) !important;gap:6px !important;align-items:stretch;}.chipgrid .st{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px !important;height:auto !important;padding:5px 4px !important;font-size:11px !important;line-height:1.25 !important;white-space:normal !important;overflow:hidden;border-radius:10px !important;border:1px solid transparent;font-weight:600;min-width:0;}.chipgrid .st-matched{border-color:var(--okline) !important}.chipgrid .st-amount_diff,.chipgrid .st-duplicate{border-color:var(--warnline) !important}.chipgrid .st-only1,.chipgrid .st-only2{border-color:var(--badline) !important}@media (max-width:600px){.chipgrid{gap:4px !important}.chipgrid .st{font-size:10.5px !important;padding:4px 3px !important}}/* ===== المطابقة التقليدية: محاذاة الصفوف بين العمودين (CSS فقط) ===== */
+#inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;row-gap:10px;column-gap:14px;align-items:stretch}
+#inputs>.cell{display:grid;grid-row:1 / -1;grid-template-rows:subgrid;min-width:0}
+#inputs>.cell>.panel{display:grid;grid-row:1 / -1;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:10px;min-width:0;height:100%;box-sizing:border-box}
+#inputs .panel>.btns{display:contents}
+#inputs .panel .btn{width:100%;min-height:46px;height:46px;box-sizing:border-box;border-radius:12px;justify-content:center;align-items:center;margin:0}
+#inputs .panel label.file-btn{background:var(--card);color:var(--tx);border:1px solid var(--bd);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#inputs .panel label.file-btn:hover{background:var(--soft)}
+#inputs .panel textarea{min-height:110px;box-sizing:border-box;width:100%;margin:0}
+#inputs .panel .hint{align-self:center;text-align:center;font-size:12.5px;color:var(--mu);line-height:1.6;margin:0;padding:6px 4px}
+#inputs .panel .pending{margin:0;min-height:0}
+#inputs .panel details{margin:0;align-self:end}
+#inputs .panel details>summary{cursor:pointer;text-align:center;font-size:13px;color:var(--pr);padding:6px 0;list-style:none}
+#inputs .panel details>summary::-webkit-details-marker{display:none}
+/* placement: left column (.cell.r) and right column rows aligned */
+#inputs>.cell.r>.panel>textarea{grid-column:1;grid-row:1}
+#inputs>.cell.r>.panel>#btnText{grid-column:1;grid-row:2}
+#inputs>.cell.r>.panel>.btns>label.file-btn{grid-column:1;grid-row:3}
+#inputs>.cell.r>.panel>.btns>#btnNImg{grid-column:1;grid-row:4}
+#inputs>.cell.r>.panel>#pendN{grid-column:1;grid-row:5}
+#inputs>.cell.r>.panel>details{grid-column:1;grid-row:6}
+#inputs>.cell:not(.r)>.panel>.hint{grid-column:1;grid-row:1 / span 2}
+#inputs>.cell:not(.r)>.panel>.btns>label.file-btn{grid-column:1;grid-row:3}
+#inputs>.cell:not(.r)>.panel>.btns>#btnAImg{grid-column:1;grid-row:4}
+#inputs>.cell:not(.r)>.panel>#pendA{grid-column:1;grid-row:5}
+#inputs>.cell:not(.r)>.panel>details{grid-column:1;grid-row:6}
+</style>
 
 <div class="topwrap">
   <header class="topbar">
@@ -1075,6 +1201,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <label class="f">اسم المتجر / المؤسسة<input id="cfgStore" type="text" maxlength="80" placeholder="مثال: محل الفضيل للصرافة"></label>
 <div class="hint">يظهر بخط كبير في ترويسة ملفات PDF المصدّرة.</div></div>
 <div class="card"><h2><span data-ic="user"></span> حسابي</h2><div id="acctInfo" style="font-size:14px;line-height:2"></div><div id="syncState" class="hint"></div></div>
+<div class="card"><h2><span data-ic="user"></span> الاشتراك</h2><div id="subExpInfo" style="font-size:14px;line-height:2"></div></div>
+
 
 
 <div class="card">
@@ -1084,7 +1212,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <label class="f">اسم مخصص<input id="aName" placeholder="حسابي في بنك الخرطوم"></label>
 <label class="f">&nbsp;<button class="b" type="submit"><span data-ic="plus"></span> إضافة حساب</button></label>
 </form>
+<div class="md" id="mdBox">
+<div class="md-pick"><label class="f">المحول منهم (بحث)<select id="mdAcc"></select></label></div>
+<div class="md-fields" id="mdFields" hidden>
+<label class="f">الرصيد الافتتاحي<input id="mdOpen" type="number" step="0.01" inputmode="decimal"></label>
+<div class="md-last" id="mdLast"></div>
+<label class="f md-amt">مبلغ التسوية<input id="mdAmt" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+<label class="f md-ref">رقم العملية<input id="mdRef" type="text" inputmode="numeric" autocomplete="off" placeholder="أدخل رقم العملية"></label>
+<div class="md-btns"><button class="b md-in" id="mdIn" type="button">+ وارد</button><button class="b g md-out" id="mdOut" type="button">− صادر</button><button class="b" id="mdSave" type="button">تأكيد / حفظ</button></div>
+<p class="hint md-msg" id="mdMsg" role="status" aria-live="polite"></p>
+</div>
+</div>
 <p class="hint" style="margin:10px 0 14px">تُضاف الحسابات تلقائياً من الإشعارات. عدّل الاسم والرصيد الافتتاحي مباشرة في الجدول، أو استخدم «تسوية سريعة» لإضافة مبلغ أو خصمه من الرصيد الافتتاحي.</p>
+<p class="hint" id="mdTblHint" style="margin:0 0 10px">اختر حساباً من الحقل أعلاه لعرض بياناته.</p>
 <div class="tw"><table style="min-width:640px"><thead><tr><th>رقم الحساب</th><th>الاسم</th><th>الرصيد الافتتاحي / تسوية سريعة</th><th></th></tr></thead><tbody id="mineBody"></tbody></table></div>
 </div>
 
@@ -1121,6 +1261,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <section id="tab-adm" class="tab">
+<div class="card" id="subPayCard" hidden><h2><span data-ic="wallet"></span> بيانات الدفع للاشتراك</h2><div class="hint" style="margin-bottom:10px">تظهر لجميع المستخدمين في شاشة الاشتراك.</div><label class="f">اسم البنك<input id="subPayBank" type="text"></label><label class="f">اسم صاحب الحساب<input id="subPayAcct" type="text"></label><label class="f">رقم الحساب<input id="subPayNo" type="text" dir="ltr"></label><label class="f">رقم واتساب المدير<input id="subPayWa" type="text" dir="ltr" placeholder="249xxxxxxxxx"></label><label class="f">ملاحظة<input id="subPayNote" type="text"></label><label class="f">العملة<input id="subPayCur" type="text" dir="ltr"></label><div class="row"><button class="b" id="subPaySave" type="button">حفظ بيانات الدفع</button></div></div>
 <div class="grid kgrid" id="admStats" style="margin-bottom:16px"></div>
 <div class="card"><h2><span data-ic="bell"></span> طلبات التسجيل الجديدة</h2><div class="tw"><table style="min-width:700px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>المنشأة</th><th>ملاحظات</th><th>التاريخ</th><th></th></tr></thead><tbody id="admPend"></tbody></table></div></div>
 <div class="card" id="admCliCard"><h2><span data-ic="users"></span> المستخدمون والعملاء</h2><div id="admFltBar"></div><input id="admQ" type="search" placeholder="بحث بالاسم أو البريد" style="margin-bottom:12px"><div class="tw"><table style="min-width:1020px"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الاشتراك</th><th>الحالة</th><th>التسجيل</th><th>آخر دخول</th><th>إجراءات</th></tr></thead><tbody id="admCli"></tbody></table></div></div>
@@ -1130,7 +1271,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div id="auth" class="ov"><div class="card" style="max-width:430px;width:100%">
 <div class="authlogo"><span class="logo"><span data-ic="scale"></span></span><h2>المدقق المالي الذكي</h2><p>سجّل الدخول للمتابعة</p></div>
 <div id="aTabs"><button class="b" data-at="client" type="button">دخول عميل</button><button class="b g" data-at="admin" type="button">دخول مدير</button><button class="b g" data-at="signup" type="button">حساب جديد</button></div>
-<form id="fLogin"><label class="f">البريد الإلكتروني<input id="lEmail" type="email" dir="ltr" required autocomplete="username"></label><label class="f">كلمة المرور<span class="pw"><input id="lPass" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="eye" data-eye="lPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="sw"><input type="checkbox" id="rememberMe"> تذكرني</label><div class="row"><button class="b" type="submit" id="lBtn" style="flex:1">دخول</button><button class="b g" type="button" data-at="forgot">نسيت كلمة المرور؟</button></div></form>
+<form id="fLogin"><label class="f">البريد الإلكتروني<input id="lEmail" type="email" dir="ltr" required autocomplete="username"></label><label class="f">كلمة المرور<span class="pw"><input id="lPass" type="password" dir="ltr" required autocomplete="current-password"><button type="button" class="eye" data-eye="lPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="sw"><input type="checkbox" id="rememberMe"> تذكرني</label><div class="row"><button class="b" type="submit" id="lBtn" style="flex:1">دخول</button><button class="b g" type="button" data-at="forgot">نسيت كلمة المرور؟</button><button class="b g" type="button" id="subBuyBtn">طلب اشتراك</button></div></form>
 <form id="fSignup" style="display:none" autocomplete="off"><label class="f">الاسم الكامل<input id="sName" required></label><label class="f">البريد الإلكتروني<input id="sEmail" type="email" dir="ltr" required></label><label class="f">رقم الهاتف<input id="sPhone" type="tel" dir="ltr" required></label><label class="f">اسم المستخدم / المنشأة (اختياري)<input id="sOrg"></label><label class="f">كلمة المرور (8 أحرف على الأقل)<span class="pw"><input id="sPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><button type="button" class="eye" data-eye="sPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><label class="f">ملاحظات (اختياري)<input id="sNotes"></label><div class="row"><button class="b" type="submit" id="sBtn" style="flex:1">إرسال طلب إنشاء حساب</button></div></form>
 <form id="fForgot" style="display:none"><label class="f">البريد الإلكتروني<input id="fEmail" type="email" dir="ltr" required></label><div class="row"><button class="b" type="submit" style="flex:1">إرسال رابط الاستعادة</button><button class="b g" type="button" data-at="client">رجوع</button></div></form>
 <form id="fNewPass" style="display:none"><label class="f">كلمة المرور الجديدة (8 أحرف على الأقل)<span class="pw"><input id="nPass" type="password" dir="ltr" required minlength="8" autocomplete="new-password"><button type="button" class="eye" data-eye="nPass" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور"><span data-ic="eye"></span></button></span></label><div class="row"><button class="b" type="submit" style="flex:1">حفظ كلمة المرور</button></div></form>
@@ -1214,6 +1355,34 @@ const kpi=(k,i,t,v,n,s,x)=>`<div class="kpi v ${k}${x?' clk':''}"${x?` ${x} role
 function fillIcons(r){(r||document).querySelectorAll('[data-ic]').forEach(e=>{if(!e.firstChild)e.innerHTML=ic(e.dataset.ic)})}
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('تعذّر الحفظ المحلي')}}
+/* ===== إعدادات الاشتراك (عدّلها هنا) ===== */
+const SUB_CONFIG = {
+  currency: 'SDG',
+  plans: [
+    { id: '1m', label: 'شهر واحد', months: 1, price: 150000 },
+    { id: '3m', label: '3 أشهر', months: 3, price: 400000 },
+    { id: '6m', label: '6 أشهر', months: 6, price: 6000000 }
+  ],
+  admins: [
+    'mosbahgredminote12pro5g@gmail.com',
+    'mosbahalgaddal@gmail.com',
+    'mosbahnaz69@gmail.com'
+  ],
+  // حسابات قديمة معفاة يدوياً (أضف البريد هنا فقط)
+  grandfathered: [],
+  // تفعيل يدوي من المالك بتعديل الكود: البريد -> تاريخ الانتهاء (YYYY-MM-DD)
+  subscriptions: {
+    // 'user@example.com': '2026-03-01'
+  },
+  payment: {
+    bankName: '',
+    accountName: '',
+    accountNumber: '',
+    whatsapp: '',
+    note: ''
+  }
+};
+SUB_CONFIG.payment = Object.assign({}, SUB_CONFIG.payment, (load('sf_sub_payment', {}) || {}));
 const CFG={SUPABASE_URL:'https://orzioxeyyfwllmkcyobg.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_mjMd1GUQ0Pv75ldo0q3tZw_1nhhV-Uz'};
 
 const blankD=()=>({mine:{},rec:{},ops:[],locks:[],imgs:[]}),blankS=()=>({theme:null,remind:true,last:'',claudeKey:'',googleClientId:''});
@@ -1406,6 +1575,7 @@ function addMulti(o){
  persist();renderAll();return {groups,n:groups.reduce((s,g)=>s+g.ops.length,0)};
 }
 function addOp(o){
+ if(!assertWritable())return null;
  const amount=parseFloat(String(o.amount).replace(/,/g,'')),from=nz(o.from_account),to=nz(o.to_account),ref=String(o.ref||'').trim();
  if(!(amount>0)||(!from&&!to))return null;
  if(ref&&D.ops.some(x=>x.ref===ref))return 'dup';
@@ -1451,6 +1621,7 @@ async function extractData(blob){
 }
 
 async function handleFiles(list){
+ if(!assertWritable())return;
  const fs=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));
  if(!fs.length)return;
  if(busy){toast('جارٍ معالجة دفعة سابقة');return}
@@ -1795,6 +1966,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='delRec'){if(await ask('حذف المستلم من القائمة؟ (تبقى عملياته المسجلة)')){delete D.rec[id];persist();renderAll()}}
  else if(act==='wipe'){if(await ask('سيتم مسح العمليات والسجلات المالية والإحصائيات والصور نهائياً، مع الاحتفاظ بقائمة المحوَّل منهم والمحوَّل إليهم (الأسماء وأرقام الحسابات). هل أخذت نسخة احتياطية؟')&&await ask('تأكيد أخير: مسح كل السجلات المالية؟')){wipeFinancial();IMG.clear().catch(()=>{});persist();renderAll()}}
  else if(act==='adjAdd'||act==='adjSub'){
+  if(!assertWritable())return;
   const a=D.mine[id],inp=document.querySelector(`input[data-k="adjv"][data-id="${id}"]`),v=parseFloat(inp&&inp.value);
   if(!a)return;if(!isFinite(v)||v===0){toast('❌ أدخل مبلغ التسوية (رقم موجب أو سالب، غير الصفر)');return}
   const d=act==='adjAdd'?v:-v,before=+a.opening||0;a.opening=Math.round((before+d)*100)/100;
@@ -1825,7 +1997,7 @@ const ADMF={all:'إجمالي المسجلين',active:'العملاء النش�
 const admMatch=(r,f)=>f==='admins'?r.role==='admin':r.role==='client'&&(f==='all'||(f==='accepted'?(r.status==='active'||r.status==='suspended'):r.status===f));
 let aMode='client',gateTimer=null,admTimer=null,cloudT=null,cloudOK=false,admRows=[],admPendPrev=null,admEditId='';
 function aMsg(t,ok){const m=$('#aMsg');m.textContent=t||'';m.style.color=ok?'var(--in)':'var(--out)'}
-function aShow(m){aMode=m;
+function aShow(m){ try{subReset()}catch(e){};aMode=m;
  $('#fLogin').style.display=(m==='client'||m==='admin')?'':'none';$('#fSignup').style.display=m==='signup'?'':'none';
  $('#fForgot').style.display=m==='forgot'?'':'none';$('#fNewPass').style.display=m==='newpass'?'':'none';
  document.querySelectorAll('#aTabs [data-at]').forEach(b=>b.classList.toggle('g',b.dataset.at!==m));
@@ -1873,8 +2045,10 @@ async function enter(session,mode){
  else if(p&&!error){save(PKEY,p);document.body.classList.remove('is-offline')}
  if(error||!p){await sb.auth.signOut();aMsg('تعذّر تحميل بيانات الحساب'+(error?' — '+error.message:''));return false}
  if(mode==='admin'&&!(p.role==='admin'&&p.status==='active')){await sb.auth.signOut();aShow('admin');aMsg('هذا الحساب ليس حساب مدير');return false}
+ if(await subEnter(session,p,uid))return true;
  ME=p;UID=uid;IMG.ensure();setTimeout(()=>{window.revRestore&&window.revRestore()},0);
  if(p.status!=='active'||isExpired(p)){showGate(p);return true}
+
  clearInterval(gateTimer);
  try{sb.rpc('touch_login').then(()=>{},()=>{})}catch(e){}
  loadLocal(uid);
@@ -1901,7 +2075,7 @@ function startApp(){
  clearInterval(admTimer);if(adm){admRefresh();admTimer=setInterval(admRefresh,30000)}}
 function resetSession(){
  clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;admF='';
- window.revReset&&window.revReset();UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
+ window.revReset&&window.revReset();subReset();SUB_ST=null;UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
  $('#me').textContent='';$('#logout').style.display='none';$('#admTab').style.display='none';$('#gate').style.display='none';$('#admDlg').style.display='none';
  $('#auth').style.display='flex';aShow('client');try{renderAll();showTab('ops')}catch(e){}}
 async function logout(){try{if(cloudT){clearTimeout(cloudT);cloudT=null;await cloudSave()}}catch(e){}try{await sb.auth.signOut()}catch(e){}resetSession()}
@@ -2547,7 +2721,7 @@ renderAll();
     build();refresh();
   }
 
-  ['fAcc','fRec','lkAcc','lockAcc'].forEach(id=>{
+  ['fAcc','fRec','lkAcc','lockAcc','mdAcc'].forEach(id=>{
     const el=document.getElementById(id);
     if(el&&el.tagName==='SELECT'&&!el.dataset.apReady){el.dataset.apReady='1';enhance(el);}
   });
@@ -2642,6 +2816,7 @@ renderAll();
   })[code] || ('تعذّر التسجيل (' + code + ')');
 
   async function startVoice(){
+ if(!assertWritable())return;
     if(window.ensureMic && !(await window.ensureMic())) return;
     if(!SR){ setVStatus('متصفحك لا يدعم الإدخال الصوتي. جرّب Chrome على أندرويد أو Safari على الآيفون.', true); return; }
     finalText = '';
@@ -3274,6 +3449,7 @@ renderAll();
     return (j.content || []).map(c => c.text || '').join('');
   }
   window.gbAddFiles = async list => {
+    if(!assertWritable()) return;
     const fs = [...list].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
     if(!fs.length) return;
     if(running){ toast('جارٍ معالجة دفعة سابقة'); return; }
@@ -3311,26 +3487,77 @@ renderAll();
 
   /* ---- شريط الدفعات ---- */
   $g('#gbNew').onclick = async () => {
+    if(!assertWritable()) return;
     if(rows.length && !await ask('بدء دفعة جديدة؟ ستُفرَّغ الدفعة الحالية من الشاشة (احفظها أولاً إن أردت الاحتفاظ بها).')) return;
     rows = []; curId = ''; curName = ''; openSet = new Set(); stat(''); persistCur(); render(); toast('بدأت دفعة جديدة');
   };
-  $g('#gbSave').onclick = () => {
+  /* ---- أسماء الدفعات: مساعدات + نافذة إدخال الاسم (معزولة داخل هذا السكربت) ---- */
+  const dmy = () => { const d = new Date(), p = x => String(x).padStart(2,'0'); return p(d.getDate()) + '-' + p(d.getMonth()+1); };
+  const nameOf = b => (b && b.name && String(b.name).trim()) || ('دفعة ' + String((b && b.at) || '').slice(0,10));
+  (function injectCss(){
+    const st = document.createElement('style');
+    st.textContent = '.gbm-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}'
+      + '.gbm-box{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:18px;width:min(92vw,380px);box-shadow:0 20px 50px rgba(0,0,0,.3)}'
+      + '.gbm-t{font-weight:700;margin-bottom:12px}'
+      + '.gbm-in{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:10px 12px;font:inherit}'
+      + '.gbm-err{color:var(--out);font-size:13px;min-height:1.2em;margin-top:6px}'
+      + '.gbm-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}';
+    document.head.appendChild(st);
+  })();
+  function askName(title, initial){
+    return new Promise(res => {
+      const ov = document.createElement('div');
+      ov.className = 'gbm-ov';
+      ov.innerHTML = '<div class="gbm-box" role="dialog" aria-modal="true"><div class="gbm-t"></div><input class="gbm-in" type="text" maxlength="60" aria-label="اسم الدفعة"><div class="gbm-err"></div><div class="gbm-acts"><button type="button" class="b g sm gbm-no">إلغاء</button><button type="button" class="b sm gbm-ok">حفظ</button></div></div>';
+      ov.querySelector('.gbm-t').textContent = title;
+      const inp = ov.querySelector('.gbm-in'), err = ov.querySelector('.gbm-err');
+      inp.value = initial || '';
+      const close = v => { ov.remove(); document.removeEventListener('keydown', onKey, true); res(v); };
+      const ok = () => { const v = inp.value.trim(); if(!v){ err.textContent = 'يرجى إدخال اسم للدفعة'; inp.focus(); return; } close(v); };
+      const onKey = e => { if(e.key === 'Escape'){ e.preventDefault(); close(null); } else if(e.key === 'Enter' && ov.isConnected){ e.preventDefault(); ok(); } };
+      ov.querySelector('.gbm-ok').onclick = ok;
+      ov.querySelector('.gbm-no').onclick = () => close(null);
+      ov.addEventListener('mousedown', e => { if(e.target === ov) close(null); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(ov);
+      setTimeout(() => { inp.focus(); inp.select(); }, 0);
+    });
+  }
+
+  /* ---- حفظ: أول مرة يُطلب الاسم، بعدها تحديث صامت ---- */
+  $g('#gbSave').onclick = async () => {
     if(!rows.length){ toast('الدفعة فارغة — لا شيء للحفظ'); return; }
-    const nm = curName || ('دفعة ' + new Date().toISOString().slice(0,16).replace('T',' '));
-    const id = curId || bid(); curId = id; curName = nm;
-    if(!commit(m => { m.batches[id] = {id, name: nm, at: new Date().toISOString(), rows}; m.cur = {id, name: nm, rows}; })){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
-    render(); renderSaved(); toast('✅ حُفظت: ' + nm);
+    let name = curName;
+    const isFirst = !curId;
+    if(isFirst){
+      const v = await askName('اسم الدفعة', 'دفعة ' + dmy());
+      if(!v) return;
+      name = v;
+    }
+    const id = curId || bid();
+    if(!commit(m => { m.batches[id] = {id, name, at: new Date().toISOString(), rows}; m.cur = {id, name, rows}; })){ toast('❌ تعذّر الحفظ — مساحة التخزين ممتلئة'); return; }
+    curId = id; curName = name;
+    render(); renderSaved();
+    toast(isFirst ? ('✅ حُفظت: ' + name) : 'تم تحديث الدفعة بنجاح');
   };
   function renderSaved(){
     const box = $g('#gbSaved'), b = mine().batches || {}, ids = Object.keys(b).sort((x, y) => (b[y].at || '').localeCompare(b[x].at || ''));
-    box.innerHTML = ids.length ? ids.map(id => '<div class="gb-sv"><div class="i0"><b>'+E(b[id].name)+'</b><br><small>'+(b[id].rows||[]).length+' صف — '+E((b[id].at||'').slice(0,16).replace('T',' '))+'</small></div><button class="b sm" type="button" data-sv="open" data-id="'+id+'">استئناف</button><button class="b g sm d" type="button" data-sv="del" data-id="'+id+'" aria-label="حذف">🗑</button></div>').join('') : '<div class="hint">لا توجد دفعات محفوظة بعد.</div>';
+    box.innerHTML = ids.length ? ids.map(id => '<div class="gb-sv"><div class="i0"><b>'+E(nameOf(b[id]))+'</b><br><small>'+(b[id].rows||[]).length+' صف — '+E((b[id].at||'').slice(0,16).replace('T',' '))+'</small></div><button class="b g sm" type="button" data-sv="rename" data-id="'+id+'" aria-label="تعديل الاسم" title="تعديل الاسم">✏️</button><button class="b sm" type="button" data-sv="open" data-id="'+id+'">استئناف</button><button class="b g sm d" type="button" data-sv="del" data-id="'+id+'" aria-label="حذف">🗑</button></div>').join('') : '<div class="hint">لا توجد دفعات محفوظة بعد.</div>';
   }
   $g('#gbOpen').onclick = () => { const box = $g('#gbSaved'); box.hidden = !box.hidden; if(!box.hidden) renderSaved(); };
   $g('#gbSaved').addEventListener('click', async e => {
     const b = e.target.closest('[data-sv]'); if(!b) return; const id = b.dataset.id, saved = mine().batches[id]; if(!saved) return;
+    if(b.dataset.sv === 'rename'){
+      const nv = await askName('تعديل اسم الدفعة', nameOf(saved));
+      if(!nv) return;
+      commit(m => { if(m.batches[id]) m.batches[id].name = nv; if(m.cur && m.cur.id === id) m.cur.name = nv; });
+      if(curId === id){ curName = nv; render(); }
+      renderSaved(); toast('✅ تم تغيير الاسم');
+      return;
+    }
     if(b.dataset.sv === 'open'){
       if(rows.length && id !== curId && !await ask('ستُستبدل الدفعة الحالية غير المحفوظة بالدفعة المختارة. متابعة؟')) return;
-      rows = JSON.parse(JSON.stringify(saved.rows || [])); curId = id; curName = saved.name; openSet = new Set(); stat(''); persistCur(); render(); $g('#gbSaved').hidden = true; toast('✅ استُؤنفت: ' + saved.name);
+      rows = JSON.parse(JSON.stringify(saved.rows || [])); curId = id; curName = nameOf(saved); openSet = new Set(); stat(''); persistCur(); render(); $g('#gbSaved').hidden = true; toast('✅ استُؤنفت: ' + saved.name);
     }else if(await ask('حذف الدفعة المحفوظة «' + saved.name + '» نهائيًا؟')){
       commit(m => { delete m.batches[id]; }); if(curId === id){ curId = ''; persistCur(); render(); } renderSaved(); toast('تم حذف الدفعة');
     }
@@ -4149,6 +4376,659 @@ window.renderAccTot = function(){
   tg.addEventListener('click',()=>setOpen(card.classList.contains('collapsed')));
   /* أزرار التنبيه (عرض المكررة/الفاشلة) تفتح القسم قبل إظهاره */
   document.addEventListener('click',e=>{if(e.target.closest('[data-act="gal"][data-show]'))setOpen(true)},true);
+})();
+</script>
+<script>
+(function(){
+  const $m=id=>document.getElementById(id);
+  const acc=$m('mdAcc'),fields=$m('mdFields'),open=$m('mdOpen'),last=$m('mdLast'),hint=$m('mdTblHint'),
+        amt=$m('mdAmt'),ref=$m('mdRef'),msg=$m('mdMsg'),bIn=$m('mdIn'),bOut=$m('mdOut'),bSave=$m('mdSave');
+  if(!acc||!bIn)return;
+  const show=(t,err)=>{msg.textContent=t;msg.className='hint md-msg '+(err?'err':'ok')};
+  const opt=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>';
+
+  /* ---- المحول منهم: حقل ذكي واحد + لوحة ثابتة ---- */
+  function showPanel(){
+    const k=acc.value,a=k&&D.mine[k];
+    fields.hidden=!a;
+    hint.hidden=!!a;
+    if(!a)return;
+    if(document.activeElement!==open)open.value=+a.opening||0;
+    const la=(a.adj||[]).slice(-1)[0];
+    last.textContent=la?('آخر تسوية: '+(la.d>0?'+':'')+fmt(la.d)+' — '+la.at):'لا توجد تسويات سابقة';
+  }
+  function applyTable(){
+    const k=acc.value;
+    document.querySelectorAll('#mineBody tr').forEach(tr=>{
+      const f=tr.firstElementChild;
+      tr.style.display=(!k||!f||f.textContent.trim()!==k)?'none':'';
+    });
+    hint.hidden=!!k;
+  }
+  function fillAcc(){
+    if(typeof D==='undefined'||!D||!D.mine)return;
+    const a0=acc.value;
+    acc.innerHTML='<option value="">اختر الحساب</option>'+Object.keys(D.mine).map(k=>opt(k,an(k))).join('');
+    if(a0&&D.mine[a0])acc.value=a0;
+    showPanel();applyTable();
+  }
+  acc.addEventListener('change',()=>{showPanel();applyTable()});
+  const bRL=window.renderLists;
+  if(typeof bRL==='function')window.renderLists=function(){const r=bRL.apply(this,arguments);applyTable();return r};
+  const bRA=window.renderAll;
+  if(typeof bRA==='function')window.renderAll=function(){const r=bRA.apply(this,arguments);fillAcc();return r};
+
+  function manual(type){
+    const k=acc.value,a=k&&D.mine[k],v=parseFloat(amt.value),r=ref.value.trim();
+    if(!a){show('اختر الحساب أولاً.',true);return}
+    if(!r){show('يرجى إدخال رقم العملية.',true);ref.focus();return}
+    if(!(v>0)){show('أدخل مبلغاً صحيحاً أكبر من صفر.',true);amt.focus();return}
+    const n=new Date(),p=x=>String(x).padStart(2,'0');
+    const dt=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate())+' '+p(n.getHours())+':'+p(n.getMinutes());
+    const o=type==='out'
+      ?{amount:v,from_account:k,to_account:'',to_name:'',datetime:dt,ref:r,note:''}
+      :{amount:v,from_account:'',to_account:k,to_name:'',datetime:dt,ref:r,note:''};
+    const res=addOp(o);   /* فحص التكرار نفسه المستخدم للإشعارات الآلية */
+    if(res==='dup'){show('❌ رقم العملية مكرر: رُفضت العملية (منع التكرار).',true);toast('❌ رقم العملية موجود مسبقاً');ref.focus();return}
+    if(res==='cancelled'){show('أُلغي الحفظ بعد تنبيه سقف التحويل.',true);return}
+    if(!res){show('بيانات غير مكتملة، تحقق من الحقول.',true);return}
+    persist();
+    amt.value='';ref.value='';
+    show('✅ أُضيفت العملية '+(type==='out'?'صادرة':'واردة')+' وحُدّثت الأرصدة.',false);
+    toast('✅ تمت العملية اليدوية');
+    renderAll();
+  }
+  bIn.addEventListener('click',()=>manual('in'));
+  bOut.addEventListener('click',()=>manual('out'));
+  bSave.addEventListener('click',()=>{
+    if(!assertWritable())return;
+    const k=acc.value,a=k&&D.mine[k],v=parseFloat(open.value);
+    if(!a){show('اختر الحساب أولاً.',true);return}
+    if(!isFinite(v)){show('أدخل رقماً صحيحاً للرصيد الافتتاحي.',true);return}
+    a.opening=Math.round(v*100)/100;
+    persist();
+    if(typeof cloudOK!=='undefined'&&cloudOK&&typeof cloudSave==='function'){clearTimeout(cloudT);cloudT=null;cloudSave()}
+    show('✅ حُفظ الرصيد الافتتاحي للحساب.',false);
+    renderAll();
+  });
+
+  /* ---- المحول إليهم: حقل rQ نفسه يصبح ComboBox (بلا حقل إضافي) ---- */
+  const rq=$m('rQ');
+  if(rq&&!rq.dataset.cb){
+    rq.dataset.cb='1';
+    const wrap=document.createElement('div');
+    wrap.className='rq-wrap';
+    wrap.style.marginBottom=rq.style.marginBottom||'12px';
+    rq.style.marginBottom='0';
+    rq.parentNode.insertBefore(wrap,rq);
+    wrap.appendChild(rq);
+    wrap.insertAdjacentHTML('beforeend',
+      '<button type="button" class="rq-x" aria-label="مسح الاختيار"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'+
+      '<button type="button" class="rq-arr" aria-label="فتح القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>'+
+      '<div class="rq-list" role="listbox"></div>');
+    const list=wrap.querySelector('.rq-list'),bx=wrap.querySelector('.rq-x'),ba=wrap.querySelector('.rq-arr');
+    let typing=false;
+    const norm=s=>String(s==null?'':s).toLowerCase().replace(/\s+/g,' ').trim();
+    function render(q){
+      const nq=norm(q);
+      const its=Object.keys(D.rec||{}).filter(k=>!nq||norm(k+' '+(D.rec[k].name||'')).includes(nq));
+      list.innerHTML=its.length
+        ?its.map(k=>'<button type="button" class="rq-item" data-v="'+esc(k)+'">'+esc((D.rec[k].name||'—')+' — '+k)+'</button>').join('')
+        :'<div class="rq-empty">لا توجد نتائج</div>';
+    }
+    function openList(){wrap.classList.add('open');render(typing?rq.value:'')}
+    function closeList(){wrap.classList.remove('open');typing=false}
+    rq.addEventListener('focus',()=>{typing=false;openList()});
+    rq.addEventListener('click',()=>{if(!wrap.classList.contains('open'))openList()});
+    rq.addEventListener('input',()=>{typing=true;openList();render(rq.value)});
+    rq.addEventListener('keydown',e=>{if(e.key==='Escape'){closeList();rq.blur()}});
+    list.addEventListener('mousedown',e=>e.preventDefault());
+    list.addEventListener('click',e=>{
+      const b=e.target.closest('.rq-item');if(!b)return;
+      rq.value=b.dataset.v;closeList();if(typeof renderLists==='function')renderLists();
+    });
+    bx.addEventListener('click',e=>{
+      e.preventDefault();rq.value='';closeList();if(typeof renderLists==='function')renderLists();rq.focus();
+    });
+    ba.addEventListener('mousedown',e=>e.preventDefault());
+    ba.addEventListener('click',()=>{wrap.classList.contains('open')?closeList():(rq.focus(),openList())});
+    document.addEventListener('mousedown',e=>{if(wrap.classList.contains('open')&&!wrap.contains(e.target))closeList()});
+  }
+
+  fillAcc();
+})();
+</script>
+
+<script id="sub-js">
+/* ===== نظام الاشتراكات: الحالة والشاشة والحماية =====
+   ملاحظة: هذه الحماية في الواجهة. الحماية الفعلية للبيانات تتطلب سياسات RLS في Supabase. */
+let SUB_ST = null, subJustConf = false, subSel = '', subMode = 'new';
+const subAdmins = () => SUB_CONFIG.admins.map(x => String(x).toLowerCase());
+const subMoney = n => Number(n || 0).toLocaleString('en-US') + ' ' + SUB_CONFIG.currency;
+const subDigits = x => String(x || '').replace(/\D/g, '');
+const subReqKey = em => 'sf_sub_req_' + em;
+const subReq = em => load(subReqKey(em), null);
+const subYmd = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()); };
+const subDays = end => Math.ceil((new Date(end + 'T23:59:59').getTime() - Date.now()) / 86400000);
+const subMail = () => String((ME && ME.email) || '').toLowerCase();
+
+function centerAL(user){
+  const em = String((user && user.email) || '').toLowerCase();
+  const eq = list => (list || []).some(x => String(x).toLowerCase() === em);
+  if(!em) return {state: 'unsubscribed', perm: false, end: null, reason: 'new'};
+  if(eq(SUB_CONFIG.admins)) return {state: 'active', perm: true, admin: true, end: null, reason: 'admin'};
+  const k = Object.keys(SUB_CONFIG.subscriptions || {}).find(x => String(x).toLowerCase() === em);
+  if(k){
+    const end = SUB_CONFIG.subscriptions[k];
+    const ok = Date.now() <= new Date(end + 'T23:59:59').getTime();
+    return {state: ok ? 'active' : 'expired', perm: false, end, reason: 'subscribed'};
+  }
+  if(eq(SUB_CONFIG.grandfathered)) return {state: 'active', perm: true, end: null, reason: 'grandfathered'};
+  return {state: 'unsubscribed', perm: false, end: null, reason: 'new'};
+}
+
+function subLog(st, em){
+  console.log('Subscription Check: ' + em + ' | Status: ' + st.state + ' | Reason: ' + st.reason);
+}
+
+async function subGate(p){
+  const em = String((p && p.email) || (ME && ME.email) || '').toLowerCase();
+  const st = centerAL({email: em});
+  subLog(st, em);
+  return st;
+}
+
+async function subEnter(session, p, uid){
+  return false;   /* مرحلة طلب الاشتراك: لا حجب ولا حالات */
+  if(p.status !== 'active') return false;   /* الحالات الأخرى تُعالَج بشاشة الحساب الحالية */
+  const u = (session && session.user) || {};
+  const em = String(p.email || u.email || '').toLowerCase();
+  subJustConf = /type=(signup|email_change)/.test(location.hash || '') ||
+    !!(u.email_confirmed_at && Date.now() - new Date(u.email_confirmed_at).getTime() < 30 * 60000);
+  SUB_ST = centerAL({email: em});
+  subLog(SUB_ST, em);
+  if(SUB_ST.state === 'unsubscribed'){ ME = p; UID = uid; subShow('new'); return true; }
+  setTimeout(subApplyRO, 0);   /* بعد startApp */
+  return false;
+}
+
+function assertWritable(){
+  return true;   /* مرحلة طلب الاشتراك: لا قراءة فقط */
+  if(!SUB_ST || SUB_ST.perm || SUB_ST.state === 'active') return true;
+  if(SUB_ST.state === 'expired') toast('انتهى الاشتراك — وضع القراءة فقط. جدّد اشتراكك للمتابعة');
+  else toast('يلزم اشتراك فعّال لتنفيذ هذا الإجراء');
+  return false;
+}
+
+function subExpLine(){
+  const st = SUB_ST; if(!st) return '';
+  if(st.perm) return 'اشتراك دائم';
+  if(st.end) return 'تاريخ انتهاء الاشتراك: ' + st.end + ' — الأيام المتبقية: ' + Math.max(0, subDays(st.end));
+  return 'غير مفعّل';
+}
+
+function subApplyRO(){
+  return;   /* معطّل في هذه المرحلة */
+  const st = SUB_ST; if(!st || !ME) return;
+  const em = subMail(), ro = st.state === 'expired';
+  const info = $('#subExpInfo'); if(info) info.textContent = subExpLine();
+  document.body.classList.toggle('sub-ro', ro);
+  ['btnQImg','gbFiles','gbNew','mdIn','mdOut','mdSave'].concat([]).forEach(id => {
+    const el = document.getElementById(id); if(el){ el.classList.toggle('sub-locked', ro); el.disabled = ro; }
+  });
+  document.querySelectorAll('[data-act="adjAdd"],[data-act="adjSub"]').forEach(el => { el.classList.toggle('sub-locked', ro); el.disabled = ro; });
+
+  const adm = subAdmins().includes(em);
+  const pc = $('#subPayCard'); if(pc) pc.hidden = !adm;
+  if(adm){
+    const P = SUB_CONFIG.payment;
+    $('#subPayBank').value = P.bankName || ''; $('#subPayAcct').value = P.accountName || '';
+    $('#subPayNo').value = P.accountNumber || ''; $('#subPayWa').value = P.whatsapp || ''; $('#subPayNote').value = P.note || '';
+  }
+
+  let bar = $('#subBar');
+  if(!bar){ bar = document.createElement('div'); bar.id = 'subBar'; bar.className = 'sub-bar'; bar.hidden = true; document.body.prepend(bar); }
+  let txt = '';
+  if(ro) txt = 'انتهى اشتراكك — وضع القراءة فقط';
+  else if(st.end && !st.perm){
+    const d = subDays(st.end);
+    if([5, 4, 3].includes(d)){
+      const k = 'sf_sub_warn_' + em + '_' + d + '_' + subYmd();
+      if(!load(k, null)){ save(k, 1); txt = 'بقي على اشتراكك ' + d + ' أيام — يرجى التجديد'; }
+    }
+  }
+  if(txt){
+    bar.innerHTML = '<span></span><button type="button" class="b sm" id="subRenew">تجديد</button>';
+    bar.firstElementChild.textContent = txt;
+    bar.hidden = false; document.body.classList.add('sub-has-bar');
+    $('#subRenew').onclick = () => subShow('renewal');
+  } else {
+    bar.hidden = true; document.body.classList.remove('sub-has-bar');
+  }
+}
+
+function subReset(){
+  const el = $('#subScr'); if(el) el.hidden = true;
+  const b = $('#subBar'); if(b) b.hidden = true;
+  document.body.classList.remove('sub-ro', 'sub-has-bar');
+  subSel = '';
+}
+
+function subShow(mode){
+  subMode = mode;
+  let el = $('#subScr');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'subScr'; el.className = 'sub-scr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.addEventListener('click', subClick);
+    document.body.appendChild(el);
+  }
+  $('#auth').style.display = 'none';
+  $('#gate').style.display = 'none';
+  el.hidden = false;
+  subRender();
+}
+
+function subRender(){
+  const el = $('#subScr'); if(!el) return;
+  const em = subMail(), req = subReq(em), P = SUB_CONFIG.payment, ren = subMode === 'renewal';
+  const plans = SUB_CONFIG.plans.map(p =>
+    '<button type="button" class="sub-plan' + (subSel === p.id ? ' on' : '') + '" data-plan="' + esc(p.id) + '" aria-pressed="' + (subSel === p.id) + '">'
+    + '<b>' + esc(p.label) + '</b><span>' + p.months + (p.months === 1 ? ' شهر' : ' أشهر') + '</span><em>' + esc(subMoney(p.price)) + '</em></button>').join('');
+  const pay = '<div class="sub-pay"><div>البنك: <b>' + esc(P.bankName || '—') + '</b></div>'
+    + '<div>صاحب الحساب: <b>' + esc(P.accountName || '—') + '</b></div>'
+    + '<div>رقم الحساب: <b dir="ltr">' + esc(P.accountNumber || '—') + '</b></div>'
+    + (P.note ? '<div class="sub-note">' + esc(P.note) + '</div>' : '') + '</div>';
+  const waOk = !!subDigits(P.whatsapp);
+  const wa = '<button type="button" class="b g" data-sub="wa"' + (waOk ? '' : ' disabled') + ' style="width:100%">📲 إرسال إشعار على واتساب</button>'
+    + (waOk ? '' : '<div class="hint">رقم الواتساب غير مضبوط بعد</div>');
+  let body;
+  if(req){
+    const pl = SUB_CONFIG.plans.find(x => x.id === req.planId);
+    body = '<div class="sub-pend"><b>طلبك قيد المراجعة</b><p class="hint" style="margin:6px 0 0">سيتم التفعيل بعد التحقق من الدفع.</p>'
+      + (pl ? '<div class="hint">الخطة: ' + esc(pl.label) + ' — ' + esc(subMoney(req.price)) + '</div>' : '') + '</div>'
+      + wa
+      + '<div class="sub-acts"><button type="button" class="b" data-sub="refresh">تحديث الحالة</button><button type="button" class="b g" data-sub="out">تسجيل الخروج</button></div>';
+  } else {
+    body = '<p class="hint">' + (ren ? 'انتهى اشتراكك. اختر خطة للتجديد.' : 'لم يتم تقديم طلب اشتراك بعد، يرجى الاشتراك أولاً.') + '</p>'
+      + '<div class="sub-plans">' + plans + '</div>' + pay + wa
+      + '<button type="button" class="b" data-sub="sent"' + (subSel ? '' : ' disabled') + ' style="width:100%;margin-top:8px">لقد حوّلت المبلغ وأرسلت الإشعار</button>'
+      + '<div class="sub-acts">' + (ren ? '<button type="button" class="b g" data-sub="back">رجوع</button>' : '')
+      + '<button type="button" class="b g" data-sub="refresh">تحديث الحالة</button><button type="button" class="b g" data-sub="out">تسجيل الخروج</button></div>';
+  }
+  const banner = subJustConf ? '<div class="sub-ok">✅ تم تأكيد بريدك الإلكتروني بنجاح</div>' : '';
+  el.innerHTML = '<div class="sub-box">' + banner + '<h2>الاشتراك في المدقق المالي الذكي</h2>'
+    + '<div class="sub-exp">' + esc(subExpLine()) + '</div>' + body + '</div>';
+}
+
+function subWaText(){
+  const pl = SUB_CONFIG.plans.find(x => x.id === subSel);
+  return ['مرحباً، أرسل إشعار دفع لاشتراك المدقق المالي الذكي.', 'البريد: ' + subMail(),
+    pl ? 'الخطة: ' + pl.label : 'الخطة: (لم تُحدد بعد)', pl ? 'المبلغ: ' + subMoney(pl.price) : ''].filter(Boolean).join('\n');
+}
+
+function subClick(e){
+  const pb = e.target.closest('[data-plan]');
+  if(pb){ subSel = pb.dataset.plan; subRender(); return; }
+  const b = e.target.closest('[data-sub]'); if(!b) return;
+  const a = b.dataset.sub;
+  if(a === 'wa'){
+    const d = subDigits(SUB_CONFIG.payment.whatsapp); if(!d) return;
+    window.open('https://wa.me/' + d + '?text=' + encodeURIComponent(subWaText()), '_blank', 'noopener');
+  }
+  else if(a === 'sent'){
+    const pl = SUB_CONFIG.plans.find(x => x.id === subSel);
+    if(!pl){ toast('اختر خطة أولاً'); return; }
+    save(subReqKey(subMail()), {planId: pl.id, price: pl.price, at: new Date().toISOString()});
+    subRender(); toast('تم تسجيل طلبك — قيد المراجعة');
+  }
+  else if(a === 'refresh') subRefresh();
+  else if(a === 'out') logout();
+  else if(a === 'back') { const el = $('#subScr'); if(el) el.hidden = true; }
+}
+
+async function subRefresh(){
+  if(!sb || !ME) return;
+  try{
+    SUB_ST = await subGate(ME);
+    if(SUB_ST.state === 'active'){ location.reload(); return; }
+    toast('لم يتم تفعيل الاشتراك بعد');
+    subRender();
+  }catch(e){ toast('تعذّر تحديث الحالة'); }
+}
+
+$('#subPaySave').onclick = () => {
+  if(!subAdmins().includes(subMail())){ toast('هذا الإجراء للمالك فقط'); return; }
+  const o = {bankName: $('#subPayBank').value.trim(), accountName: $('#subPayAcct').value.trim(),
+    accountNumber: $('#subPayNo').value.trim(), whatsapp: $('#subPayWa').value.trim(), note: $('#subPayNote').value.trim()};
+  SUB_CONFIG.payment = Object.assign({}, SUB_CONFIG.payment, o);
+  save('sf_sub_payment', o);
+  toast('✅ حُفظت بيانات الدفع');
+};
+</script>
+
+<script id="q-js">
+/* ===== طابور الاستخراج - المرحلة 1 =====
+   لا يغيّر منطق الاستخراج ولا الحلقات الحالية. يصنّف الفشل ويعرض الشريحة فقط. */
+(function(){
+  const LABEL={offline:'لا يوجد اتصال بالإنترنت',timeout:'انتهت مهلة الاتصال',rate_limit:'تجاوز حد الطلبات',
+    api_key:'مفتاح API غير صالح أو غير مُدخل',extract_fail:'تعذّر استخراج البيانات من الصورة',unknown:'خطأ غير معروف'};
+  function qClass(err){
+    const t=String(err||'');
+    if((typeof navigator!=='undefined'&&navigator.onLine===false)||/تعذّر الاتصال|Failed to fetch|NetworkError|network/i.test(t))return 'offline';
+    if(/مهلة|timeout|AbortError/i.test(t))return 'timeout';
+    if(/تجاوز الحد|429|انتظر/.test(t))return 'rate_limit';
+    if(/مفتاح|لا يوجد مفتاح|401|403|صلاحية/.test(t))return 'api_key';
+    if(/بيانات الإشعار ناقصة|لم يُرجع|تعذّر تحليل/.test(t))return 'extract_fail';
+    return 'unknown';
+  }
+  window.qClass=qClass;
+
+  /* الشريحة واللوحة: عناصر مضافة للصفحة، لا تحجز مساحة من التخطيط */
+  const pill=document.createElement('button');
+  pill.type='button'; pill.className='q-pill'; pill.hidden=true; pill.setAttribute('data-q','open');
+  pill.setAttribute('aria-label','المهام الفاشلة في الاستخراج');
+  pill.innerHTML='<span class="q-dot"></span><span class="q-txt"></span>';
+  const pop=document.createElement('div');
+  pop.className='q-pop'; pop.hidden=true; pop.setAttribute('role','dialog');
+  document.body.appendChild(pill); document.body.appendChild(pop);
+
+  let dismissedAt=-1;   /* عدد الفاشلة وقت الإخفاء؛ تعود الشريحة إذا زاد العدد */
+
+  function failed(){ return (Array.isArray(D.imgs)?D.imgs:[]).filter(r=>r&&r.status==='fail'); }
+
+  function qRender(){
+    const f=failed(), n=f.length;
+    if(!n){ pill.hidden=true; pop.hidden=true; dismissedAt=-1; return; }
+    const last=f[f.length-1], why=LABEL[qClass(last.err)];
+    pill.querySelector('.q-txt').textContent=n+' فاشلة — '+why;
+    pill.hidden=(dismissedAt===n);
+    if(pop.hidden===false) qPaint();
+  }
+
+  function qPaint(){
+    const f=failed();
+    pop.innerHTML='<h4>'+f.length+' صورة لم تُستخرج</h4>'+
+      f.map(r=>'<div class="q-item"><div class="q-meta"><div class="q-name"></div><div class="q-why"></div></div>'+
+        '<button type="button" class="q-btn" data-q="retry" data-id="'+String(r.id).replace(/"/g,'')+'">إعادة الآن</button></div>').join('')+
+      '<div class="q-foot"><button type="button" class="q-btn" data-q="hide">إخفاء</button></div>';
+    pop.querySelectorAll('.q-item').forEach((el,i)=>{
+      const r=f[i];
+      el.querySelector('.q-name').textContent=r.name||'صورة';
+      el.querySelector('.q-why').textContent=LABEL[qClass(r.err)]+(r.err?' — '+String(r.err).slice(0,80):'');
+    });
+  }
+
+  async function qRetry(id){
+    const r=D.imgs.find(x=>x.id===id); if(!r) return;
+    let bl=null; try{ bl=await IMG.get(id); }catch(e){}
+    if(!bl){ toast('الصورة غير متوفرة'); return; }
+    /* نفس مسار زر «إعادة» الحالي تماماً */
+    D.imgs=D.imgs.filter(x=>x.id!==id); IMG.del(id).catch(()=>{}); persist();
+    pop.hidden=true;
+    handleFiles([new File([bl], r.name||'img.jpg', {type: bl.type||'image/jpeg'})]);
+  }
+
+  pill.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(pop.hidden){ qPaint(); pop.hidden=false; } else pop.hidden=true;
+  });
+  pop.addEventListener('click',e=>{
+    const b=e.target.closest('[data-q]'); if(!b) return;
+    if(b.dataset.q==='retry') qRetry(b.dataset.id);
+    else if(b.dataset.q==='hide'){ dismissedAt=failed().length; pop.hidden=true; qRender(); }
+  });
+  document.addEventListener('click',e=>{
+    if(!pop.hidden && !pop.contains(e.target) && e.target!==pill) pop.hidden=true;
+  });
+
+  /* تحديث الشريحة مع كل تحديث للواجهة (بعد أي تغيير في الحالات) */
+  const baseRA=window.renderAll;
+  if(typeof baseRA==='function'){
+    window.renderAll=function(){ const r=baseRA.apply(this,arguments); try{ qRender(); }catch(e){} return r; };
+  }
+  try{ qRender(); }catch(e){}
+})();
+</script>
+
+<script id="sub-buy-js">
+(function(){
+  /* 1) إنشاء الحساب: البريد + كلمة المرور فقط (لا نلمس signUp نفسه) */
+  ['sName','sPhone','sOrg','sNotes'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.required=false; el.value='';
+    const w=el.closest('label'); if(w) w.hidden=true;
+  });
+
+  /* 2) بيانات الدفع المحفوظة تُدمج فوق الافتراضية */
+  try{
+    const o=JSON.parse(localStorage.getItem('sf_sub_payment')||'null');
+    if(o&&typeof o==='object'){ SUB_CONFIG.payment=Object.assign({},SUB_CONFIG.payment,o); if(o.currency) SUB_CONFIG.currency=o.currency; }
+  }catch(e){}
+
+  const admins=()=>SUB_CONFIG.admins.map(x=>String(x).toLowerCase());
+  const digits=x=>String(x||'').replace(/\D/g,'');
+  function normalizeWa(raw){
+    let d = String(raw||'').replace(/[^\d]/g,'');
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.startsWith('249')) return d;
+    if (d.startsWith('0')) return '249' + d.slice(1);
+    if (d.length === 9 && d.startsWith('9')) return '249' + d;
+    return d;
+  }
+  window.normalizeWa=normalizeWa;
+  const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+
+  /* 3) إعدادات الدفع للمدير فقط (تبويب الإعدادات) */
+  let syncedFor='';
+  function syncAdminCard(){
+    const pc=document.getElementById('subPayCard'); if(!pc) return;
+    const em=String((typeof ME!=='undefined'&&ME&&ME.email)||'').toLowerCase();
+    const isAdm=!!em&&admins().includes(em);
+    pc.hidden=!isAdm;
+    if(isAdm && syncedFor!==em){
+      const P=SUB_CONFIG.payment;
+      document.getElementById('subPayBank').value=P.bankName||'';
+      document.getElementById('subPayAcct').value=P.accountName||'';
+      document.getElementById('subPayNo').value=P.accountNumber||'';
+      document.getElementById('subPayWa').value=P.whatsapp||'';
+      document.getElementById('subPayNote').value=P.note||'';
+      document.getElementById('subPayCur').value=SUB_CONFIG.currency||'';
+      syncedFor=em;
+    }
+    if(!isAdm) syncedFor='';
+  }
+  const saveBtn=document.getElementById('subPaySave');
+  if(saveBtn){
+    saveBtn.onclick=()=>{
+      const em=String((ME&&ME.email)||'').toLowerCase();
+      if(!admins().includes(em)){ toast('هذا الإجراء للمالك فقط'); return; }
+      const o={bankName:val('subPayBank'),accountName:val('subPayAcct'),accountNumber:val('subPayNo'),
+        whatsapp:digits(val('subPayWa')),note:val('subPayNote'),currency:val('subPayCur')||SUB_CONFIG.currency};
+      SUB_CONFIG.payment=Object.assign({},SUB_CONFIG.payment,o);
+      SUB_CONFIG.currency=o.currency;
+      try{ localStorage.setItem('sf_sub_payment',JSON.stringify(o)); }catch(e){}
+      toast('✅ حُفظت بيانات الاشتراك');
+    };
+  }
+  const baseRA=window.renderAll;
+  if(typeof baseRA==='function'){
+    window.renderAll=function(){ const r=baseRA.apply(this,arguments); try{ syncAdminCard(); }catch(e){} return r; };
+  }
+  try{ syncAdminCard(); }catch(e){}
+
+  /* 4) شاشة الباقات وطلب الاشتراك */
+  let selPlan='';
+  async function sessionEmail(){
+    try{ const {data}=await sb.auth.getSession(); return (data&&data.session&&data.session.user&&data.session.user.email)||''; }
+    catch(e){ return ''; }
+  }
+  window.subOpenBuy=()=>openBuy();
+  async function openBuy(){
+    let ov=document.getElementById('subBuyOv');
+    if(!ov){ ov=document.createElement('div'); ov.id='subBuyOv'; ov.className='sub-buy-ov'; document.body.appendChild(ov); }
+    selPlan='';
+    const P=SUB_CONFIG.payment;
+    ov.innerHTML='<div class="sub-buy" role="dialog" aria-modal="true" aria-labelledby="subBuyT">'
+      +'<h2 id="subBuyT">باقات الاشتراك</h2>'
+      +'<div class="sub-plans">'+SUB_CONFIG.plans.map(p=>
+        '<button type="button" class="sub-plan" data-buy-plan="'+esc(p.id)+'" aria-pressed="false"><b>'+esc(p.label)+'</b><span>'+p.months+(p.months===1?' شهر':' أشهر')+'</span><em>'+esc(String(p.price))+' '+esc(SUB_CONFIG.currency)+'</em></button>').join('')
+      +'</div>'
+      +'<div class="sub-pay"><div><b>معلومات الدفع</b></div>'
+      +'<div>البنك: <b>'+esc(P.bankName||'—')+'</b></div>'
+      +'<div>اسم صاحب الحساب: <b>'+esc(P.accountName||'—')+'</b></div>'
+      +'<div>رقم الحساب: <b dir="ltr">'+esc(P.accountNumber||'—')+'</b></div>'
+      +(P.note?'<div class="sub-note">'+esc(P.note)+'</div>':'')+'</div>'
+      +'<label class="f">البريد الإلكتروني<input id="subBuyMail" type="email" dir="ltr" autocomplete="email"></label>'
+      +'<div class="sub-buy-msg" id="subBuyMsg" role="status"></div>'
+      +'<div class="sub-acts"><button type="button" class="b" data-buy="send">إرسال الطلب على واتساب</button>'
+      +'<button type="button" class="b g" data-buy="close">إغلاق</button></div></div>';
+    const inp=document.getElementById('subBuyMail');
+    const se=await sessionEmail();
+    if(inp && !inp.value) inp.value = se || (document.getElementById('lEmail')||{}).value || '';
+  }
+  function closeBuy(){ const ov=document.getElementById('subBuyOv'); if(ov) ov.remove(); }
+  function buyMsg(t,err){ const m=document.getElementById('subBuyMsg'); if(m){ m.textContent=t; m.className='sub-buy-msg '+(err?'err':'ok'); } }
+  function sendBuy(){
+    const mail=val('subBuyMail');
+    const pl=SUB_CONFIG.plans.find(x=>x.id===selPlan);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ buyMsg('أدخل بريداً إلكترونياً صحيحاً.',true); return; }
+    if(!pl){ buyMsg('اختر باقة أولاً.',true); return; }
+    const wa=normalizeWa(SUB_CONFIG.payment.whatsapp);
+    if(!wa){ buyMsg('رقم واتساب المدير غير مضبوط بعد.',true); return; }
+    const text='طلب اشتراك جديد\nالباقة: '+pl.label+' — '+pl.price+' '+SUB_CONFIG.currency+'\nالإيميل: '+mail;
+    window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(text),'_blank','noopener');
+    toast('سيتم فتح واتساب، أرسل الرسالة لإتمام الطلب');
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#subBuyBtn')){ openBuy(); return; }
+    const ov=document.getElementById('subBuyOv');
+    if(!ov) return;
+    if(e.target===ov){ closeBuy(); return; }
+    const pb=e.target.closest('[data-buy-plan]');
+    if(pb){
+      selPlan=pb.dataset.buyPlan;
+      ov.querySelectorAll('.sub-plan').forEach(b=>{ const on=b.dataset.buyPlan===selPlan; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+      return;
+    }
+    const b=e.target.closest('[data-buy]'); if(!b) return;
+    if(b.dataset.buy==='close') closeBuy(); else if(b.dataset.buy==='send') sendBuy();
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeBuy(); });
+})();
+</script>
+
+<script id="sub-db-js">
+/* ===== حالة الاشتراك من profiles (قراءة فقط، لا تكتب في Supabase) ===== */
+(function(){
+  const DAY=86400000;
+  const pad=x=>String(x).padStart(2,'0');
+  const ymd=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());};
+  const STATUS={active:'نشط',pending:'قيد المراجعة'};
+
+  /* عدد الأيام: التاريخ بدون وقت يُحسب حتى نهاية اليوم */
+  function daysLeft(exp){
+    if(!exp) return null;
+    const e=String(exp);
+    const end=/^\d{4}-\d{2}-\d{2}$/.test(e)?new Date(e+'T23:59:59'):new Date(e);
+    if(isNaN(end.getTime())) return null;
+    return Math.ceil((end.getTime()-Date.now())/DAY);
+  }
+
+  async function currentUid(){
+    try{ const {data}=await sb.auth.getSession(); return (data&&data.session&&data.session.user&&data.session.user.id)||''; }
+    catch(e){ return ''; }
+  }
+
+  /* جلب من profiles وتخزين محلي؛ عند الفشل تُستخدم النسخة المخزّنة بصمت */
+  async function subDbRefresh(){
+    try{
+      const {data:{user}}=await sb.auth.getUser();
+      if(user){
+        const {data,error}=await sb.from('profiles').select('status, plan, plan_expires').eq('id',user.id).maybeSingle();
+        if(!error && data){
+          save('sf_sub_db_'+user.id,{status:data.status||'',plan:data.plan||'',plan_expires:data.plan_expires||null,fetched_at:new Date().toISOString()});
+        }
+      }
+    }catch(e){ /* أوفلاين أو خطأ شبكة: نستخدم النسخة المخزّنة */ }
+    subDbRender();
+  }
+
+  function subDbRender(){
+    currentUid().then(uid=>{
+      const info=document.getElementById('subDbInfo');
+      const cached=uid?load('sf_sub_db_'+uid,null):null;
+      if(info){
+        if(!cached){
+          info.innerHTML='<div class="sub-db-note">لا توجد بيانات اشتراك بعد.</div>';
+        } else {
+          const d=daysLeft(cached.plan_expires);
+          const dtxt=!cached.plan_expires?'غير محدد / دائم':(d>0?(d+' يوم'):'منتهٍ');
+          info.innerHTML=
+            '<div class="sub-db-row"><span>الباقة</span><b>'+esc(cached.plan||'—')+'</b></div>'+
+            '<div class="sub-db-row"><span>الحالة</span><b>'+esc(STATUS[cached.status]||cached.status||'—')+'</b></div>'+
+            '<div class="sub-db-row"><span>تاريخ الانتهاء</span><b dir="ltr">'+esc(cached.plan_expires||'غير محدد')+'</b></div>'+
+            '<div class="sub-db-row"><span>الأيام المتبقية</span><b>'+esc(dtxt)+'</b></div>'+
+            (cached.status==='pending'?'<div class="sub-db-note">طلبك قيد المراجعة</div>':'');
+        }
+      }
+      subDbBar(uid,cached);
+    });
+  }
+
+  function subDbBar(uid,cached){
+    let bar=document.getElementById('sub-db-bar');
+    if(!bar){
+      bar=document.createElement('div');
+      bar.id='sub-db-bar'; bar.className='sub-bar'; bar.hidden=true;
+      bar.innerHTML='<span class="sub-db-txt"></span><button type="button" class="b sm" id="sub-db-renew">تجديد</button>';
+      document.body.prepend(bar);
+      document.getElementById('sub-db-renew').onclick=()=>{ if(window.subOpenBuy) window.subOpenBuy(); };
+    }
+    const hide=()=>{ bar.hidden=true; document.body.classList.remove('sub-has-bar'); };
+    const show=(txt,renew)=>{
+      bar.querySelector('.sub-db-txt').textContent=txt;
+      bar.querySelector('#sub-db-renew').hidden=!renew;
+      bar.hidden=false; document.body.classList.add('sub-has-bar');
+    };
+    if(!cached||!uid){ hide(); return; }
+    const d=daysLeft(cached.plan_expires);
+    if(cached.status==='pending'){ show('طلبك قيد المراجعة',false); return; }
+    if(d!==null && d<=0){ show('انتهى اشتراكك — يرجى التجديد',true); return; }
+    if(cached.status==='active' && d!==null && [5,4,3].includes(d)){
+      const k='sf_sub_warn_'+uid+'_'+d+'_'+ymd();
+      if(!load(k,null)){ save(k,1); show('بقي على اشتراكك '+d+' أيام — يرجى التجديد',true); return; }
+      /* ظهر اليوم بالفعل: يبقى مخفياً حتى الغد */
+    }
+    hide();
+  }
+
+  /* بطاقة الحالة بجانب قسم الاشتراك الموجود في الإعدادات */
+  function addCard(){
+    if(document.getElementById('subDbCard')) return;
+    const ref=document.getElementById('subExpInfo');
+    const anchor=ref&&ref.closest('.card');
+    if(!anchor) return;
+    const card=document.createElement('div');
+    card.className='card'; card.id='subDbCard';
+    card.innerHTML='<h2>'+ic('user')+' حالة الاشتراك</h2><div id="subDbInfo"></div>';
+    anchor.insertAdjacentElement('afterend',card);
+  }
+
+  addCard();
+  subDbRender();
+
+  /* التحديث: عند الدخول والجلسة والعودة للواجهة والاتصال وكل 60 ثانية */
+  try{
+    sb.auth.onAuthStateChange(ev=>{
+      if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED') subDbRefresh();
+      if(ev==='SIGNED_OUT'){ const b=document.getElementById('sub-db-bar'); if(b) b.hidden=true; }
+    });
+  }catch(e){}
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') subDbRefresh(); });
+  window.addEventListener('online',subDbRefresh);
+  setInterval(()=>{ currentUid().then(uid=>{ if(uid) subDbRefresh(); }); },60000);
+  window.subDbRefresh=subDbRefresh;
 })();
 </script>
 </body>
