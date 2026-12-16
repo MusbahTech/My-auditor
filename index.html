@@ -423,6 +423,40 @@ label[hidden]{display:none!important}
 #opsBody .tag.lk{background:color-mix(in srgb,var(--pr) 12%,transparent);color:var(--pr);display:inline-flex;align-items:center;gap:4px}
 #opsBody .tag.lk svg{width:12px;height:12px}
 #opsBody tr.lkrow td{background:color-mix(in srgb,var(--pr) 4%,transparent)}
+
+/* ===== المساعد: أدوات الواجهة (إضافات فقط) ===== */
+.agent-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 10px;font-size:12.5px;color:var(--mu)}
+.agent-bar label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.agent-bar input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;margin:0;accent-color:var(--pr)}
+.agent-bar .agent-stop{min-height:30px;padding:0 10px}
+.agent-speak{background:none;border:0;cursor:pointer;font-size:14px;padding:2px 4px;margin-inline-start:4px;color:var(--mu)}
+.agent-star{background:none;border:0;cursor:pointer;font-size:14px;padding:2px 6px;color:var(--mu)}
+.agent-star.on{color:#f59e0b}
+.agent-favs{margin:6px 10px 2px;border:1px solid var(--bd);border-radius:12px;padding:6px 8px;background:var(--bg)}
+.agent-favs[hidden]{display:none}
+.agent-favs summary{cursor:pointer;font-weight:700;font-size:13px;list-style:none}
+.agent-favs .agent-fi{display:flex;align-items:center;gap:6px;margin-top:6px}
+.agent-favs .agent-fi button.q{flex:1;text-align:start;min-height:34px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);padding:0 8px;font:inherit;font-size:12.5px;cursor:pointer}
+.agent-favs .agent-fi button.del{min-height:34px;border:0;background:none;cursor:pointer;color:var(--out)}
+.agent-sc{margin:0 10px 4px;border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:6px 8px;font-size:12.5px}
+.agent-sc[hidden]{display:none}
+.agent-sc div{padding:3px 0;color:var(--tx)}
+.agent-sc code{font-family:inherit;color:var(--pr);font-weight:700}
+.agent-cont{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.agent-cont[hidden]{display:none}
+.agent-cont.armed{border-color:var(--pr);color:var(--pr)}
+
+/* ===== جداول الردود داخل الشات: تتسع للفقاعة، وتمرّر أفقياً عند الحاجة ===== */
+.msg .msg-tbl{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border:1px solid var(--bd);border-radius:12px;margin:8px 0;padding:0 0 6px;background:var(--card);scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+.msg .msg-tbl::-webkit-scrollbar{height:6px}
+.msg .msg-tbl::-webkit-scrollbar-thumb{background:var(--bd);border-radius:6px}
+.msg .msg-tbl table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;line-height:1.35}
+.msg .msg-tbl th,.msg .msg-tbl td{padding:5px 7px;white-space:normal;word-break:normal;text-align:start;border-bottom:1px solid var(--bd);vertical-align:top}
+.msg .msg-tbl th{font-weight:700;color:var(--mu);background:var(--bg)}
+.msg .msg-tbl td:not(:first-child),.msg .msg-tbl th:not(:first-child){text-align:end}
+.msg .msg-tbl td{font-variant-numeric:tabular-nums}
+.msg .msg-tbl tr:last-child td{border-bottom:0}
+@media (max-width:600px){.msg .msg-tbl table{font-size:11.5px}.msg .msg-tbl th,.msg .msg-tbl td{padding:4px 5px}}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1770,6 +1804,25 @@ function kpiFilter(c){
  showTab('ops');renderOps();$('#fChip').scrollIntoView({behavior:'smooth',block:'center'})}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-kf]');if(c)return kpiFilter(c);if(e.target.closest('[data-fclr]')){fType='';fCat='';renderOps()}});
 /* أداة المساعد: filter_operations — تعبئة حقول التصفية وتطبيقها على جدول العمليات */
+function resolveRange(f,t){
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const valid=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||'').trim())?String(x).trim():'';
+  const today=new Date(), todayS=ymd(today);
+  const sc=x=>{
+    const k=String(x||'').trim().toLowerCase();
+    if(k==='today') return {from:todayS,to:todayS};
+    if(k==='this_week'){ const d=new Date(today); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return {from:ymd(d),to:todayS}; }
+    if(k==='this_month') return {from:ymd(new Date(today.getFullYear(),today.getMonth(),1)),to:todayS};
+    if(k==='last_30_days'){ const d=new Date(today); d.setDate(d.getDate()-29); return {from:ymd(d),to:todayS}; }
+    return null;
+  };
+  const a1=sc(f), a2=sc(t);
+  if(a1 && (!t || a2)) return {from:a1.from, to:a1.to};
+  if(a2 && !f) return {from:a2.from, to:a2.to};
+  let from=a1?a1.from:valid(f), to=a2?a2.to:valid(t);
+  if(from && to && from>to){ const x=from; from=to; to=x; }
+  return {from:from||'', to:to||''};
+}
 window.assistantFilter=function(a){
  a=a||{};
  fType='';fCat='';
@@ -1791,6 +1844,9 @@ window.assistantFilter=function(a){
  if(isFinite(mn)){$('#fMin').value=mn;parts.push('من '+fmt(mn));}
  if(isFinite(mx)){$('#fMax').value=mx;parts.push('إلى '+fmt(mx));}
  if(isFinite(mn)||isFinite(mx)){$('#adv').style.display='block'}
+const dr=resolveRange(a.date_from,a.date_to);
+if(dr.from){ $('#fFrom').value=dr.from; $('#adv').style.display='block'; parts.push('من '+dr.from); }
+if(dr.to){ $('#fTo').value=dr.to; $('#adv').style.display='block'; parts.push('إلى '+dr.to); }
  showTab('ops');renderOps();
  setTimeout(()=>{const t=document.querySelector('#opsBody');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})},120);
  return {count:filtered().length,desc:parts.join(' — ')||'بدون شروط'};
@@ -3274,8 +3330,10 @@ renderAll();
   /* ---------- أدوات المساعد (Function Calling) ---------- */
   const TOOLS = [
     {name:'filter_operations',
-     description:'تصفية جدول العمليات في تبويب العمليات وعرض النتيجة. استخدمها عندما يطلب المستخدم إظهار/تصفية/فلترة عمليات (مثل: "فلتر عمليات أحمد" أو "أظهر العمليات أكبر من مليون"). كل البارامترات اختيارية.',
+     description:'تصفية جدول العمليات في تبويب العمليات وعرض النتيجة. استخدمها عندما يطلب المستخدم إظهار/تصفية/فلترة عمليات (مثل: "فلتر عمليات أحمد" أو "أظهر العمليات أكبر من مليون"). كل البارامترات اختيارية. للفترات الزمنية (اليوم، هذا الأسبوع، هذا الشهر، آخر 30 يوماً، أو تاريخ محدد) استخدم date_from و date_to دائماً؛ الصيغة YYYY-MM-DD، ولا تعرض جدول العمليات يدوياً في الشات.',
      input_schema:{type:'object', properties:{
+        date_from:{type:'string', description:'بداية الفترة بصيغة YYYY-MM-DD، أو اختصار: today / this_week / this_month / last_30_days'},
+        date_to:{type:'string', description:'نهاية الفترة بصيغة YYYY-MM-DD (تُترك فارغة مع اختصار الفترة)'},
        party_name:{type:'string', description:'اسم الطرف الآخر (مرسل أو مستلم) كما ذكره المستخدم'},
        operation_type:{type:'string', enum:['in','out'], description:'in = وارد، out = صادر'},
        min_amount:{type:'number', description:'المبلغ الأدنى (رقم كامل، مثلاً مليون = 1000000)'},
@@ -3286,12 +3344,44 @@ renderAll();
        amount:{type:'number', description:'المبلغ'},
        receiver:{type:'string', description:'اسم المستلم (المحوَّل إليه)'},
        sender:{type:'string', description:'اسم المرسل (المحوِّل / حسابي)'},
-       date:{type:'string', description:'التاريخ بصيغة YYYY-MM-DD أو YYYY-MM-DD HH:mm، وإن لم يُذكر فاتركه فارغًا'}}}}
+       date:{type:'string', description:'التاريخ بصيغة YYYY-MM-DD أو YYYY-MM-DD HH:mm، وإن لم يُذكر فاتركه فارغًا'}}}},
+     {name:'reset_filters',
+      description:'إعادة كل فلاتر تبويب العمليات إلى الوضع الافتراضي (نفس زر «مسح الفلاتر»). استخدمها عند طلب مسح/إلغاء/إزالة الفلاتر.',
+      input_schema:{type:'object', properties:{}}},
+     {name:'navigate_to',
+      description:'الانتقال إلى تبويب من تبويبات التطبيق. استخدمها فقط عند طلب فتح/الذهاب/الانتقال إلى تبويب.',
+      input_schema:{type:'object', properties:{
+        target:{type:'string', enum:['ops','locks','match','set','adm'], description:'ops = العمليات، locks = سجل القفلات، match = مطابقة العمليات، set = الإعدادات والقوائم، adm = لوحة المدير'}},
+       required:['target']}}
   ];
-  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات أو تسجيل/إضافة عملية — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
+  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
   function runTool(name, inp){
+    console.log('AGENT TOOL', name, inp);
+    if(name === 'reset_filters'){
+      const b = document.getElementById('advClr'); if(b) b.click();
+      ['fAcc','fRec','fQ'].forEach(i=>{ const e=document.getElementById(i); if(e) e.value=''; });
+      fType=''; fCat=''; renderOps();
+      return '✅ أُعيدت الفلاتر إلى الوضع الافتراضي.';
+    }
+    if(name === 'navigate_to'){
+      const t = String((inp&&inp.target)||'');
+      const allowed = ['ops','locks','match','set','adm'];
+      if(!allowed.includes(t)) throw new Error('تبويب غير معروف: ' + t);
+      if(t === 'adm' && document.getElementById('admTab').style.display === 'none') throw new Error('لوحة المدير متاحة للمدير فقط.');
+      showTab(t);
+      return '✅ انتقلت إلى التبويب المطلوب.';
+    }
     if(name === 'filter_operations'){
       const r = window.assistantFilter(inp);
+      if(r.count === 0){
+        setTimeout(()=>{
+          const m = addMsg('a', 'لا توجد عمليات مطابقة لهذه الفلاتر (' + r.desc + ').');
+          const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'b g sm agent-reset'; rb.textContent = 'مسح الفلاتر';
+          rb.onclick = () => { runTool('reset_filters', {}); rb.disabled = true; };
+          m.appendChild(rb);
+        },0);
+        return '';
+      }
       closeChat();
       return '✅ تمت التصفية (' + r.desc + ') — النتائج: ' + r.count + ' عملية.';
     }
@@ -3329,6 +3419,7 @@ renderAll();
   let busy = false;
   async function send(q){
     q = String(q||'').trim();
+    if(window.agentExpand) q = window.agentExpand(q);
     if(!q || busy) return;
     busy = true;
     $('#chatSend').disabled = true;
@@ -3339,7 +3430,9 @@ renderAll();
     typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
     body.appendChild(typing); body.scrollTop = body.scrollHeight;
     try{
-      const res = await askWithTools(buildPrompt(q) + TOOL_HINT, 2000);
+      const agentCtx = window.agentCtxNote || '';
+      window.agentCtxNote = '';
+      const res = await askWithTools(buildPrompt(q) + TOOL_HINT + agentCtx, 2000);
       typing.remove();
       let ans = res.text;
       if(res.calls.length){
@@ -5134,6 +5227,140 @@ $('#subPaySave').onclick = () => {
   items.forEach(it=>sec.appendChild(it.c));
   /* بطاقة «الاشتراك» القديمة الفارغة تُخفى؛ بطاقة «حالة الاشتراك» تحلّ محلها */
   items.forEach(it=>{ if(it.t==='الاشتراك'){ it.c.hidden=true; } });
+})();
+</script>
+
+<script id="agent-js">
+/* ===== المساعد: القراءة الصوتية، المفضلة، استكمال آخر سؤال، الاختصارات ===== */
+(function(){
+  const LS=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}};
+  const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const chat=document.getElementById('chat'), body=document.getElementById('chatBody');
+  const sugg=document.getElementById('chatSugg'), input=document.getElementById('chatQ'), sendBtn=document.getElementById('chatSend');
+  if(!chat||!body||!sugg||!input||!sendBtn) return;
+  const hasTTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+
+  /* ---- 1) القراءة الصوتية ---- */
+  let auto=!!LS('sf_agent_tts',false);
+  let voice=null;
+  function pickVoice(){
+    if(!hasTTS) return;
+    const vs=speechSynthesis.getVoices()||[];
+    voice=vs.find(v=>/^ar[-_]SA/i.test(v.lang))||vs.find(v=>/^ar[-_]EG/i.test(v.lang))||vs.find(v=>/^ar/i.test(v.lang))||null;
+  }
+  if(hasTTS){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+  function stopSpeech(){ if(hasTTS) speechSynthesis.cancel(); }
+  function speak(text){
+    if(!hasTTS||!text) return;
+    stopSpeech();
+    const u=new SpeechSynthesisUtterance(String(text).slice(0,1500));
+    u.lang=voice?voice.lang:'ar'; if(voice) u.voice=voice;
+    speechSynthesis.speak(u);
+  }
+  let toggleEl=null, stopEl=null;
+  if(hasTTS){
+    const bar=document.createElement('div'); bar.className='agent-bar';
+    bar.innerHTML='<label><input type="checkbox" id="agentTts"> قراءة تلقائية</label><button type="button" class="b g sm agent-stop" id="agentStop" aria-label="إيقاف القراءة">⏹ إيقاف</button>';
+    chat.insertBefore(bar, body);
+    toggleEl=document.getElementById('agentTts'); stopEl=document.getElementById('agentStop');
+    toggleEl.checked=auto;
+    toggleEl.addEventListener('change',()=>{ auto=toggleEl.checked; SV('sf_agent_tts',auto); if(!auto) stopSpeech(); });
+    stopEl.addEventListener('click',stopSpeech);
+  }
+  /* إيقاف القراءة عند إغلاق الشات أو إرسال سؤال جديد */
+  new MutationObserver(()=>{ if(!chat.classList.contains('open')) stopSpeech(); }).observe(chat,{attributes:true,attributeFilter:['class']});
+  sendBtn.addEventListener('click',stopSpeech);
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') stopSpeech(); });
+
+  /* ---- 2) المفضلة ---- */
+  const favs=(()=>{const a=LS('sf_agent_favs',[]);return Array.isArray(a)?[...new Set(a.map(String))]:[];})();
+  const saveFavs=()=>SV('sf_agent_favs',favs);
+  const isFav=q=>favs.includes(q);
+  function toggleFav(q){
+    const i=favs.indexOf(q);
+    if(i>=0) favs.splice(i,1); else favs.push(q);
+    saveFavs(); renderFavs(); refreshStars();
+  }
+  const favBox=document.createElement('details'); favBox.className='agent-favs'; favBox.open=true;
+  favBox.innerHTML='<summary>⭐ المفضلة</summary><div class="agent-favList"></div>';
+  sugg.parentNode.insertBefore(favBox, sugg);
+  function renderFavs(){
+    const list=favBox.querySelector('.agentFavList, .agent-favList');
+    list.innerHTML='';
+    favBox.hidden=!favs.length;
+    favs.forEach(q=>{
+      const row=document.createElement('div'); row.className='agent-fi';
+      const b=document.createElement('button'); b.type='button'; b.className='q'; b.textContent=q;
+      b.addEventListener('click',()=>{ input.value=q; sendBtn.click(); });
+      const d=document.createElement('button'); d.type='button'; d.className='del'; d.textContent='🗑'; d.setAttribute('aria-label','إزالة من المفضلة');
+      d.addEventListener('click',()=>toggleFav(q));
+      row.append(b,d); list.appendChild(row);
+    });
+  }
+  function makeStar(q){
+    const st=document.createElement('button'); st.type='button'; st.className='agent-star';
+    st.dataset.fav=q; st.setAttribute('aria-label','إضافة إلى المفضلة');
+    st.addEventListener('click',e=>{ e.stopPropagation(); toggleFav(q); });
+    return st;
+  }
+  function refreshStars(){
+    document.querySelectorAll('.agent-star').forEach(st=>{
+      const on=isFav(st.dataset.fav); st.textContent=on?'★':'☆'; st.classList.toggle('on',on);
+    });
+  }
+  /* نجمة بجانب كل اقتراح (لا نغيّر الاقتراحات نفسها) */
+  sugg.querySelectorAll('button[data-q]').forEach(b=>{ sugg.insertBefore(makeStar(b.dataset.q), b.nextSibling); });
+  renderFavs(); refreshStars();
+
+  /* ---- 3) إضافة الردود: زر قراءة + نجمة للأسئلة + تذكّر آخر زوج ---- */
+  let lastQ='';
+  let lastPair=LS('sf_agent_last',null);
+  function decorate(node){
+    if(!node.classList||!node.classList.contains('msg')) return;
+    if(node.classList.contains('u')){
+      const q=node.textContent.trim();
+      lastQ=q;
+      if(!node.querySelector('.agent-star')){ const st=makeStar(q); node.appendChild(st); refreshStars(); }
+    }
+    if(node.classList.contains('a') && !node.classList.contains('err')){
+      const txt=node.textContent.trim();
+      if(hasTTS && !node.querySelector('.agent-speak')){
+        const sp=document.createElement('button'); sp.type='button'; sp.className='agent-speak'; sp.textContent='🔊'; sp.setAttribute('aria-label','قراءة الرد');
+        sp.addEventListener('click',()=>speak(txt));
+        node.appendChild(sp);
+      }
+      if(lastQ){
+        lastPair={q:lastQ, a:txt.slice(0,600)};
+        SV('sf_agent_last',lastPair); refreshCont();
+      }
+      if(auto) speak(txt);
+    }
+  }
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) decorate(n); }))).observe(body,{childList:true});
+  [...body.children].forEach(decorate);
+
+  /* ---- 4) استكمال آخر سؤال ---- */
+  const contBtn=document.createElement('button'); contBtn.type='button'; contBtn.className='agent-cont';
+  contBtn.textContent='↪ استكمال آخر سؤال'; contBtn.hidden=true;
+  sendBtn.parentNode.insertBefore(contBtn, sendBtn);
+  function refreshCont(){ contBtn.hidden=!(lastPair&&lastPair.q); }
+  contBtn.addEventListener('click',()=>{
+    if(!lastPair) return;
+    window.agentCtxNote='\n\n(سياق آخر سؤال: س = '+lastPair.q+' / جـ = '+lastPair.a+')';
+    contBtn.classList.add('armed'); contBtn.textContent='↪ مُرفق للسؤال التالي';
+    input.focus();
+  });
+  sendBtn.addEventListener('click',()=>{ contBtn.classList.remove('armed'); contBtn.textContent='↪ استكمال آخر سؤال'; });
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter'){ contBtn.classList.remove('armed'); contBtn.textContent='↪ استكمال آخر سؤال'; } });
+  refreshCont();
+
+  /* ---- 5) الاختصارات: /سقف … ---- */
+  const SC={'/سقف':'متبقي سقف التحويل لحساباتي','/أرصدة':'أرصدة الحسابات','/تقرير':'ملخص شهري لآخر 6 أشهر','/بدون_إشعار':'سجلات بدون إشعارات','/أكبر':'أكبر 5 عمليات صادرة'};
+  window.agentExpand=function(q){ const k=String(q||'').trim(); return Object.prototype.hasOwnProperty.call(SC,k)?SC[k]:q; };
+  const hintBox=document.createElement('div'); hintBox.className='agent-sc'; hintBox.hidden=true;
+  hintBox.innerHTML=Object.keys(SC).map(k=>'<div><code>'+k+'</code> — '+SC[k]+'</div>').join('');
+  sugg.parentNode.insertBefore(hintBox, sugg);
+  input.addEventListener('input',()=>{ hintBox.hidden=!input.value.trim().startsWith('/'); });
 })();
 </script>
 </body>
