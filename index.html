@@ -418,6 +418,11 @@ label[hidden]{display:none!important}
 .rcui-count{font-size:12.5px;color:var(--mu);margin:0 0 6px}
 .rcui-empty{font-size:13px;color:var(--mu);text-align:center;padding:14px 8px}
 .rq-wrap .rq-list{display:none!important}
+
+/* ===== نتائج البحث: العمليات المقفلة (قراءة فقط) ===== */
+#opsBody .tag.lk{background:color-mix(in srgb,var(--pr) 12%,transparent);color:var(--pr);display:inline-flex;align-items:center;gap:4px}
+#opsBody .tag.lk svg{width:12px;height:12px}
+#opsBody tr.lkrow td{background:color-mix(in srgb,var(--pr) 4%,transparent)}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1670,19 +1675,30 @@ document.addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.
 
 function other(o){return o.type==='in'?esc(o.from||'—'):`${esc(o.toName||'—')}<br><small style="color:var(--mu)">${esc(o.to)}</small>`}
 let fType='',fCat='';
+/* يشمل البحث العمليات المقفلة عند وجود بحث/فلتر نشط فقط؛ بدونهما يبقى العرض كما هو */
+function searchMerged(){
+  const v=id=>{const e=$('#'+id);return e?e.value.trim():''};
+  return !!(v('fAcc')||v('fRec')||v('fQ')||v('fDay')||v('fFrom')||v('fTo')||v('fMin')||v('fMax')||v('fAmt')||v('fRef')||v('fBatch')||fType||fCat);
+}
 function filtered(ignoreCard){
  const v=id=>{const e=$('#'+id);return e?e.value.trim():''},fa=v('fAcc'),fr=v('fRec'),q=v('fQ').toLowerCase(),day=v('fDay'),df=v('fFrom'),dt=v('fTo'),mn=parseFloat(v('fMin')),mx=parseFloat(v('fMax')),am=parseFloat(v('fAmt')),rf=v('fRef').toLowerCase(),bt=v('fBatch');
- return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return !o.lockId&&(ignoreCard||!fType||o.type===fType)&&(ignoreCard||!fCat||cat(o)===fCat)&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
+ const mg=searchMerged();
+ return sorted(D.ops).filter(o=>{const d=o.date.slice(0,10);return (mg||!o.lockId)&&(ignoreCard||!fType||o.type===fType)&&(ignoreCard||!fCat||cat(o)===fCat)&&(!fa||o.acct===fa)&&(!fr||(o.type==='out'&&o.to===fr))&&(!q||[o.ref,o.note,o.toName,o.to,o.from].join(' ').toLowerCase().includes(q))&&(!day||d===day)&&(!df||d>=df)&&(!dt||d<=dt)&&(isNaN(mn)||o.amount>=mn)&&(isNaN(mx)||o.amount<=mx)&&(isNaN(am)||Math.abs(o.amount-am)<0.005)&&(!rf||String(o.ref).toLowerCase().includes(rf))&&(!bt||(bt==='cur')===cur(o))});
 }
 function renderOps(){
  const sel=(id,obj,all,lab)=>{const el=$(id),v=el.value;el.innerHTML=`<option value="">${all}</option>`+Object.keys(obj).map(k=>`<option value="${k}">${esc(lab(k))}</option>`).join('');if(v&&obj[v])el.value=v};
  sel('#fAcc',D.mine,'كل حساباتي',an);sel('#fRec',D.rec,'كل المستلمين',k=>(D.rec[k].name||'—')+' — '+k);
  const l=filtered(),n=['fDay','fFrom','fTo','fMin','fMax','fAmt','fRef','fBatch'].filter(i=>{const e=$('#'+i);return e&&e.value.trim()}).length;
  $('#advBtn').innerHTML=ic('filter')+' تصفية متقدمة'+(n?` <span class="tag">${n}</span>`:'');
- const lt=filtered(true).filter(cur),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
+ const mgT=searchMerged();const lt=filtered(true).filter(o=>cur(o)||(mgT&&o.lockId)),ti=lt.filter(o=>o.type==='in').reduce((s,o)=>s+o.amount,0),to=lt.filter(o=>o.type==='out').reduce((s,o)=>s+o.amount,0);
  renderAccTot();$('#tot').innerHTML=kpi('blue','list','عدد النتائج',lt.length,'','عدد العمليات المعروضة (الدفعة الحالية)','data-kf="all"')+kpi('green','arrow','إجمالي الوارد','<span dir="ltr">'+fmt(ti)+'</span>','','مجموع المبالغ المستلمة (SDG)','data-kf="in"')+kpi('red','trend','إجمالي الصادر','<span dir="ltr">'+fmt(to)+'</span>','','مجموع المبالغ المحوَّلة (SDG)','data-kf="out"')+kpi('slate','archive','صافي الدفعة',money(ti-to),ti-to<0?'n-rd':'n-go','الوارد ناقص الصادر','data-kf="all"');
- const gm={};l.forEach(o=>{if(o.grp)(gm[o.grp]=gm[o.grp]||[]).push(o)});const seen={};
- const rowOf=o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}" title="حذف" aria-label="حذف">${ic('trash')} حذف</button></td></tr>`;
+ const gm={};l.forEach(o=>{if(o.grp&&!o.lockId)(gm[o.grp]=gm[o.grp]||[]).push(o)});const seen={};
+ const rowOfOld=o=>`<tr data-op="${o.id}" style="${cur(o)?'':'opacity:.65'}"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${esc(o.ref)||'—'}</td><td class="n">${esc(o.note)||'—'}</td><td><button class="i d" data-act="delOp" data-id="${o.id}" title="حذف" aria-label="حذف">${ic('trash')} حذف</button></td></tr>`;
+ const rowOf=o=>{ if(!o.lockId) return rowOfOld(o);
+   return rowOfOld(o)
+     .replace('<tr data-op="','<tr class="lkrow" data-op="')
+     .replace(/<span class="tag ar">مؤرشف[^<]*<\/span>/,'<span class="tag lk">'+ic('lock')+' مقفلة</span>')
+     .replace(/<button class="i d" data-act="delOp"[\s\S]*?<\/button>/,'<span class="tag">للعرض فقط</span>'); };
  /* سجل أب واحد لكل إشعار (صورة) يحوي عدة عمليات */
  const grpRow=g=>{const o=g[0],tot=g.reduce((s,x)=>s+x.amount,0),miss=g.filter(x=>!x.ref).length;
   return `<tr class="grp" data-grp="${esc(o.grp)}" style="${cur(o)?'':'opacity:.65'}" title="اضغط لعرض تفاصيل العمليات"><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${ic('image')} إشعار متعدد العمليات (${g.length})</td><td class="${o.type}" dir="ltr" style="text-align:right">${o.type==='in'?'+':'−'}${fmt(tot)}</td><td>${o.type==='out'?catLbl(cat(o)):'—'}</td><td>${cur(o)?'<span class="tag cu">الدفعة الحالية</span>':`<span class="tag ar">مؤرشف #${o.batch||1}</span>`}</td><td>${miss?`<span class="tag pv">${miss} بلا رقم</span>`:'—'}</td><td class="n">اضغط للتفاصيل</td><td>${ic('eye')}</td></tr>`};
