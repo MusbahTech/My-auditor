@@ -424,6 +424,8 @@ label[hidden]{display:none!important}
 #opsBody .tag.lk svg{width:12px;height:12px}
 #opsBody tr.lkrow td{background:color-mix(in srgb,var(--pr) 4%,transparent)}
 
+/* ===== المساعد: شريط النتائج المؤقت داخل المعرض ===== */
+.agent-shelf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--pr) 10%,var(--card));color:var(--pr);font-size:13px;font-weight:700}
 /* ===== المساعد: مساحة للزر العائم على الجوال ===== */
 @media (max-width:600px){body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 /* ===== المساعد: حالة مصغّرة ===== */
@@ -3404,7 +3406,10 @@ renderAll();
      {name:'aggregate_save_batch', description:'حفظ الدفعة الحالية في تجميع المبالغ السريع (يطلب الاسم من المستخدم في نافذة الحفظ).', input_schema:{type:'object', properties:{name:{type:'string'}}}},
      {name:'scroll_to', description:'التمرير إلى قسم معروف في التطبيق.', input_schema:{type:'object', properties:{section:{type:'string', enum:['ops','gallery','match','locks','settings']}}, required:['section']}},
      {name:'set_theme', description:'تغيير مظهر التطبيق إلى نهاري أو ليلي.', input_schema:{type:'object', properties:{mode:{type:'string', enum:['light','dark']}}, required:['mode']}},
-     {name:'clear_chat', description:'مسح رسائل المساعد فقط (لا يمس البيانات).', input_schema:{type:'object', properties:{}}}
+     {name:'clear_chat', description:'مسح رسائل المساعد فقط (لا يمس البيانات).', input_schema:{type:'object', properties:{}}},
+     {name:'select_stored_images', description:'عرض صور محددة من المعرض داخل تبويب العمليات (حسب المعرّفات أو الفلاتر: المحوّل إليه، الحالة، المبلغ، التاريخ).', input_schema:{type:'object', properties:{ids:{type:'array', items:{type:'string'}}, recipient:{type:'string'}, status:{type:'string', enum:['ok','dup','fail']}, min_amount:{type:'number'}, max_amount:{type:'number'}, date_from:{type:'string'}, date_to:{type:'string'}}}},
+     {name:'open_modal', description:'فتح نافذة من النوافذ المسموحة فقط: imgDlg (يتطلب imageId)، inDlg (يتطلب groupId أو بيانات عملية)، lockDlg، voiceDlg، admDlg (للمدير).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}, args:{type:'object'}}, required:['name']}},
+     {name:'close_modal', description:'إغلاق نافذة مفتوحة من النوافذ المسموحة (أو أعلاها إن لم يُحدَّد اسم).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}}}}
   ];
   const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. أنت وكيل داخل تطبيق المدقق المالي. نفّذ الأوامر عبر الأدوات المتاحة وتنقّل بين التبويبات دون إغلاق المحادثة. إن احتاج الأمر لخطوات متعددة فنفّذها بالترتيب في نفس الدور. لا تنفّذ حذفاً أو رفعاً لأكثر من خمس صور إلا بعد تأكيد المستخدم. في نهاية كل رد أضف سطراً يبدأ بالوسم [صوت] متبوعاً بجملة أو جملتين قصيرتين (25 إلى 35 كلمة) تلخص الجواب بالأرقام الأساسية فقط، بعربية فصيحة بسيطة، دون جداول أو رموز Markdown، وتُكتب المبالغ بالكلمات العربية الكاملة مثل تسعمائة وخمسة وأربعون ألفاً أو ثمانية ملايين وثمانمائة وأربعة آلاف، بلا أرقام خام ولا رموز عملات ولا فواصل عشرية. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
   function runTool(name, inp){
@@ -3523,6 +3528,7 @@ renderAll();
   }
 
   window.agentClearHistory = () => { history.length = 0; };
+  window.agentRunBase = (n, i) => runTool(n, i);
   let busy = false;
   async function send(q){
     q = String(q||'').trim();
@@ -5513,10 +5519,11 @@ $('#subPaySave').onclick = () => {
   const saveChat = () => {
     clearTimeout(saveT);
     saveT = setTimeout(() => {
-      const arr = [...body.querySelectorAll(':scope > .msg')].slice(-40).map(m => {
+      if(window.agentTransientNext){ const as = body.querySelectorAll(':scope > .msg.a'); const last = as[as.length-1]; if(last){ last.dataset.transient = '1'; window.agentTransientNext = false; } }
+      const arr = [...body.querySelectorAll(':scope > .msg:not([data-transient])')].slice(-40).map(m => {
         const c = m.cloneNode(true); c.querySelectorAll('button,.msg-tbl').forEach(e => e.remove());
         return {r: m.classList.contains('u') ? 'u' : 'a', t: c.textContent.trim()};
-      }).filter(x => x.t && !x.t.includes('مُسحت رسائل المساعد'));
+      }).filter(x => x.t);
       try{ localStorage.setItem('sf_agent_chat', JSON.stringify(arr)); }catch(e){}
     }, 300);
   };
@@ -5662,12 +5669,12 @@ $('#subPaySave').onclick = () => {
   const TABS = {ops:'ops', gallery:'ops', match:'match', locks:'locks', settings:'set'};
   const T = {};
 
-  T.list_stored_images = a => {
-    const st = a.status || 'all', lim = Math.min(Math.max(Number(a.limit)||20,1),100);
+  function agentFilterImgs(a){
+    const st = a.status || 'all';
     let rows = (D.imgs||[]).filter(r => st === 'all' || r.status === st);
     rows = rows.filter(r => {
       const o = opOf(r);
-      if(!o) return true;
+      if(!o) return !(a.recipient || a.sender || a.min_amount || a.max_amount);
       if(a.recipient && !String((o.toName||'')+' '+(o.to||'')).includes(a.recipient)) return false;
       if(a.sender && !String((o.fromName||'')+' '+(o.from||'')).includes(a.sender)) return false;
       if(a.min_amount && Number(o.amount) < Number(a.min_amount)) return false;
@@ -5676,6 +5683,11 @@ $('#subPaySave').onclick = () => {
     });
     if(a.date_from) rows = rows.filter(r => dayOf(r) >= a.date_from);
     if(a.date_to) rows = rows.filter(r => dayOf(r) <= a.date_to);
+    return rows;
+  }
+  T.list_stored_images = a => {
+    const lim = Math.min(Math.max(Number(a.limit)||20,1),100);
+    const rows = agentFilterImgs(a);
     const unlinked = rows.some(r => !opOf(r));
     const lines = rows.slice(0, 10).map(r => {
       const o = opOf(r);
@@ -5782,13 +5794,110 @@ $('#subPaySave').onclick = () => {
     return '✅ الوضع الآن: ' + (a.mode === 'dark' ? 'ليلي' : 'نهاري') + '.';
   };
 
+
+  /* ---- select_stored_images: شريط مؤقت داخل المعرض (لا يُحفظ) ---- */
+  let agentShelf = null;
+  function clearShelf(restore){
+    if(!agentShelf) return;
+    const prev = agentShelf.prev; agentShelf = null;
+    const bar = document.getElementById('agent-shelf-bar'); if(bar) bar.remove();
+    if(restore){ galOn = prev.galOn; gf = prev.gf; }
+    if(typeof renderGallery === 'function') renderGallery();
+  }
+  function applyShelf(){
+    if(!agentShelf) return;
+    const card = document.getElementById('galCard'), grid = document.getElementById('galGrid');
+    if(!card || !grid) return;
+    let bar = document.getElementById('agent-shelf-bar');
+    if(!bar){
+      bar = document.createElement('div'); bar.id = 'agent-shelf-bar'; bar.className = 'agent-shelf';
+      bar.innerHTML = '<span></span><button type="button" class="b g sm agent-showall">إظهار الكل</button>';
+      bar.querySelector('.agent-showall').addEventListener('click', () => clearShelf(true));
+      grid.parentNode.insertBefore(bar, grid);
+    }
+    bar.querySelector('span').textContent = 'نتائج المساعد: ' + agentShelf.ids.size + ' صورة';
+    grid.querySelectorAll('.gi[data-gid]').forEach(el => { el.style.display = agentShelf.ids.has(el.dataset.gid) ? '' : 'none'; });
+  }
+  const baseRG = window.renderGallery;
+  if(typeof baseRG === 'function'){
+    window.renderGallery = async function(){ const r = await baseRG.apply(this, arguments); applyShelf(); return r; };
+  }
+  /* اختيار فلتر آخر من المعرض ينهي الشريط */
+  document.addEventListener('click', e => { if(agentShelf && e.target.closest && e.target.closest('[data-act="gal"]')) clearShelf(false); }, true);
+
+  T.select_stored_images = async a => {
+    const ids = (Array.isArray(a.ids) && a.ids.length) ? a.ids.map(String) : agentFilterImgs(a).map(r => r.id);
+    if(!ids.length) return 'لا توجد صور مطابقة لهذه الفلاتر.';
+    const recs = (D.imgs||[]).filter(r => ids.includes(r.id));
+    showTab('ops');
+    const card = document.getElementById('galCard');
+    if(card && card.classList.contains('collapsed')){ const t = document.getElementById('galToggle'); if(t) t.click(); }
+    agentShelf = {ids: new Set(ids), prev: {galOn: galOn, gf: gf}};
+    galOn = true; gf = '';
+    if(typeof renderGallery === 'function') await renderGallery();
+    if(card) card.scrollIntoView({behavior: 'smooth', block: 'start'});
+    const top = recs.slice(0, 5).map(r => (r.name || r.ref || 'صورة') + (opOf(r) ? ' — ' + fmt(opOf(r).amount) : ''));
+    return '✅ عُرض ' + ids.length + ' صورة في المعرض' + (top.length ? '\n' + top.map(x => '• ' + x).join('\n') : '') + (recs.some(r => !opOf(r)) ? '\n(بعضها غير مرتبط ببيانات عملية)' : '');
+  };
+
+  /* ---- النوافذ المسموحة فقط ---- */
+  const MODALS = ['imgDlg','inDlg','lockDlg','voiceDlg','admDlg'];
+  const isOpenEl = el => !!el && (el.style.display === 'flex' || el.style.display === 'block');
+  T.open_modal = async a => {
+    const name = String(a.name || ''), args = a.args || {};
+    if(!MODALS.includes(name)) return '✖ نافذة غير مسموحة: ' + name;
+    if(name === 'imgDlg'){
+      const id = args.imageId ? String(args.imageId) : '';
+      if(!id) return 'حدّد الصورة المراد فتحها (imageId) قبل فتح نافذة الصورة.';
+      const r = (D.imgs||[]).find(x => x.id === id);
+      if(!r) return '✖ لا توجد صورة بهذا المعرّف.';
+      await openRec(id);
+      return '✅ فُتحت الصورة.';
+    }
+    if(name === 'inDlg'){
+      if(args.groupId){ await openGrp(String(args.groupId)); return '✅ فُتحت تفاصيل المجموعة.'; }
+      if(args.amount || args.party || args.direction) return runToolLegacy('open_add_operation_form', args);
+      return 'نافذة تفاصيل الوارد تحتاج مجموعة محددة (groupId). لإضافة عملية استخدم أداة إضافة العملية.';
+    }
+    if(name === 'lockDlg'){
+      if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+      openLock(); return '✅ فُتحت نافذة قفل الجرد.';
+    }
+    if(name === 'voiceDlg'){
+      if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+      openVoice(); return '✅ فُتحت نافذة الإدخال الصوتي.';
+    }
+    if(name === 'admDlg'){
+      const em = String((typeof ME !== 'undefined' && ME && ME.email) || '').toLowerCase();
+      const adm = !!em && SUB_CONFIG.admins.map(x => String(x).toLowerCase()).includes(em);
+      if(!adm) return '✖ لوحة المدير للمدير فقط.';
+      return 'نافذة المدير تُفتح بتحديد مستخدم من لوحة المدير نفسها.';
+    }
+    return '✖ نافذة غير معروفة.';
+  };
+  const CLOSERS = {
+    imgDlg: () => { if(typeof closeImg === 'function') closeImg(); },
+    inDlg: () => { const b = document.getElementById('inClose'); if(b) b.click(); },
+    lockDlg: () => { const b = document.getElementById('lockNo'); if(b) b.click(); },
+    voiceDlg: () => { const b = document.getElementById('vCancel'); if(b) b.click(); },
+    admDlg: () => { const b = document.getElementById('eNo'); if(b) b.click(); }
+  };
+  T.close_modal = a => {
+    const name = a.name ? String(a.name) : MODALS.find(n => isOpenEl(document.getElementById(n)));
+    if(!name || !MODALS.includes(name)) return 'لا توجد نافذة مفتوحة من القائمة المسموحة.';
+    CLOSERS[name](); return '✅ أُغلقت النافذة.';
+  };
+
   T.clear_chat = () => {
     document.querySelectorAll('#chatBody > .msg, #chatBody > .agent-steps').forEach(e => e.remove());
     if(window.agentClearHistory) window.agentClearHistory();
+    window.agentTransientNext = true;
+    clearShelf(false);
     try{ localStorage.removeItem('sf_agent_chat'); }catch(e){}
     return '✅ مُسحت رسائل المساعد.';
   };
 
+  function runToolLegacy(name, inp){ return window.agentRunBase ? window.agentRunBase(name, inp) : 'تعذّر تنفيذ الأمر.'; }
   window.agentExtTool = function(name, inp){
     const f = T[name];
     if(!f) return undefined;
