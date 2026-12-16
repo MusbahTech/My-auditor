@@ -424,6 +424,18 @@ label[hidden]{display:none!important}
 #opsBody .tag.lk svg{width:12px;height:12px}
 #opsBody tr.lkrow td{background:color-mix(in srgb,var(--pr) 4%,transparent)}
 
+/* ===== المساعد: شريط النتائج المؤقت داخل المعرض ===== */
+.agent-shelf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--pr) 10%,var(--card));color:var(--pr);font-size:13px;font-weight:700}
+/* ===== المساعد: مساحة للزر العائم على الجوال ===== */
+@media (max-width:600px){body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+/* ===== المساعد: حالة مصغّرة ===== */
+#chat.agent-mini .chat-body,#chat.agent-mini .chat-sugg,#chat.agent-mini .chat-in,#chat.agent-mini .agent-bar,#chat.agent-mini .agent-favs,#chat.agent-mini .agent-sc,#chat.agent-mini .agent-speaking{display:none!important}
+#chat.agent-mini{height:auto!important;max-height:none!important}
+#chat .agent-status{display:none;font-size:12.5px;color:var(--pr);font-weight:700;margin-inline-start:auto;margin-inline-end:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat.agent-mini .agent-status{display:block}
+#agentMin{min-height:34px;min-width:34px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);cursor:pointer;font-size:16px}
+.agent-steps{margin:4px 10px;font-size:12.5px;color:var(--mu)}
+.agent-step-line{padding:2px 0}
 /* ===== المساعد: أدوات الواجهة (إضافات فقط) ===== */
 .agent-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 10px;font-size:12.5px;color:var(--mu)}
 .agent-bar label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
@@ -479,6 +491,16 @@ label[hidden]{display:none!important}
 #chat .chat-in>.agent-cont{grid-area:cont;min-width:0;height:44px;min-height:44px;border-radius:12px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
 #chat .chat-in>#chatMic{grid-area:mic;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;padding:0;margin:0;box-sizing:border-box}
 #chat .chat-in>.agent-cont[hidden]{display:none}
+
+/* ===== جداول المساعد: صفوف مريحة، فواصل رفيعة، بلا إطار ثقيل ولا ارتفاع محدود ===== */
+.msg .msg-tbl{display:block;max-width:100%;max-height:none;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;border:0;border-radius:0;background:transparent;margin:10px 0;padding:0}
+.msg .msg-tbl table{width:max-content;min-width:100%;border-collapse:collapse;font-size:13px;line-height:1.5}
+.msg .msg-tbl th,.msg .msg-tbl td{white-space:nowrap;padding:12px 10px;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent);text-align:start;vertical-align:middle}
+.msg .msg-tbl th{position:static;background:transparent;color:var(--mu);font-size:12px;font-weight:600;padding-top:6px}
+.msg .msg-tbl td{color:var(--tx)}
+.msg .msg-tbl td:first-child{font-weight:600}
+.msg .msg-tbl td:not(:first-child),.msg .msg-tbl th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums}
+.msg .msg-tbl tr:last-child td{border-bottom:0}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -2177,7 +2199,7 @@ function startApp(){
  clearInterval(admTimer);if(adm){admRefresh();admTimer=setInterval(admRefresh,30000)}}
 function resetSession(){
  clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;admF='';
- window.revReset&&window.revReset();subReset();SUB_ST=null;UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
+ window.revReset&&window.revReset();subReset();SUB_ST=null;localStorage.removeItem('sf_agent_chat');UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
  $('#me').textContent='';$('#logout').style.display='none';$('#admTab').style.display='none';$('#gate').style.display='none';$('#admDlg').style.display='none';
  $('#auth').style.display='flex';aShow('client');try{renderAll();showTab('ops')}catch(e){}}
 async function logout(){try{if(cloudT){clearTimeout(cloudT);cloudT=null;await cloudSave()}}catch(e){}try{await sb.auth.signOut()}catch(e){}resetSession()}
@@ -3202,7 +3224,7 @@ renderAll();
   /* ================= 2) المساعد المالي ================= */
   const fab = $('#fab'), chat = $('#chat'), body = $('#chatBody');
   const tabOps = document.getElementById('tab-ops');
-  const syncFab = () => { const on = tabOps && tabOps.classList.contains('on'); fab.style.display = on ? 'flex' : 'none'; if(!on) closeChat(); };
+  const syncFab = () => { fab.style.display = 'flex'; };
   if(tabOps) new MutationObserver(syncFab).observe(tabOps, {attributes:true, attributeFilter:['class']});
   syncFab();
 
@@ -3374,10 +3396,24 @@ renderAll();
       description:'الانتقال إلى تبويب من تبويبات التطبيق. استخدمها فقط عند طلب فتح/الذهاب/الانتقال إلى تبويب.',
       input_schema:{type:'object', properties:{
         target:{type:'string', enum:['ops','locks','match','set','adm'], description:'ops = العمليات، locks = سجل القفلات، match = مطابقة العمليات، set = الإعدادات والقوائم، adm = لوحة المدير'}},
-       required:['target']}}
+       required:['target']}},
+     {name:'list_stored_images', description:'عرض الصور المخزّنة في التطبيق (المعرض) مع فلترة اختيارية بالحالة (ok, dup, fail, all).', input_schema:{type:'object', properties:{status:{type:'string', enum:['ok','dup','fail','all']}, limit:{type:'number'}}}},
+     {name:'get_last_uploaded_image', description:'إعادة اسم وتاريخ آخر صورة رُفعت في التطبيق.', input_schema:{type:'object', properties:{}}},
+     {name:'retry_failed_images', description:'إعادة محاولة استخراج الصور الفاشلة. استخدمها عند طلب إعادة المحاولة.', input_schema:{type:'object', properties:{all:{type:'boolean'}, ids:{type:'array', items:{type:'string'}}}}},
+     {name:'delete_images', description:'حذف الصور المكررة (dup) أو غير الناجحة (fail) فقط بعد تأكيد المستخدم. لا تحذف الصور الناجحة أبداً.', input_schema:{type:'object', properties:{status:{type:'string', enum:['dup','fail']}, ids:{type:'array', items:{type:'string'}}}, required:['status']}},
+     {name:'aggregate_open', description:'فتح تبويب تجميع المبالغ السريع.', input_schema:{type:'object', properties:{}}},
+     {name:'aggregate_new_batch', description:'بدء دفعة جديدة في تجميع المبالغ السريع.', input_schema:{type:'object', properties:{}}},
+     {name:'aggregate_save_batch', description:'حفظ الدفعة الحالية في تجميع المبالغ السريع (يطلب الاسم من المستخدم في نافذة الحفظ).', input_schema:{type:'object', properties:{name:{type:'string'}}}},
+     {name:'scroll_to', description:'التمرير إلى قسم معروف في التطبيق.', input_schema:{type:'object', properties:{section:{type:'string', enum:['ops','gallery','match','locks','settings']}}, required:['section']}},
+     {name:'set_theme', description:'تغيير مظهر التطبيق إلى نهاري أو ليلي.', input_schema:{type:'object', properties:{mode:{type:'string', enum:['light','dark']}}, required:['mode']}},
+     {name:'clear_chat', description:'مسح رسائل المساعد فقط (لا يمس البيانات).', input_schema:{type:'object', properties:{}}},
+     {name:'select_stored_images', description:'عرض صور محددة من المعرض داخل تبويب العمليات (حسب المعرّفات أو الفلاتر: المحوّل إليه، الحالة، المبلغ، التاريخ).', input_schema:{type:'object', properties:{ids:{type:'array', items:{type:'string'}}, recipient:{type:'string'}, status:{type:'string', enum:['ok','dup','fail']}, min_amount:{type:'number'}, max_amount:{type:'number'}, date_from:{type:'string'}, date_to:{type:'string'}}}},
+     {name:'open_modal', description:'فتح نافذة من النوافذ المسموحة فقط: imgDlg (يتطلب imageId)، inDlg (يتطلب groupId أو بيانات عملية)، lockDlg، voiceDlg، admDlg (للمدير).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}, args:{type:'object'}}, required:['name']}},
+     {name:'close_modal', description:'إغلاق نافذة مفتوحة من النوافذ المسموحة (أو أعلاها إن لم يُحدَّد اسم).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}}}}
   ];
-  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. في نهاية كل رد أضف سطراً يبدأ بالوسم [صوت] متبوعاً بجملة أو جملتين قصيرتين (25 إلى 35 كلمة) تلخص الجواب بالأرقام الأساسية فقط، بعربية فصيحة بسيطة، دون جداول أو رموز Markdown، وتُكتب الأرقام منطوقة مختصرة مثل حوالي 16 مليون. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
+  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. أنت وكيل داخل تطبيق المدقق المالي. نفّذ الأوامر عبر الأدوات المتاحة وتنقّل بين التبويبات دون إغلاق المحادثة. إن احتاج الأمر لخطوات متعددة فنفّذها بالترتيب في نفس الدور. لا تنفّذ حذفاً أو رفعاً لأكثر من خمس صور إلا بعد تأكيد المستخدم. في نهاية كل رد أضف سطراً يبدأ بالوسم [صوت] متبوعاً بجملة أو جملتين قصيرتين (25 إلى 35 كلمة) تلخص الجواب بالأرقام الأساسية فقط، بعربية فصيحة بسيطة، دون جداول أو رموز Markdown، وتُكتب المبالغ بالكلمات العربية الكاملة مثل تسعمائة وخمسة وأربعون ألفاً أو ثمانية ملايين وثمانمائة وأربعة آلاف، بلا أرقام خام ولا رموز عملات ولا فواصل عشرية. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
   function runTool(name, inp){
+    if(window.agentExtTool){ const x = window.agentExtTool(name, inp); if(x !== undefined) return x; }
     console.log('AGENT TOOL', name, inp);
     if(name === 'reset_filters'){
       const b = document.getElementById('advClr'); if(b) b.click();
@@ -3438,6 +3474,61 @@ renderAll();
     };
   }
 
+  const AGENT_MAX = 8;
+  let stepBox = null;
+  function agentLine(icon, name){
+    if(!stepBox){ stepBox = document.createElement('div'); stepBox.className = 'agent-steps'; body.appendChild(stepBox); }
+    const l = document.createElement('div'); l.className = 'agent-step-line';
+    l.textContent = icon + ' ' + name; stepBox.appendChild(l); body.scrollTop = body.scrollHeight;
+    return l;
+  }
+  async function apiMessages(messages, maxTokens){
+    let r;
+    try{
+      r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, tools:TOOLS, messages})});
+    }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(apiReason(r.status, j));
+    return j;
+  }
+  async function runAgentLoop(prompt, maxTokens){
+    stepBox = null;
+    if(SAMPLE || !S.claudeKey || /[^\x21-\x7E]/.test(S.claudeKey)) return askWithTools(prompt, maxTokens);
+    const messages = [{role:'user', content:[{type:'text', text:prompt}]}];
+    const notes = [];
+    let lastSig = '';
+    for(let step = 0; step < AGENT_MAX; step++){
+      const j = await apiMessages(messages, maxTokens);
+      const blocks = j.content || [];
+      const t = blocks.filter(c=>c.type==='text').map(c=>c.text||'').join('').trim();
+      const uses = blocks.filter(c=>c.type==='tool_use');
+      if(!uses.length) return {text: t, calls: [], notes};
+      messages.push({role:'assistant', content: blocks});
+      const results = [];
+      for(const u of uses){
+        const sig = u.name + JSON.stringify(u.input || {});
+        if(sig === lastSig){
+          notes.push('توقفت لتجنب تكرار الأمر.');
+          return {text: '', calls: [], notes};
+        }
+        lastSig = sig;
+        console.log('AGENT STEP', step + 1, u.name);
+        if(window.agentSetStatus) window.agentSetStatus('ينفّذ: ' + u.name);
+        const line = agentLine('…', u.name);
+        let out;
+        try{ out = (await runTool(u.name, u.input || {})) || 'تم'; line.textContent = '✔ ' + u.name; }
+        catch(e){ out = 'تعذّر تنفيذ الأمر: ' + (e.message || e); line.textContent = '✖ ' + u.name; }
+        notes.push(out);
+        results.push({type:'tool_result', tool_use_id: u.id, content: String(out)});
+      }
+      messages.push({role:'user', content: results});
+    }
+    notes.push('توقفت بعد ' + AGENT_MAX + ' خطوات.');
+    return {text: '', calls: [], notes};
+  }
+
+  window.agentClearHistory = () => { history.length = 0; };
+  window.agentRunBase = (n, i) => runTool(n, i);
   let busy = false;
   async function send(q){
     q = String(q||'').trim();
@@ -3454,9 +3545,10 @@ renderAll();
     try{
       const agentCtx = window.agentCtxNote || '';
       window.agentCtxNote = '';
-      const res = await askWithTools(buildPrompt(q) + TOOL_HINT + agentCtx, 2000);
+      const res = await runAgentLoop(buildPrompt(q) + TOOL_HINT + agentCtx, 2000);
       typing.remove();
       let ans = res.text;
+      if(res.notes && res.notes.length) ans = (ans ? ans + '\n' : '') + res.notes.join('\n');
       if(res.calls.length){
         const notes = [];
         for(const c of res.calls){
@@ -3480,7 +3572,10 @@ renderAll();
   $('#chatSend').onclick = () => send($('#chatQ').value);
   $('#chatQ').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); send($('#chatQ').value); } });
   document.querySelectorAll('#chatSugg button').forEach(b=>b.onclick = () => send(b.dataset.q));
-  addMsg('a', 'مرحبًا! اسألني عن عملياتك، مثل: كم إجمالي مصاريفي هذا الشهر؟ أو ما هي أكبر 5 عمليات صادرة؟');
+  let savedChat = null;
+  try{ savedChat = JSON.parse(localStorage.getItem('sf_agent_chat') || 'null'); }catch(e){}
+  if(Array.isArray(savedChat) && savedChat.length){ savedChat.forEach(m => addMsg(m.r === 'u' ? 'u' : 'a', String(m.t || ''))); }
+  else addMsg('a', 'مرحبًا! اسألني عن عملياتك، مثل: كم إجمالي مصاريفي هذا الشهر؟ أو ما هي أكبر 5 عمليات صادرة؟');
 })();
 </script>
 <script id="gb-js">
@@ -3701,6 +3796,37 @@ renderAll();
       commit(m => { delete m.batches[id]; }); if(curId === id){ curId = ''; persistCur(); render(); } renderSaved(); toast('تم حذف الدفعة');
     }
   });
+  /* سطح كشف محدود للمساعد (لا يعدّل منطق التبويب) */
+  const aggIdByName = name => { const b = mine().batches || {}; return Object.keys(b).find(k => nameOf(b[k]) === name || b[k].name === name) || ''; };
+  const aggNewest = () => { const b = mine().batches || {}; return Object.keys(b).sort((x, y) => (b[y].at || '').localeCompare(b[x].at || ''))[0] || ''; };
+  window.AGG_API = {
+    listBatches: () => { const b = mine().batches || {}; return Object.keys(b).sort((x, y) => (b[y].at || '').localeCompare(b[x].at || '')).map(id => ({
+      name: nameOf(b[id]), date: (b[id].at || '').slice(0, 10), opsCount: (b[id].rows || []).length,
+      total: (b[id].rows || []).reduce((t, r) => t + (Number(r.amount) || 0), 0) })); },
+    resumeBatch: name => {
+      const id = name ? aggIdByName(name) : aggNewest();
+      if(!id) return {ok: false, reason: 'not_found'};
+      if(rows.length && id !== curId) return {ok: false, reason: 'unsaved_current'};
+      const saved = mine().batches[id];
+      rows = JSON.parse(JSON.stringify(saved.rows || [])); curId = id; curName = nameOf(saved); openSet = new Set(); stat(''); persistCur(); render();
+      return {ok: true, name: curName};
+    },
+    deleteBatch: name => {
+      const id = aggIdByName(name); if(!id) return {ok: false, reason: 'not_found'};
+      const nm = nameOf(mine().batches[id]);
+      commit(m => { delete m.batches[id]; }); if(curId === id){ curId = ''; persistCur(); render(); } renderSaved();
+      return {ok: true, name: nm};
+    },
+    saveCurrentWithName: name => {
+      const n = String(name || '').trim();
+      if(!n) return {ok: false, reason: 'no_name'};
+      if(!rows.length) return {ok: false, reason: 'empty'};
+      const id = curId || bid();
+      if(!commit(m => { m.batches[id] = {id, name: n, at: new Date().toISOString(), rows}; m.cur = {id, name: n, rows}; })) return {ok: false, reason: 'storage'};
+      curId = id; curName = n; render(); renderSaved();
+      return {ok: true, name: n};
+    }
+  };
 })();
 </script>
 <script id="ui-js">
@@ -5283,6 +5409,64 @@ $('#subPaySave').onclick = () => {
     queued=0; setStatus(false);
   }
   /* نص منطوق مختصر من الرد: بدون جداول ورموز، أول جملتين، بحد أقصى 35 كلمة */
+  /* ---- تحويل الأرقام إلى كلمات عربية للقراءة الصوتية ---- */
+  const AR_ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة'];
+  const AR_TEENS=['عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  const AR_TENS=['','عشرة','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const AR_HUND=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  function agBelow1000(n){
+    const h=Math.floor(n/100), r=n%100;
+    let rest='';
+    if(r){
+      if(r<10) rest=AR_ONES[r];
+      else if(r<20) rest=AR_TEENS[r-10];
+      else { const t=Math.floor(r/10), o=r%10; rest=o? (AR_ONES[o]+' و'+AR_TENS[t]) : AR_TENS[t]; }
+    }
+    if(h && rest) return AR_HUND[h]+' و'+rest;
+    return h? AR_HUND[h] : rest;
+  }
+  function arabicNumberToWords(n){
+    n=Math.trunc(Number(n)||0);
+    if(n===0) return 'صفر';
+    if(n<0) return 'ناقص '+arabicNumberToWords(-n);
+    const mil=Math.floor(n/1e6), th=Math.floor((n%1e6)/1000), rest=n%1000;
+    const parts=[];
+    if(mil){
+      const grp = mil>=1000 ? arabicNumberToWords(mil) : agBelow1000(mil);
+      const m100=mil%100;
+      if(mil===1) parts.push('مليون');
+      else if(mil===2) parts.push('مليونان');
+      else parts.push(grp+((m100>=3&&m100<=10)?' ملايين':' مليوناً'));
+    }
+    if(th){
+      const grp = th>=1000 ? arabicNumberToWords(th) : agBelow1000(th);
+      const t100=th%100;
+      if(th===1) parts.push('ألف');
+      else if(th===2) parts.push('ألفان');
+      else parts.push(grp+((t100>=3&&t100<=10)?' آلاف':' ألفاً'));
+    }
+    if(rest) parts.push(agBelow1000(rest));
+    return parts.join(' و');
+  }
+  /* يحوّل الأرقام (مع الفواصل والكسور) ويزيل الرموز غير المنطوقة */
+  function speakable(text){
+    let t=String(text||'')
+      .replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660))
+      .replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x06F0));
+    t=t.replace(/\b(SDG|sdg|ج\.س)\b/g,'').replace(/%/g,' بالمئة').replace(/[#*_`|>]/g,' ');
+    t=t.replace(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?/g,(m,ip,fp)=>{
+      const iv=parseInt(ip.replace(/,/g,''),10)||0;
+      let out=arabicNumberToWords(iv);
+      if(fp && /[1-9]/.test(fp)){
+        const f=parseInt(fp.slice(0,2).padEnd(2,'0'),10);
+        if(f) out+=' فاصلة '+agBelow1000(f);
+      }
+      return ' '+out+' ';
+    });
+    t=t.replace(/[,،]\s*(?=\s)/g,' ').replace(/\s+/g,' ').trim();
+    return t;
+  }
+  window.agentSpeakable=speakable;
   function spokenFallback(t){
     let x=String(t||'').replace(/[*#_`|>]/g,' ').replace(/\d{1,3}(,\d{3})+(\.\d+)?/g,m=>m.replace(/,/g,'')).replace(/\s+/g,' ').trim();
     const sents=x.replace(/([.!؟?])\s+/g,'$1|').split('|').filter(Boolean);
@@ -5304,6 +5488,7 @@ $('#subPaySave').onclick = () => {
   function speakText(text){
     if(!hasTTS||!text) return;
     stopSpeech();
+    text=speakable(text);
     const parts=String(text).replace(/([.!؟?،])\s+/g,'$1|').split(/\n+|\|/).map(x=>x.trim()).filter(Boolean);
     parts.forEach(p=>{
       const u=new SpeechSynthesisUtterance(p.slice(0,400));
@@ -5329,6 +5514,20 @@ $('#subPaySave').onclick = () => {
     toggleEl.addEventListener('change',()=>{ auto=toggleEl.checked; SV('sf_agent_tts',auto); if(!auto) stopSpeech(); });
     stopEl.addEventListener('click',stopSpeech);
   }
+  /* حفظ آخر 40 رسالة (نص فقط) لاستعادتها عند فتح التطبيق */
+  let saveT = 0;
+  const saveChat = () => {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      if(window.agentTransientNext){ const as = body.querySelectorAll(':scope > .msg.a'); const last = as[as.length-1]; if(last){ last.dataset.transient = '1'; window.agentTransientNext = false; } }
+      const arr = [...body.querySelectorAll(':scope > .msg:not([data-transient])')].slice(-40).map(m => {
+        const c = m.cloneNode(true); c.querySelectorAll('button,.msg-tbl').forEach(e => e.remove());
+        return {r: m.classList.contains('u') ? 'u' : 'a', t: c.textContent.trim()};
+      }).filter(x => x.t);
+      try{ localStorage.setItem('sf_agent_chat', JSON.stringify(arr)); }catch(e){}
+    }, 300);
+  };
+  new MutationObserver(saveChat).observe(body, {childList: true});
   /* إيقاف القراءة عند إغلاق الشات أو إرسال سؤال جديد */
   new MutationObserver(()=>{ if(!chat.classList.contains('open')) stopSpeech(); }).observe(chat,{attributes:true,attributeFilter:['class']});
   sendBtn.addEventListener('click',stopSpeech);
@@ -5409,7 +5608,6 @@ $('#subPaySave').onclick = () => {
     }
   }
   new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) decorate(n); }))).observe(body,{childList:true});
-  [...body.children].forEach(decorate);
 
   /* ---- 4) استكمال آخر سؤال ---- */
   const contBtn=document.createElement('button'); contBtn.type='button'; contBtn.className='agent-cont';
@@ -5425,6 +5623,7 @@ $('#subPaySave').onclick = () => {
   sendBtn.addEventListener('click',()=>{ contBtn.classList.remove('armed'); contBtn.textContent='↪ استكمال آخر سؤال'; });
   input.addEventListener('keydown',e=>{ if(e.key==='Enter'){ contBtn.classList.remove('armed'); contBtn.textContent='↪ استكمال آخر سؤال'; } });
   refreshCont();
+  [...body.children].forEach(decorate);
 
   /* ---- 5) الاختصارات: /سقف … ---- */
   const SC={'/سقف':'متبقي سقف التحويل لحساباتي','/أرصدة':'أرصدة الحسابات','/تقرير':'ملخص شهري لآخر 6 أشهر','/بدون_إشعار':'سجلات بدون إشعارات','/أكبر':'أكبر 5 عمليات صادرة'};
@@ -5433,6 +5632,278 @@ $('#subPaySave').onclick = () => {
   hintBox.innerHTML=Object.keys(SC).map(k=>'<div><code>'+k+'</code> — '+SC[k]+'</div>').join('');
   sugg.parentNode.insertBefore(hintBox, sugg);
   input.addEventListener('input',()=>{ hintBox.hidden=!input.value.trim().startsWith('/'); });
+})();
+</script>
+
+<script id="agent-global-js">
+/* المساعد العام: زر تصغير وحالة تنفيذ؛ لا يغيّر المحادثة ولا التبويبات */
+(function(){
+  const chat=document.getElementById('chat'); if(!chat) return;
+  const head=chat.querySelector('.chat-h'); if(!head) return;
+  const st=document.createElement('span'); st.id='agentStatus'; st.className='agent-status';
+  const min=document.createElement('button'); min.type='button'; min.id='agentMin'; min.textContent='—';
+  min.setAttribute('aria-label','تصغير المساعد'); min.title='تصغير';
+  head.insertBefore(min, head.lastElementChild);
+  head.insertBefore(st, min);
+  window.agentSetStatus=text=>{ st.textContent=text||''; };
+  min.addEventListener('click',e=>{
+    e.stopPropagation();
+    chat.classList.toggle('agent-mini');
+    min.textContent=chat.classList.contains('agent-mini')?'□':'—';
+  });
+  head.addEventListener('click',e=>{
+    if(chat.classList.contains('agent-mini') && !e.target.closest('button')){
+      chat.classList.remove('agent-mini'); min.textContent='—';
+    }
+  });
+})();
+</script>
+
+<script id="agent-tools-js">
+/* ===== المساعد: أدوات المرحلة الثانية (تستدعي الدوال والعناصر الموجودة) ===== */
+(function(){
+  const fmt = n => Number(n||0).toLocaleString('en-US');
+  const dayOf = r => String((r.date||r.at||'')).slice(0,10);
+  const opOf = r => (r.opId ? D.ops.find(o => o.id === r.opId) : null);
+  const SECTIONS = {ops:'#tab-ops', gallery:'#galCard', match:'#tab-match', locks:'#tab-locks', settings:'#tab-set'};
+  const TABS = {ops:'ops', gallery:'ops', match:'match', locks:'locks', settings:'set'};
+  const T = {};
+
+  function agentFilterImgs(a){
+    const st = a.status || 'all';
+    let rows = (D.imgs||[]).filter(r => st === 'all' || r.status === st);
+    rows = rows.filter(r => {
+      const o = opOf(r);
+      if(!o) return !(a.recipient || a.sender || a.min_amount || a.max_amount);
+      if(a.recipient && !String((o.toName||'')+' '+(o.to||'')).includes(a.recipient)) return false;
+      if(a.sender && !String((o.fromName||'')+' '+(o.from||'')).includes(a.sender)) return false;
+      if(a.min_amount && Number(o.amount) < Number(a.min_amount)) return false;
+      if(a.max_amount && Number(o.amount) > Number(a.max_amount)) return false;
+      return true;
+    });
+    if(a.date_from) rows = rows.filter(r => dayOf(r) >= a.date_from);
+    if(a.date_to) rows = rows.filter(r => dayOf(r) <= a.date_to);
+    return rows;
+  }
+  T.list_stored_images = a => {
+    const lim = Math.min(Math.max(Number(a.limit)||20,1),100);
+    const rows = agentFilterImgs(a);
+    const unlinked = rows.some(r => !opOf(r));
+    const lines = rows.slice(0, 10).map(r => {
+      const o = opOf(r);
+      return '• ' + (r.name||r.ref||'صورة') + ' — ' + r.status + ' — ' + dayOf(r) + (o ? ' — ' + fmt(o.amount) : '');
+    });
+    return 'عدد الصور: ' + rows.length + (unlinked ? ' (بعضها غير مرتبط ببيانات عملية: unlinked)' : '') + (lines.length ? '\n' + lines.join('\n') : '') + (rows.length > 10 ? '\n…' : '');
+  };
+
+  T.get_last_uploaded_image = () => {
+    const rows = (D.imgs||[]).slice().sort((x,y) => dayOf(y).localeCompare(dayOf(x)));
+    if(!rows.length) return '✖ لا توجد صور مرفوعة.';
+    const r = rows[0];
+    return 'آخر صورة: ' + (r.name||r.ref||'صورة') + ' — ' + dayOf(r) + ' — ' + r.status;
+  };
+
+  T.retry_failed_images = async a => {
+    if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+    const fails = (D.imgs||[]).filter(r => r.status === 'fail' && (a.all || (a.ids||[]).includes(r.id)));
+    if(!fails.length) return 'لا توجد صور فاشلة لإعادة محاولتها.';
+    if(fails.length > 5 && !(await ask('إعادة محاولة ' + fails.length + ' صورة فاشلة؟'))) return 'أُلغيت إعادة المحاولة.';
+    let done = 0;
+    for(const r of fails){
+      let bl = null; try{ bl = await IMG.get(r.id); }catch(e){}
+      if(!bl) continue;
+      D.imgs = D.imgs.filter(x => x.id !== r.id); IMG.del(r.id).catch(()=>{}); persist();
+      handleFiles([new File([bl], r.name||'img.jpg', {type: bl.type||'image/jpeg'})]);
+      done++;
+    }
+    return '✅ أُعيدت محاولة ' + done + ' صورة.';
+  };
+
+  T.delete_images = async a => {
+    if(a.status === 'ok') return '✖ مرفوض: لا يُحذف بهذه الأداة إلا المكررة أو غير الناجحة.';
+    if(a.status !== 'dup' && a.status !== 'fail') return '✖ نوع الحذف غير معروف.';
+    if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+    const targets = (D.imgs||[]).filter(r => r.status === a.status && r.status !== 'ok' && (!a.ids || a.ids.includes(r.id)));
+    if(!targets.length) return 'لا توجد صور مطابقة للحذف.';
+    const label = a.status === 'dup' ? 'مكررة' : 'غير ناجحة';
+    if(!(await ask('هل تريد حذف ' + targets.length + ' صورة ' + label + '؟'))) return 'أُلغي الحذف، لم يُحذف شيء.';
+    D.imgs = D.imgs.filter(r => !targets.includes(r));
+    targets.forEach(r => { IMG.del(r.id).catch(()=>{}); });
+    if(galOn && gf === a.status) galOn = false;
+    persist(); renderAll();
+    return '✅ حُذف ' + targets.length + ' صورة ' + label + '.';
+  };
+
+  T.aggregate_open = () => {
+    showTab('match');
+    const b = document.querySelector('[data-gsub="group"]'); if(b) b.click();
+    return '✅ فُتح تجميع المبالغ السريع.';
+  };
+  T.aggregate_new_batch = () => {
+    T.aggregate_open();
+    const b = document.getElementById('gbNew'); if(!b) return '✖ زر الدفعة الجديدة غير متاح.';
+    b.click(); return '✅ بدأت دفعة جديدة.';
+  };
+  T.aggregate_save_batch = a => {
+    T.aggregate_open();
+    if(a.name){
+      const r = window.AGG_API ? window.AGG_API.saveCurrentWithName(a.name) : {ok: false, reason: 'api'};
+      if(r.ok) return '✅ حُفظت الدفعة باسم: ' + r.name;
+      if(r.reason === 'empty') return '✖ الدفعة الحالية فارغة، لا شيء للحفظ.';
+      return '✖ تعذّر الحفظ (' + r.reason + ').';
+    }
+    const b = document.getElementById('gbSave'); if(!b) return '✖ زر الحفظ غير متاح.';
+    b.click();
+    return '✅ فُتحت نافذة الحفظ، أدخل اسم الدفعة فيها.';
+  };
+  T.aggregate_resume_batch = a => {
+    T.aggregate_open();
+    if(!window.AGG_API) return '✖ سطح التجميع غير متاح.';
+    const r = window.AGG_API.resumeBatch(a.name || '');
+    if(r.ok) return '✅ استُؤنفت الدفعة: ' + r.name;
+    if(r.reason === 'not_found') return a.name ? '✖ لا توجد دفعة محفوظة باسم «' + a.name + '».' : '✖ لا توجد دفعات محفوظة.';
+    if(r.reason === 'unsaved_current') return '✖ توجد دفعة حالية غير محفوظة، احفظها أولاً.';
+    return '✖ تعذّر الاستئناف.';
+  };
+  T.aggregate_list_batches = () => {
+    if(!window.AGG_API) return '✖ سطح التجميع غير متاح.';
+    const list = window.AGG_API.listBatches();
+    if(!list.length) return 'لا توجد دفعات محفوظة.';
+    return list.slice(0, 15).map(b => '• ' + b.name + ' — ' + b.date + ' — ' + b.opsCount + ' صف — الإجمالي ' + fmt(b.total)).join('\n');
+  };
+  T.aggregate_delete_batch = async a => {
+    if(!window.AGG_API) return '✖ سطح التجميع غير متاح.';
+    if(!a.name) return '✖ حدّد اسم الدفعة المراد حذفها.';
+    if(!(await ask('حذف الدفعة المحفوظة «' + a.name + '» نهائياً؟'))) return 'أُلغي الحذف، لم تُحذف الدفعة.';
+    const r = window.AGG_API.deleteBatch(a.name);
+    return r.ok ? '✅ حُذفت الدفعة: ' + r.name : '✖ لم توجد الدفعة.';
+  };
+
+  T.scroll_to = a => {
+    const sec = a.section, sel = SECTIONS[sec];
+    if(!sel) return '✖ قسم غير معروف.';
+    showTab(TABS[sec]);
+    const el = document.querySelector(sel);
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    return '✅ انتقلت إلى القسم.';
+  };
+
+  T.set_theme = a => {
+    if(a.mode !== 'light' && a.mode !== 'dark') return '✖ وضع غير مدعوم.';
+    if(document.documentElement.dataset.theme !== a.mode){ const b = document.getElementById('theme'); if(b) b.click(); }
+    return '✅ الوضع الآن: ' + (a.mode === 'dark' ? 'ليلي' : 'نهاري') + '.';
+  };
+
+
+  /* ---- select_stored_images: شريط مؤقت داخل المعرض (لا يُحفظ) ---- */
+  let agentShelf = null;
+  function clearShelf(restore){
+    if(!agentShelf) return;
+    const prev = agentShelf.prev; agentShelf = null;
+    const bar = document.getElementById('agent-shelf-bar'); if(bar) bar.remove();
+    if(restore){ galOn = prev.galOn; gf = prev.gf; }
+    if(typeof renderGallery === 'function') renderGallery();
+  }
+  function applyShelf(){
+    if(!agentShelf) return;
+    const card = document.getElementById('galCard'), grid = document.getElementById('galGrid');
+    if(!card || !grid) return;
+    let bar = document.getElementById('agent-shelf-bar');
+    if(!bar){
+      bar = document.createElement('div'); bar.id = 'agent-shelf-bar'; bar.className = 'agent-shelf';
+      bar.innerHTML = '<span></span><button type="button" class="b g sm agent-showall">إظهار الكل</button>';
+      bar.querySelector('.agent-showall').addEventListener('click', () => clearShelf(true));
+      grid.parentNode.insertBefore(bar, grid);
+    }
+    bar.querySelector('span').textContent = 'نتائج المساعد: ' + agentShelf.ids.size + ' صورة';
+    grid.querySelectorAll('.gi[data-gid]').forEach(el => { el.style.display = agentShelf.ids.has(el.dataset.gid) ? '' : 'none'; });
+  }
+  const baseRG = window.renderGallery;
+  if(typeof baseRG === 'function'){
+    window.renderGallery = async function(){ const r = await baseRG.apply(this, arguments); applyShelf(); return r; };
+  }
+  /* اختيار فلتر آخر من المعرض ينهي الشريط */
+  document.addEventListener('click', e => { if(agentShelf && e.target.closest && e.target.closest('[data-act="gal"]')) clearShelf(false); }, true);
+
+  T.select_stored_images = async a => {
+    const ids = (Array.isArray(a.ids) && a.ids.length) ? a.ids.map(String) : agentFilterImgs(a).map(r => r.id);
+    if(!ids.length) return 'لا توجد صور مطابقة لهذه الفلاتر.';
+    const recs = (D.imgs||[]).filter(r => ids.includes(r.id));
+    showTab('ops');
+    const card = document.getElementById('galCard');
+    if(card && card.classList.contains('collapsed')){ const t = document.getElementById('galToggle'); if(t) t.click(); }
+    agentShelf = {ids: new Set(ids), prev: {galOn: galOn, gf: gf}};
+    galOn = true; gf = '';
+    if(typeof renderGallery === 'function') await renderGallery();
+    if(card) card.scrollIntoView({behavior: 'smooth', block: 'start'});
+    const top = recs.slice(0, 5).map(r => (r.name || r.ref || 'صورة') + (opOf(r) ? ' — ' + fmt(opOf(r).amount) : ''));
+    return '✅ عُرض ' + ids.length + ' صورة في المعرض' + (top.length ? '\n' + top.map(x => '• ' + x).join('\n') : '') + (recs.some(r => !opOf(r)) ? '\n(بعضها غير مرتبط ببيانات عملية)' : '');
+  };
+
+  /* ---- النوافذ المسموحة فقط ---- */
+  const MODALS = ['imgDlg','inDlg','lockDlg','voiceDlg','admDlg'];
+  const isOpenEl = el => !!el && (el.style.display === 'flex' || el.style.display === 'block');
+  T.open_modal = async a => {
+    const name = String(a.name || ''), args = a.args || {};
+    if(!MODALS.includes(name)) return '✖ نافذة غير مسموحة: ' + name;
+    if(name === 'imgDlg'){
+      const id = args.imageId ? String(args.imageId) : '';
+      if(!id) return 'حدّد الصورة المراد فتحها (imageId) قبل فتح نافذة الصورة.';
+      const r = (D.imgs||[]).find(x => x.id === id);
+      if(!r) return '✖ لا توجد صورة بهذا المعرّف.';
+      await openRec(id);
+      return '✅ فُتحت الصورة.';
+    }
+    if(name === 'inDlg'){
+      if(args.groupId){ await openGrp(String(args.groupId)); return '✅ فُتحت تفاصيل المجموعة.'; }
+      if(args.amount || args.party || args.direction) return runToolLegacy('open_add_operation_form', args);
+      return 'نافذة تفاصيل الوارد تحتاج مجموعة محددة (groupId). لإضافة عملية استخدم أداة إضافة العملية.';
+    }
+    if(name === 'lockDlg'){
+      if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+      openLock(); return '✅ فُتحت نافذة قفل الجرد.';
+    }
+    if(name === 'voiceDlg'){
+      if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+      openVoice(); return '✅ فُتحت نافذة الإدخال الصوتي.';
+    }
+    if(name === 'admDlg'){
+      const em = String((typeof ME !== 'undefined' && ME && ME.email) || '').toLowerCase();
+      const adm = !!em && SUB_CONFIG.admins.map(x => String(x).toLowerCase()).includes(em);
+      if(!adm) return '✖ لوحة المدير للمدير فقط.';
+      return 'نافذة المدير تُفتح بتحديد مستخدم من لوحة المدير نفسها.';
+    }
+    return '✖ نافذة غير معروفة.';
+  };
+  const CLOSERS = {
+    imgDlg: () => { if(typeof closeImg === 'function') closeImg(); },
+    inDlg: () => { const b = document.getElementById('inClose'); if(b) b.click(); },
+    lockDlg: () => { const b = document.getElementById('lockNo'); if(b) b.click(); },
+    voiceDlg: () => { const b = document.getElementById('vCancel'); if(b) b.click(); },
+    admDlg: () => { const b = document.getElementById('eNo'); if(b) b.click(); }
+  };
+  T.close_modal = a => {
+    const name = a.name ? String(a.name) : MODALS.find(n => isOpenEl(document.getElementById(n)));
+    if(!name || !MODALS.includes(name)) return 'لا توجد نافذة مفتوحة من القائمة المسموحة.';
+    CLOSERS[name](); return '✅ أُغلقت النافذة.';
+  };
+
+  T.clear_chat = () => {
+    document.querySelectorAll('#chatBody > .msg, #chatBody > .agent-steps').forEach(e => e.remove());
+    if(window.agentClearHistory) window.agentClearHistory();
+    window.agentTransientNext = true;
+    clearShelf(false);
+    try{ localStorage.removeItem('sf_agent_chat'); }catch(e){}
+    return '✅ مُسحت رسائل المساعد.';
+  };
+
+  function runToolLegacy(name, inp){ return window.agentRunBase ? window.agentRunBase(name, inp) : 'تعذّر تنفيذ الأمر.'; }
+  window.agentExtTool = function(name, inp){
+    const f = T[name];
+    if(!f) return undefined;
+    console.log('AGENT TOOL', name, Object.keys(inp||{}));
+    return f(inp || {});
+  };
 })();
 </script>
 </body>
