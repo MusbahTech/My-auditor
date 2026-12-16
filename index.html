@@ -457,6 +457,20 @@ label[hidden]{display:none!important}
 .msg .msg-tbl td{font-variant-numeric:tabular-nums}
 .msg .msg-tbl tr:last-child td{border-bottom:0}
 @media (max-width:600px){.msg .msg-tbl table{font-size:11.5px}.msg .msg-tbl th,.msg .msg-tbl td{padding:4px 5px}}
+
+/* ===== المساعد: جدول بتمرير أفقي، حالة القراءة، تثبيت الشريط السفلي ===== */
+.msg .msg-tbl{display:block;max-width:100%;max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:12px;margin:8px 0;background:var(--card)}
+.msg .msg-tbl table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;line-height:1.4}
+.msg .msg-tbl th,.msg .msg-tbl td{white-space:nowrap;padding:6px 8px;border-bottom:1px solid var(--bd)}
+.msg .msg-tbl th{position:sticky;top:0;z-index:1;background:var(--bg);color:var(--mu);font-weight:700}
+.msg .msg-tbl tr:last-child td{border-bottom:0}
+.msg .msg-tbl::-webkit-scrollbar{width:6px;height:6px}
+.msg .msg-tbl::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mu) 35%,transparent);border-radius:6px}
+.agent-speaking{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 10px 0;padding:4px 10px;border-radius:10px;background:color-mix(in srgb,var(--pr) 10%,var(--card));color:var(--pr);font-size:12.5px;font-weight:700}
+.agent-speaking[hidden]{display:none}
+.agent-stop2{min-height:28px;padding:0 8px}
+#chatSend,.agent-cont{min-width:0;max-width:100%}
+.agent-cont{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -3354,7 +3368,7 @@ renderAll();
         target:{type:'string', enum:['ops','locks','match','set','adm'], description:'ops = العمليات، locks = سجل القفلات، match = مطابقة العمليات، set = الإعدادات والقوائم، adm = لوحة المدير'}},
        required:['target']}}
   ];
-  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
+  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. في نهاية كل رد أضف سطراً يبدأ بالوسم [صوت] متبوعاً بجملة أو جملتين قصيرتين (25 إلى 35 كلمة) تلخص الجواب بالأرقام الأساسية فقط، بعربية فصيحة بسيطة، دون جداول أو رموز Markdown، وتُكتب الأرقام منطوقة مختصرة مثل حوالي 16 مليون. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
   function runTool(name, inp){
     console.log('AGENT TOOL', name, inp);
     if(name === 'reset_filters'){
@@ -5242,26 +5256,66 @@ $('#subPaySave').onclick = () => {
 
   /* ---- 1) القراءة الصوتية ---- */
   let auto=!!LS('sf_agent_tts',false);
-  let voice=null;
+  let voice=null, queued=0;
   function pickVoice(){
     if(!hasTTS) return;
-    const vs=speechSynthesis.getVoices()||[];
-    voice=vs.find(v=>/^ar[-_]SA/i.test(v.lang))||vs.find(v=>/^ar[-_]EG/i.test(v.lang))||vs.find(v=>/^ar/i.test(v.lang))||null;
+    const ar=(speechSynthesis.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
+    voice = ar.find(v=>/Neural|Natural|Google/i.test(v.name))
+      || ar.find(v=>/^ar[-_]SA/i.test(v.lang))
+      || ar.find(v=>/^ar[-_]EG/i.test(v.lang))
+      || ar[0] || null;
   }
   if(hasTTS){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
-  function stopSpeech(){ if(hasTTS) speechSynthesis.cancel(); }
-  function speak(text){
+  const statusEl=document.createElement('div');
+  statusEl.className='agent-speaking'; statusEl.hidden=true;
+  statusEl.innerHTML='<span>🔊 جارٍ القراءة…</span><button type="button" class="b g sm agent-stop2" aria-label="إيقاف القراءة">⏹</button>';
+  function setStatus(on){ statusEl.hidden=!on; }
+  function stopSpeech(){
+    if(hasTTS) speechSynthesis.cancel();
+    queued=0; setStatus(false);
+  }
+  /* نص منطوق مختصر من الرد: بدون جداول ورموز، أول جملتين، بحد أقصى 35 كلمة */
+  function spokenFallback(t){
+    let x=String(t||'').replace(/[*#_`|>]/g,' ').replace(/\d{1,3}(,\d{3})+(\.\d+)?/g,m=>m.replace(/,/g,'')).replace(/\s+/g,' ').trim();
+    const sents=x.replace(/([.!؟?])\s+/g,'$1|').split('|').filter(Boolean);
+    let out=sents.slice(0,2).join(' ');
+    const w=out.split(' ');
+    if(w.length>35) out=w.slice(0,35).join(' ');
+    return out;
+  }
+  function visibleText(node){
+    const c=node.cloneNode(true);
+    c.querySelectorAll('.msg-tbl,.agent-speak,.agent-reset,button').forEach(e=>e.remove());
+    return c.textContent.trim();
+  }
+  function getSpoken(node){
+    const v=node.querySelector('.msg-txt[data-voice]');
+    return v ? v.dataset.voice : spokenFallback(visibleText(node));
+  }
+  /* يقرأ جملة جملة عبر طابور speechSynthesis الأصلي */
+  function speakText(text){
     if(!hasTTS||!text) return;
     stopSpeech();
-    const u=new SpeechSynthesisUtterance(String(text).slice(0,1500));
-    u.lang=voice?voice.lang:'ar'; if(voice) u.voice=voice;
-    speechSynthesis.speak(u);
+    const parts=String(text).replace(/([.!؟?،])\s+/g,'$1|').split(/\n+|\|/).map(x=>x.trim()).filter(Boolean);
+    parts.forEach(p=>{
+      const u=new SpeechSynthesisUtterance(p.slice(0,400));
+      u.lang=voice?voice.lang:'ar';
+      if(voice) u.voice=voice;
+      u.rate=0.95; u.pitch=1.0;
+      u.onstart=()=>setStatus(true);
+      const done=()=>{ queued=Math.max(0,queued-1); if(queued===0) setStatus(false); };
+      u.onend=done; u.onerror=done;
+      queued++;
+      speechSynthesis.speak(u);
+    });
   }
   let toggleEl=null, stopEl=null;
   if(hasTTS){
     const bar=document.createElement('div'); bar.className='agent-bar';
     bar.innerHTML='<label><input type="checkbox" id="agentTts"> قراءة تلقائية</label><button type="button" class="b g sm agent-stop" id="agentStop" aria-label="إيقاف القراءة">⏹ إيقاف</button>';
     chat.insertBefore(bar, body);
+    bar.appendChild(statusEl);
+    statusEl.querySelector('.agent-stop2').addEventListener('click',stopSpeech);
     toggleEl=document.getElementById('agentTts'); stopEl=document.getElementById('agentStop');
     toggleEl.checked=auto;
     toggleEl.addEventListener('change',()=>{ auto=toggleEl.checked; SV('sf_agent_tts',auto); if(!auto) stopSpeech(); });
@@ -5323,17 +5377,27 @@ $('#subPaySave').onclick = () => {
       if(!node.querySelector('.agent-star')){ const st=makeStar(q); node.appendChild(st); refreshStars(); }
     }
     if(node.classList.contains('a') && !node.classList.contains('err')){
-      const txt=node.textContent.trim();
+      /* سطر [صوت] يُقرأ ولا يظهر في الفقاعة */
+      node.querySelectorAll('.msg-txt').forEach(p=>{
+        const t=p.textContent;
+        if(t.includes('[صوت]')){
+          const m=t.match(/\[صوت\]\s*([\s\S]*)$/);
+          if(m) p.dataset.voice=m[1].trim();
+          p.textContent=t.replace(/\[صوت\][\s\S]*$/,'').trim();
+          if(!p.textContent) p.hidden=true;
+        }
+      });
+      const txt=visibleText(node);
       if(hasTTS && !node.querySelector('.agent-speak')){
         const sp=document.createElement('button'); sp.type='button'; sp.className='agent-speak'; sp.textContent='🔊'; sp.setAttribute('aria-label','قراءة الرد');
-        sp.addEventListener('click',()=>speak(txt));
+        sp.addEventListener('click',()=>speakText(getSpoken(node)));
         node.appendChild(sp);
       }
       if(lastQ){
         lastPair={q:lastQ, a:txt.slice(0,600)};
         SV('sf_agent_last',lastPair); refreshCont();
       }
-      if(auto) speak(txt);
+      if(auto) speakText(getSpoken(node));
     }
   }
   new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) decorate(n); }))).observe(body,{childList:true});
