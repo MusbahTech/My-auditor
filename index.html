@@ -542,6 +542,10 @@ label[hidden]{display:none!important}
 /* ===== منطقة الخطر: زر مسح البيانات بعرض كامل ===== */
 .card:has(button[data-act="wipe"]) > button.b.d{width:100%;justify-content:center;min-height:42px;box-sizing:border-box;margin:0}
 .lk-est{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--mu) 18%,transparent);color:var(--mu);vertical-align:middle}
+
+/* ===== جداول المساعد: تمرير أفقي رفيع ورأس ثابت (CSS فقط) ===== */
+.msg .msg-tbl{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mu) 40%,transparent) transparent}
+.msg .msg-tbl th{position:sticky;top:0;z-index:1;background:var(--card)}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
