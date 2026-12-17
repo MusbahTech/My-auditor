@@ -512,6 +512,36 @@ label[hidden]{display:none!important}
 .agent-bar label{font-size:12px}
 .agent-bar input[type=checkbox]{width:14px;height:14px}
 #chat .agent-bar .agent-stop,#chat .agent-bar button.agent-stop{min-height:28px!important;height:28px!important;padding:0 8px!important;font-size:12px!important;line-height:1!important}
+
+/* ===== جداول المساعد: RTL من اليمين، مضغوطة، مؤشر تمرير خفيف ===== */
+.msg .msg-tbl{direction:rtl;display:block;max-width:100%;max-height:none;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;margin:8px 0;border:0;border-radius:0;background:transparent;padding:0}
+.msg .msg-tbl table{direction:rtl;width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;line-height:1.3}
+.msg .msg-tbl th,.msg .msg-tbl td{padding:6px 8px;white-space:nowrap;text-align:start;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.msg .msg-tbl th{font-size:11px;font-weight:600;color:var(--mu);background:transparent;position:static;padding-top:5px}
+.msg .msg-tbl td:not(:first-child),.msg .msg-tbl th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums}
+.msg .msg-tbl td:first-child{font-weight:600}
+.msg .msg-tbl tr:last-child td{border-bottom:0}
+.msg .msg-tbl.agent-more{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18px);mask-image:linear-gradient(to right,transparent 0,#000 18px)}
+/* ===== ترويسة المساعد: صف واحد مضغوط ===== */
+#chat .chat-h{padding:4px 8px;gap:6px;min-height:0}
+#chat .chat-h small{font-size:10px}
+#chat .chat-x,#chat #agentMin{width:30px;height:30px;min-width:30px;min-height:30px;flex:0 0 30px;font-size:15px;border-radius:8px;padding:0}
+
+/* ===== قفل الجرد: صفوف مضغوطة ===== */
+#lkOut td,#lkOut th{padding:6px 8px;font-size:12.5px;line-height:1.3;vertical-align:middle}
+#lkOut th{font-size:11px;padding-top:6px;padding-bottom:6px}
+#lkOut .b.sm{min-height:30px;padding:0 8px;font-size:12px}
+#lkOut .lk-badge{display:inline-block;font-size:11px;font-weight:700;line-height:1.4;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--pr) 12%,transparent);color:var(--pr);white-space:nowrap}
+#lkOut .lk-acts{display:flex;gap:4px;flex-wrap:nowrap;align-items:center}
+#lkOut .lk-undo{color:var(--out)}
+#lkOut .lk-bal td,#lkOut .lk-bal th{white-space:nowrap}
+
+/* ===== النسخ الاحتياطي: أزرار بعرض كامل متناسق ===== */
+.card:has(#restoreFile) > .row > .b{width:100%;justify-content:center;min-height:42px;box-sizing:border-box;margin:0}
+.card:has(#restoreFile) > .row{flex-direction:column;align-items:stretch}
+/* ===== منطقة الخطر: زر مسح البيانات بعرض كامل ===== */
+.card:has(button[data-act="wipe"]) > button.b.d{width:100%;justify-content:center;min-height:42px;box-sizing:border-box;margin:0}
+.lk-est{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--mu) 18%,transparent);color:var(--mu);vertical-align:middle}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1615,9 +1645,50 @@ $('#lockOk').onclick=()=>{
  t.forEach(a=>{const l=D.ops.filter(o=>o.acct===a&&cur(o)&&!o.lockId);if(l.length){accts.push(a);ops.push(...l)}});
  $('#lockDlg').style.display='none';
  if(!ops.length){toast('لا توجد عمليات في الدفعة الحالية');return}
- const r={id:uid(),at:nowT()};fillLock(r,accts,ops);D.locks.push(r);accts.forEach(a=>{D.mine[a].batch=(D.mine[a].batch||1)+1});
+ const r={id:uid(),at:nowT()};const prevB={};accts.forEach(a=>{prevB[a]=D.mine[a].batch||1});fillLock(r,accts,ops);r.prevBatch=prevB;r.bal={};accts.forEach(a=>{r.bal[a]=stats(a).bal});D.locks.push(r);accts.forEach(a=>{D.mine[a].batch=(D.mine[a].batch||1)+1});
  if(!commitOrRevert(snap)){toast('تعذّر الحفظ — لم تُنفَّذ القفلة وبقيت البيانات كما هي');renderAll();return}
  renderAll();toast(`✅ تم قفل الجرد رقم ${r.no}: نُقلت ${ops.length} عملية إلى سجل القفلات`)};
+
+/* ---- قفل الجرد: تقرير الرصيد الفعلي والتراجع (lock-) ---- */
+function lkPrevAt(a, r){
+  let best = '';
+  (D.locks||[]).forEach(x => { if((x.no||0) < (r.no||0) && (x.accts||[]).includes(a) && String(x.at||'') > best) best = String(x.at||''); });
+  return best;
+}
+function lkBalHtml(r){
+  const accts = r.accts || [];
+  if(!accts.length) return '';
+  const rows = accts.map(a => {
+    const ops = (D.ops||[]).filter(o => o.lockId === r.id && o.acct === a);
+    const ins = ops.filter(o => o.type === 'in').reduce((s,o) => s + (+o.amount||0), 0);
+    const outs = ops.filter(o => o.type === 'out').reduce((s,o) => s + (+o.amount||0), 0);
+    const fees = ops.filter(o => o.type === 'out').reduce((s,o) => s + (+o.fee||0), 0);
+    const est = !(r.bal && typeof r.bal[a] === 'number');
+    const final = est ? stats(a).bal : r.bal[a];
+    const prev = lkPrevAt(a, r);
+    const adjNet = ((D.mine[a]||{}).adj||[]).filter(x => String(x.at||'') > prev && String(x.at||'') <= String(r.at||'')).reduce((s,x) => s + (+x.d||0), 0);
+    const open = final - (ins - outs - fees) - adjNet;
+    const lbl = adjNet > 0 ? ' (إيراد)' : adjNet < 0 ? ' (خصم)' : '';
+    return '<tr><td>'+esc(an(a))+'</td><td>'+fmt(open)+'</td><td class="in">'+fmt(ins)+'</td><td class="out">'+fmt(outs)+'</td><td>'+fmt(fees)+'</td><td>'+(adjNet>0?'+':'')+fmt(adjNet)+lbl+'</td><td><b>'+fmt(final)+'</b>'+(est?' <span class="lk-est">محسوب</span>':'')+'</td></tr>';
+  }).join('');
+  return '<div class="lk-bal" style="margin:0 0 14px"><table style="min-width:620px"><thead><tr><th>الحساب</th><th>الرصيد الافتتاحي</th><th>الوارد</th><th>الصادر</th><th>الرسوم</th><th>التسويات</th><th>الرصيد الفعلي</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+async function lkUndo(id){
+  if(typeof assertWritable === 'function' && !assertWritable()) return;
+  const r = (D.locks||[]).find(x => x.id === id);
+  if(!r){ toast('القفلة غير موجودة'); return; }
+  const newer = (D.locks||[]).some(x => x.id !== r.id && (x.no||0) > (r.no||0) && (x.accts||[]).some(a => (r.accts||[]).includes(a)));
+  if(newer){ toast('لا يمكن التراجع: توجد قفلة أحدث لنفس الحساب، تراجع عنها أولاً.'); return; }
+  if(!(await ask('سيتم إلغاء قفل '+((r.opIds||[]).length)+' عملية (قفلة رقم '+(r.no||'')+'). لا تُحذف أي عملية ولا يتغير أي مبلغ.'))) return;
+  const snap = JSON.stringify(D);
+  if(!r.prevBatch) D.ops.forEach(o => { if(o.lockId === r.id) o.batch = (D.mine[o.acct]||{}).batch || 1; });
+  D.ops.forEach(o => { if(o.lockId === r.id) delete o.lockId; });
+  if(r.prevBatch) Object.keys(r.prevBatch).forEach(a => { if(D.mine[a]) D.mine[a].batch = r.prevBatch[a]; });
+  D.locks = D.locks.filter(x => x.id !== r.id);
+  if(!commitOrRevert(snap)){ toast('تعذّر الحفظ — لم يُتراجع'); renderAll(); return; }
+  if(lockView === r.id) lockView = '';
+  renderAll(); toast('✅ تم التراجع عن القفلة وعادت عملياتها إلى الدفعة الحالية');
+}
 const legacyOps=()=>D.ops.filter(o=>!o.lockId&&!cur(o));
 function archiveLegacy(){
  const L=legacyOps();if(!L.length)return;const snap=JSON.stringify(D),g={};
@@ -1636,12 +1707,12 @@ function renderLocks(){
   const r=D.locks.find(x=>x.id===lockView);if(!r){lockView='';return renderLocks()}
   const ops=sorted(D.ops.filter(o=>o.lockId===r.id));fl.style.display='none';
   out.innerHTML=`<div style="padding:14px"><div class="row" style="margin:0 0 14px"><button class="b g sm" data-act="lkBack">${ic('arrow')} رجوع للسجل</button><b>القفلة رقم ${r.no||'—'} — ${esc(r.at||'')}</b></div><div class="grid statgrid" style="margin-bottom:14px"><div class="stat"><small>${ic('list')} عدد المعاملات</small><b>${ops.length}</b></div><div class="stat"><small>${ic('in')} الوارد</small><b class="in">${fmt(r.ins)}</b></div><div class="stat"><small>${ic('out')} الصادر</small><b class="out">${fmt(r.outs)}</b></div><div class="stat big"><small>${ic('wallet')} الصافي</small><b>${fmt((r.ins||0)-(r.outs||0))}</b></div></div><p class="hint" style="margin:0 0 8px">اضغط أي صف لعرض صورة الإشعار الأصلية.</p></div>
-  <table style="min-width:760px"><thead><tr><th>رقم العملية</th><th>التاريخ</th><th>الحساب</th><th>النوع</th><th>الطرف الآخر</th><th>المبلغ</th><th>التصنيف</th><th>التعليق</th><th>الصورة</th></tr></thead><tbody>${ops.length?ops.map(o=>`<tr data-op="${o.id}"><td>${esc(o.ref)||'—'}</td><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td class="n">${esc(o.note)||'—'}</td><td>${o.img?ic('image'):'—'}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">لم تُؤرشف تفاصيل هذه القفلة القديمة — استخدم زر أرشفة البيانات القديمة</td></tr>'}</tbody></table>`;
+  ${lkBalHtml(r)}<table style="min-width:760px"><thead><tr><th>رقم العملية</th><th>التاريخ</th><th>الحساب</th><th>النوع</th><th>الطرف الآخر</th><th>المبلغ</th><th>التصنيف</th><th>التعليق</th><th>الصورة</th></tr></thead><tbody>${ops.length?ops.map(o=>`<tr data-op="${o.id}"><td>${esc(o.ref)||'—'}</td><td>${esc(o.date)}</td><td>${esc(an(o.acct))}</td><td class="${o.type}">${o.type==='in'?'وارد':'صادر'}</td><td>${other(o)}</td><td class="${o.type}">${o.type==='in'?'+':'−'}${fmt(o.amount)}</td><td>${catLbl(cat(o))}</td><td class="n">${esc(o.note)||'—'}</td><td>${o.img?ic('image'):'—'}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">لم تُؤرشف تفاصيل هذه القفلة القديمة — استخدم زر أرشفة البيانات القديمة</td></tr>'}</tbody></table>`;
   return}
  fl.style.display='';
  const fa=$('#lkAcc').value,df=$('#lkFrom').value,dt=$('#lkTo').value,no=$('#lkNo').value.trim();
  const rows=D.locks.filter(r=>{const d=String(r.at||'').slice(0,10),ac=r.accts||(r.acct?[r.acct]:[]);return(!fa||ac.includes(fa))&&(!df||d>=df)&&(!dt||d<=dt)&&(!no||String(r.no||'')===no)}).sort((a,b)=>(b.no||0)-(a.no||0));
- out.innerHTML=`<table style="min-width:700px"><thead><tr><th>رقم القفلة</th><th>التاريخ والوقت</th><th>الحسابات</th><th>المعاملات</th><th>الوارد</th><th>الصادر</th><th>الصافي</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${r.no||'—'}</td><td>${esc(r.at||'')}</td><td class="n">${esc((r.accts||(r.acct?[r.acct]:[])).map(an).join('، '))}</td><td>${r.count||0}</td><td class="in">${fmt(r.ins)}</td><td class="out">${fmt(r.outs)}</td><td>${fmt((r.ins||0)-(r.outs||0))}</td><td><span class="tag cu">${esc(r.status||(r.opIds?'مقفلة':'لم تُؤرشف'))}</span></td><td><button class="b g sm" data-act="lkView" data-id="${r.id}">${ic('eye')} عرض التفاصيل</button></td></tr>`).join(''):'<tr><td colspan="9" class="empty">لا توجد عمليات قفلة جرد</td></tr>'}</tbody></table>`;
+ out.innerHTML=`<table style="min-width:700px"><thead><tr><th>رقم القفلة</th><th>التاريخ والوقت</th><th>الحسابات</th><th>المعاملات</th><th>الوارد</th><th>الصادر</th><th>الصافي</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${r.no||'—'}</td><td>${esc(r.at||'')}</td><td class="n">${esc((r.accts||(r.acct?[r.acct]:[])).map(an).join('، '))}</td><td>${r.count||0}</td><td class="in">${fmt(r.ins)}</td><td class="out">${fmt(r.outs)}</td><td>${fmt((r.ins||0)-(r.outs||0))}</td><td><span class="lk-badge">${esc(r.status||(r.opIds?'مقفلة':'لم تُؤرشف'))}</span></td><td><div class="lk-acts"><button class="b g sm" data-act="lkView" data-id="${r.id}">${ic('eye')} عرض التفاصيل</button><button class="b g sm lk-undo" data-act="lkUndo" data-id="${r.id}">${ic('arrow')} تراجع</button></div></td></tr>`).join(''):'<tr><td colspan="9" class="empty">لا توجد عمليات قفلة جرد</td></tr>'}</tbody></table>`;
 }
 ['lkNo','lkAcc','lkFrom','lkTo'].forEach(i=>{$('#'+i).oninput=renderLocks;$('#'+i).onchange=renderLocks});
 
@@ -2089,6 +2160,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='gal'){const f=b.dataset.f||'';if(b.dataset.show){gf=f;galOn=true;showTab('ops');renderGallery();$('#galCard').scrollIntoView({behavior:'smooth'})}else{if(galOn&&gf===f)galOn=false;else{gf=f;galOn=true}renderGallery()}}
  else if(act==='legacy')archiveLegacy();
  else if(act==='lkView'){lockView=id;renderLocks();scrollTo({top:0})}
+  else if(act==='lkUndo'){lkUndo(id)}
  else if(act==='lkBack'){lockView='';renderLocks()}
  else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
  else if(act==='delGroup'){await delGroupImgs(b.dataset.f)}
@@ -3324,6 +3396,11 @@ renderAll();
     remRows.forEach(r=>{
       L.push('- '+r.name+' ('+r.k+'): مُحوَّل اليوم '+fmtN(r.used)+' | المتبقي من السقف '+fmtN(r.byLimit)+' | الرصيد الفعلي '+fmtN(r.bal)+' | المتبقي المعتمد '+fmtN(r.eff)+(r.capped?' (مقيّد بالرصيد الفعلي)':''));
     });
+    L.push('الجدول الجاهز للمتبقي (انقله كما هو عند السؤال عن المتبقي أو الأرصدة):');
+    L.push('| الحساب | المُحوَّل اليوم | المتبقي من السقف | الرصيد الفعلي | المتبقي المعتمد |');
+    L.push('|---|---|---|---|---|');
+    remRows.forEach(r=>L.push('| '+r.name+' | '+fmtN(r.used)+' | '+fmtN(r.byLimit)+' | '+fmtN(r.bal)+' | '+fmtN(r.eff)+' |'));
+    L.push('| الإجمالي | | | '+fmtN(totalBalance())+' | '+fmtN(totalEff)+' |');
     L.push('');
     const withImg = new Set(D.ops.filter(o=>o.img||o.imgPath).map(o=>o.grp||o.id));
     const noAtt = D.ops.filter(o=>!(o.img || o.imgPath || (o.grp && withImg.has(o.grp))));
@@ -5611,6 +5688,7 @@ $('#subPaySave').onclick = () => {
           if(!p.textContent) p.hidden=true;
         }
       });
+      node.querySelectorAll('.msg-tbl').forEach(w=>{ w.scrollLeft = 0; if(w.scrollWidth > w.clientWidth + 2) w.classList.add('agent-more'); });
       const txt=visibleText(node);
       if(hasTTS && !node.querySelector('.agent-speak')){
         const sp=document.createElement('button'); sp.type='button'; sp.className='agent-speak'; sp.textContent='🔊'; sp.setAttribute('aria-label','قراءة الرد');
