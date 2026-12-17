@@ -501,6 +501,17 @@ label[hidden]{display:none!important}
 .msg .msg-tbl td:first-child{font-weight:600}
 .msg .msg-tbl td:not(:first-child),.msg .msg-tbl th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums}
 .msg .msg-tbl tr:last-child td{border-bottom:0}
+
+/* ===== المساعد: ترويسة مدمجة، شريط قراءة أصغر، بلا اقتراحات افتراضية ===== */
+#chatSugg{display:none!important}
+.chat-h{padding:6px 10px;gap:8px}
+.chat-h>div{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;flex:1 1 auto;min-width:0;overflow:hidden}
+.chat-h b{display:inline;font-size:14px;white-space:nowrap}
+.chat-h small{display:inline;font-size:11px;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.agent-bar{padding:2px 8px;gap:6px;font-size:12px;min-height:0}
+.agent-bar label{font-size:12px}
+.agent-bar input[type=checkbox]{width:14px;height:14px}
+#chat .agent-bar .agent-stop,#chat .agent-bar button.agent-stop{min-height:28px!important;height:28px!important;padding:0 8px!important;font-size:12px!important;line-height:1!important}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -3115,9 +3126,6 @@ renderAll();
   </div>
   <div class="chat-body" id="chatBody"></div>
   <div class="chat-sugg" id="chatSugg">
-    <button type="button" data-q="متبقي سقف التحويل لحساباتي">متبقي سقف التحويل لحساباتي</button>
-    <button type="button" data-q="سجلات بدون إشعارات">سجلات بدون إشعارات</button>
-    <button type="button" data-q="أرصدة حساباتي">أرصدة حساباتي</button>
   </div>
   <div class="chat-msg-mic" id="chatMicMsg" role="status" aria-live="polite"></div>
   <div class="chat-in">
@@ -3365,6 +3373,7 @@ renderAll();
       + 'وإن كان السؤال عن الإجمالي فاذكره في سطر قبل الجدول.\n'
       + 'يمكنك إضافة ملاحظة قصيرة من سطر إلى ثلاثة أسطر فقط عند الحاجة لتوضيح السبب، مثل: "الحساب مقيّد بالرصيد الفعلي لأنه أقل من السقف"، دون تفاصيل حسابية مكررة.\n'
       + 'الدقة: الأرقام المحسوبة في البيانات معتمدة. انقلها كما هي دون تقريب أو إعادة حساب، ولا تخترع عمليات أو أرقامًا. إن لم تكفِ البيانات فقل ذلك في سطر واحد.\n'
+      + 'لا تحسب أنت الأرقام. اعتمد فقط على الأرقام التي يوفّرها السياق لكل حساب (الرصيد، سقف اليوم، المصروف اليوم، المتبقي المعتمد). إن لم تكن في السياق فقل: لا توجد بيانات كافية.\n'
       + 'تعريفات: المتبقي من السقف = سقف التحويل اليومي − المُحوَّل اليوم (دون الرسوم). المتبقي المعتمد = الأصغر بين المتبقي من السقف والرصيد الفعلي. الرصيد = الافتتاحي + الوارد − الصادر − الرسوم.\n\n'
       + '=== بيانات المستخدم ===\n' + ctx + '\n=== نهاية البيانات ===\n'
       + (past ? '\nالمحادثة السابقة:\n' + past + '\n' : '')
