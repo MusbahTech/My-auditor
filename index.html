@@ -557,6 +557,11 @@ label[hidden]{display:none!important}
 #lkOut .lk-bal-cell{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 #lkOut .lk-neg{color:var(--out)}
 #lkOut .lk-pos{color:var(--tx)}
+
+/* ===== فقاعة تحتوي جدولاً: عرض كامل للوحة مع حشو جانبي صغير ===== */
+.msg.a:has(.agent-tbl-wrap){width:100%;max-width:100%;box-sizing:border-box;padding-inline:6px}
+.agent-tbl-wrap{width:100%;box-sizing:border-box}
+.agent-tbl-wrap>.msg-tbl{width:100%;box-sizing:border-box;direction:rtl}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -5728,7 +5733,16 @@ $('#subPaySave').onclick = () => {
           };
           w.addEventListener('scroll', sync, {passive: true});
           w.scrollLeft = 0;
-          requestAnimationFrame(sync);
+          requestAnimationFrame(() => {
+            sync();
+            const th0 = w.querySelector('th');
+            if(th0 && w.scrollWidth > w.clientWidth + 2){
+              const box = w.getBoundingClientRect(), hb = th0.getBoundingClientRect();
+              if(hb.right > box.right + 1){ w.scrollLeft = 0; }
+              else if(hb.left < box.left - 1){ w.scrollLeft = -(w.scrollWidth - w.clientWidth); }
+              sync();
+            }
+          });
         }
       });
       const txt=visibleText(node);
