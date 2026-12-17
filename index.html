@@ -1550,7 +1550,7 @@ async function openImg(id){
 }
 let gf='',gUrls=[],gSeq=0,galOn=false;
 const lk=id=>{const o=D.ops.find(x=>x.id===id);return !!(o&&o.lockId)};
-async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
+async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),atTs:new Date().toISOString(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
 async function delGroupImgs(st){
   if(st!=='dup'&&st!=='fail')return;                       /* لا يحذف إلا المكررة أو غير الناجحة */
   const list=D.imgs.filter(r=>r.status===st&&r.status!=='ok');
@@ -3409,9 +3409,12 @@ renderAll();
      {name:'clear_chat', description:'مسح رسائل المساعد فقط (لا يمس البيانات).', input_schema:{type:'object', properties:{}}},
      {name:'select_stored_images', description:'عرض صور محددة من المعرض داخل تبويب العمليات (حسب المعرّفات أو الفلاتر: المحوّل إليه، الحالة، المبلغ، التاريخ).', input_schema:{type:'object', properties:{ids:{type:'array', items:{type:'string'}}, recipient:{type:'string'}, status:{type:'string', enum:['ok','dup','fail']}, min_amount:{type:'number'}, max_amount:{type:'number'}, date_from:{type:'string'}, date_to:{type:'string'}}}},
      {name:'open_modal', description:'فتح نافذة من النوافذ المسموحة فقط: imgDlg (يتطلب imageId)، inDlg (يتطلب groupId أو بيانات عملية)، lockDlg، voiceDlg، admDlg (للمدير).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}, args:{type:'object'}}, required:['name']}},
-     {name:'close_modal', description:'إغلاق نافذة مفتوحة من النوافذ المسموحة (أو أعلاها إن لم يُحدَّد اسم).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}}}}
+     {name:'close_modal', description:'إغلاق نافذة مفتوحة من النوافذ المسموحة (أو أعلاها إن لم يُحدَّد اسم).', input_schema:{type:'object', properties:{name:{type:'string', enum:['imgDlg','inDlg','lockDlg','voiceDlg','admDlg']}}}},
+     {name:'pick_device_folder', description:'عرض زر لاختيار مجلد الصور على الجهاز (يحتاج لمسة من المستخدم). استخدمها عندما لا يكون مجلد مصرّح به أو انتهت صلاحيته.', input_schema:{type:'object', properties:{}}},
+     {name:'list_device_folder_images', description:'عرض صور المجلد المصرّح به على الجهاز مع فلترة بالتاريخ أو بعد آخر رفع.', input_schema:{type:'object', properties:{after_last_upload:{type:'boolean'}, after_date:{type:'string'}, before_date:{type:'string'}, name_contains:{type:'string'}, max:{type:'number'}}}},
+     {name:'upload_images_from_folder', description:'رفع صور من المجلد المصرّح به عبر مسار الرفع الحالي نفسه. أكثر من 5 صور يتطلب تأكيد المستخدم.', input_schema:{type:'object', properties:{after_last_upload:{type:'boolean'}, after_date:{type:'string'}, before_date:{type:'string'}, name_contains:{type:'string'}, max:{type:'number'}}}}
   ];
-  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. أنت وكيل داخل تطبيق المدقق المالي. نفّذ الأوامر عبر الأدوات المتاحة وتنقّل بين التبويبات دون إغلاق المحادثة. إن احتاج الأمر لخطوات متعددة فنفّذها بالترتيب في نفس الدور. لا تنفّذ حذفاً أو رفعاً لأكثر من خمس صور إلا بعد تأكيد المستخدم. في نهاية كل رد أضف سطراً يبدأ بالوسم [صوت] متبوعاً بجملة أو جملتين قصيرتين (25 إلى 35 كلمة) تلخص الجواب بالأرقام الأساسية فقط، بعربية فصيحة بسيطة، دون جداول أو رموز Markdown، وتُكتب المبالغ بالكلمات العربية الكاملة مثل تسعمائة وخمسة وأربعون ألفاً أو ثمانية ملايين وثمانمائة وأربعة آلاف، بلا أرقام خام ولا رموز عملات ولا فواصل عشرية. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
+  const TOOL_HINT = '\n\n(ملاحظة للنظام: إذا طلب المستخدم تنفيذ أمر — تصفية/إظهار عمليات، مسح الفلاتر، تسجيل/إضافة عملية، أو الانتقال إلى تبويب — فاستدعِ الأداة المناسبة مباشرةً بدل الشرح النصي. عند طلب الفلترة بفترة زمنية استخدم date_from/date_to دائماً ولا تعرض جدول العمليات يدوياً. أنت وكيل داخل تطبيق المدقق المالي. نفّذ الأوامر عبر الأدوات المتاحة وتنقّل بين التبويبات دون إغلاق المحادثة. إن احتاج الأمر لخطوات متعددة فنفّذها بالترتيب في نفس الدور. لا تنفّذ حذفاً أو رفعاً لأكثر من خمس صور إلا بعد تأكيد المستخدم. أنت تستطيع قراءة الصور من مجلد جهاز مصرّح به بعد منح الإذن مرة واحدة. إن لم يكن متاحاً اطلب من المستخدم الضغط على زر «اختر مجلد الصور على الجهاز». لا ترفع أكثر من 5 صور في أمر واحد دون تأكيد صريح. عند طلب رفع الصور من بعد آخر إشعار استخدم upload_images_from_folder مع after_last_upload=true. بعد أي أمر رفع أو فحص للمجلد لخّص النتيجة في سطرين مع عدد المرفوع والمستبعد. إن لم يكن المتصفح يدعم الميزة أخبر المستخدم بلطف أن الرفع اليدوي هو البديل. في نهاية كل رد أضف سطراً يبدأ بالوسم [صوت] متبوعاً بجملة أو جملتين قصيرتين (25 إلى 35 كلمة) تلخص الجواب بالأرقام الأساسية فقط، بعربية فصيحة بسيطة، دون جداول أو رموز Markdown، وتُكتب المبالغ بالكلمات العربية الكاملة مثل تسعمائة وخمسة وأربعون ألفاً أو ثمانية ملايين وثمانمائة وأربعة آلاف، بلا أرقام خام ولا رموز عملات ولا فواصل عشرية. الأسئلة التحليلية تُجاب نصًا كالمعتاد. تاريخ اليوم: ' + new Date().toISOString().slice(0,10) + ')';
   function runTool(name, inp){
     if(window.agentExtTool){ const x = window.agentExtTool(name, inp); if(x !== undefined) return x; }
     console.log('AGENT TOOL', name, inp);
@@ -3519,6 +3522,7 @@ renderAll();
         try{ out = (await runTool(u.name, u.input || {})) || 'تم'; line.textContent = '✔ ' + u.name; }
         catch(e){ out = 'تعذّر تنفيذ الأمر: ' + (e.message || e); line.textContent = '✖ ' + u.name; }
         notes.push(out);
+        if(/needs_pick/.test(String(out))) window.agentNeedsResume = true;
         results.push({type:'tool_result', tool_use_id: u.id, content: String(out)});
       }
       messages.push({role:'user', content: results});
@@ -3529,15 +3533,19 @@ renderAll();
 
   window.agentClearHistory = () => { history.length = 0; };
   window.agentRunBase = (n, i) => runTool(n, i);
+  window.agentSend = (q) => send(q);
+  window.agentAddMsg = (r, t) => addMsg(r, t);
   let busy = false;
   async function send(q){
     q = String(q||'').trim();
     if(window.agentExpand) q = window.agentExpand(q);
     if(!q || busy) return;
+    window.agentLastQ = q;
     busy = true;
     $('#chatSend').disabled = true;
     $('#chatQ').value = '';
-    addMsg('u', q);
+    if(!window.agentSilentResume) addMsg('u', q);
+    window.agentSilentResume = false;
     history.push({role:'u', text:q});
     const typing = document.createElement('div');
     typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
@@ -4102,7 +4110,7 @@ renderAll();
             const bl = await toBlob(r.file, 1100, .72);
             res.imgPath = await IMG.put(res.id, bl);
             res.img = true;
-            D.imgs.push({id: uid(), name: r.fname, status: 'ok', opId: res.id, ref: res.ref, err: '', at: today()});
+            D.imgs.push({id: uid(), name: r.fname, status: 'ok', opId: res.id, ref: res.ref, err: '', at: today(), atTs: new Date().toISOString()});
           }catch(e){}
         }
       }
@@ -5697,10 +5705,11 @@ $('#subPaySave').onclick = () => {
   };
 
   T.get_last_uploaded_image = () => {
-    const rows = (D.imgs||[]).slice().sort((x,y) => dayOf(y).localeCompare(dayOf(x)));
+    const rows = (D.imgs||[]).slice().sort((x,y) => lastTsOf(y) - lastTsOf(x));
     if(!rows.length) return '✖ لا توجد صور مرفوعة.';
     const r = rows[0];
-    return 'آخر صورة: ' + (r.name||r.ref||'صورة') + ' — ' + dayOf(r) + ' — ' + r.status;
+    const lu = agentLastUpload();
+    return 'آخر صورة: ' + (r.name||r.ref||'صورة') + ' — ' + dayOf(r) + ' — ' + r.status + (r.atTs ? ' — atTs: ' + r.atTs : '') + (lu ? ' — lastTs: ' + new Date(lu.lastTs).toISOString() : '');
   };
 
   T.retry_failed_images = async a => {
@@ -5886,6 +5895,124 @@ $('#subPaySave').onclick = () => {
     const name = a.name ? String(a.name) : MODALS.find(n => isOpenEl(document.getElementById(n)));
     if(!name || !MODALS.includes(name)) return 'لا توجد نافذة مفتوحة من القائمة المسموحة.';
     CLOSERS[name](); return '✅ أُغلقت النافذة.';
+  };
+
+
+  /* ---- مجلد الصور على الجهاز (File System Access) ---- */
+  const DEV_UNSUP = 'هذه الميزة غير مدعومة في هذا المتصفح. استخدم زر رفع الصور يدوياً.';
+  const IMG_EXT = /\.(png|jpe?g|webp|heic|gif)$/i;
+  const devKey = () => 'agent-dir:' + UID;
+  const ymdOf = t => { const d = new Date(t), p = x => String(x).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  async function agentGetDir(){
+    try{ const d = await fhDb(); return await new Promise(r => { const q = d.transaction('h').objectStore('h').get(devKey()); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); }
+    catch(e){ return null; }
+  }
+  async function agentSetDir(h){
+    try{ const d = await fhDb(); await new Promise(r => { const t = d.transaction('h','readwrite'); t.objectStore('h').put(h, devKey()); t.oncomplete = r; t.onerror = r; }); }catch(e){}
+  }
+  async function agentPerm(h){ try{ return await h.queryPermission({mode:'read'}); }catch(e){ return 'denied'; } }
+  /* يُستدعى من زر داخل الشات فقط (يحتاج لمسة المستخدم) */
+  async function agentPickFolder(){
+    try{
+      const prev = await agentGetDir();
+      let h = null;
+      if(prev && (await agentPerm(prev)) !== 'denied'){
+        if((await prev.requestPermission({mode:'read'})) === 'granted') h = prev;
+      }
+      if(!h) h = await window.showDirectoryPicker({mode:'read', startIn:'pictures'});
+      await agentSetDir(h);
+      const resume = !!window.agentNeedsResume && !!window.agentLastQ;
+      window.agentNeedsResume = false;
+      if(!resume){ window.agentAddMsg('a', '✅ تم اختيار المجلد: ' + h.name + '.'); return h; }
+      window.agentAddMsg('a', '✅ تم اختيار المجلد: ' + h.name + '. جارٍ استئناف الأمر…');
+      window.agentSilentResume = true;
+      Promise.resolve(window.agentSend(window.agentLastQ)).catch(() => {
+        window.agentSilentResume = false;
+        window.agentAddMsg('a', 'لم أتمكن من استئناف الأمر السابق. أعِد الأمر من فضلك.');
+      });
+      return h;
+    }catch(e){
+      const cancelled = e && e.name === 'AbortError';
+      window.agentNeedsResume = false;
+      window.agentAddMsg('a', cancelled ? 'لم يتم اختيار مجلد، لن أستأنف الأمر.' : 'تعذّر فتح المجلد.');
+      return null;
+    }
+  }
+  async function agentReadyDir(){
+    if(!window.showDirectoryPicker) return {err:'unsupported'};
+    const h = await agentGetDir();
+    if(!h) return {err:'needs_pick'};
+    const p = await agentPerm(h);
+    if(p === 'granted') return {dir: h};
+    if(p === 'denied') return {err:'denied'};
+    return {err:'needs_pick'};
+  }
+  window.agentReadyDir = agentReadyDir;
+  /* لحظة آخر رفع: atTs إن وُجد، وإلا نهاية يوم at (توافق مع السجلات القديمة) */
+  const lastTsOf = r => r.atTs ? Date.parse(r.atTs) : (r.at ? new Date(r.at+'T23:59:59').getTime() : 0);
+  function agentLastUpload(){
+    let best = null;
+    (D.imgs||[]).forEach(r => { const t = lastTsOf(r); if(t && (!best || t > best.lastTs)) best = {rec: r, lastTs: t}; });
+    return best;
+  }
+  async function agentScan(dir, a){
+    const lu = a.after_last_upload ? agentLastUpload() : null;
+    const afterLast = lu ? lu.lastTs : 0;
+    const afterD = a.after_date ? new Date(a.after_date+'T00:00:00').getTime() : 0;
+    const beforeD = a.before_date ? new Date(a.before_date+'T00:00:00').getTime() + 86400000 : Infinity;
+    const needle = a.name_contains ? String(a.name_contains).toLowerCase() : '';
+    const out = [];
+    for await (const [name, h] of dir.entries()){
+      if(h.kind !== 'file' || !IMG_EXT.test(name)) continue;
+      if(needle && !name.toLowerCase().includes(needle)) continue;
+      const f = await h.getFile();
+      const t = f.lastModified;
+      if(afterLast && t <= afterLast) continue;
+      if(afterD && t < afterD) continue;
+      if(t >= beforeD) continue;
+      out.push({name, size: f.size, lastModified: t, file: f});
+    }
+    out.sort((x, y) => y.lastModified - x.lastModified);
+    return out;
+  }
+
+  T.pick_device_folder = () => {
+    if(!window.showDirectoryPicker) return DEV_UNSUP;
+    const d = window.agentAddMsg('a', 'اختر مجلد الصور على الجهاز. سيُطلب إذن الوصول مرة واحدة، وبعدها تعمل أوامر المجلد دون طلبات جديدة.');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'b sm agent-pick'; b.textContent = 'اختر مجلد الصور على الجهاز';
+    b.addEventListener('click', () => { agentPickFolder(); });
+    d.appendChild(b);
+    return 'بانتظار اختيار المجلد من الزر داخل الشات.';
+  };
+
+  T.list_device_folder_images = async a => {
+    const r = await window.agentReadyDir();
+    if(r.err === 'unsupported') return DEV_UNSUP;
+    if(r.err === 'needs_pick'){ T.pick_device_folder(); return 'needs_pick: لا يوجد مجلد مصرّح به أو انتهت صلاحيته. اطلب من المستخدم الضغط على زر اختيار المجلد.'; }
+    if(r.err === 'denied') return 'الإذن مرفوض لهذا المجلد. اختر مجلداً جديداً.';
+    const list = await agentScan(r.dir, a);
+    const max = Math.min(Math.max(Number(a.max)||20, 1), 100);
+    if(!list.length) return 'عدد الصور: 0 في المجلد «' + r.dir.name + '» وفق الفلاتر.';
+    return 'عدد الصور: ' + list.length + ' في المجلد «' + r.dir.name + '»' + (list.length > max ? ' (أول ' + max + ')' : '') +
+      '\n' + list.slice(0, Math.min(max, 5)).map(x => '• ' + x.name + ' — ' + ymdOf(x.lastModified)).join('\n');
+  };
+
+  T.upload_images_from_folder = async a => {
+    if(typeof assertWritable === 'function' && !assertWritable()) return '✖ وضع القراءة فقط.';
+    const r = await window.agentReadyDir();
+    if(r.err === 'unsupported') return DEV_UNSUP;
+    if(r.err === 'needs_pick'){ T.pick_device_folder(); return 'needs_pick: اطلب من المستخدم اختيار المجلد أولاً.'; }
+    if(r.err === 'denied') return 'الإذن مرفوض لهذا المجلد.';
+    const max = Math.min(Math.max(Number(a.max)||10, 1), 100);
+    const all = await agentScan(r.dir, a);
+    const seen = new Set((D.imgs||[]).map(x => (x.name||'') + '|' + (x.at||'')));
+    const fresh = all.filter(x => !seen.has(x.name + '|' + ymdOf(x.lastModified)));
+    const skipped = all.length - fresh.length;
+    const pick = fresh.slice(0, max);
+    if(!pick.length) return 'لا توجد صور جديدة مطابقة' + (skipped ? ' (استُبعد ' + skipped + ' مكرر)' : '') + '.';
+    if(pick.length > 5 && !(await ask('سيتم رفع ' + pick.length + ' صورة من مجلد «' + r.dir.name + '». هل تريد المتابعة؟'))) return 'أُلغي الرفع، لم يُرفع شيء.';
+    handleFiles(pick.map(x => x.file)).catch(() => {});
+    return '✅ بدأ رفع ' + pick.length + ' صورة من المجلد' + (skipped ? '، واستُبعد ' + skipped + ' مكرر' : '') + '. تابع الاستخراج في المعرض.';
   };
 
   T.clear_chat = () => {
