@@ -610,6 +610,11 @@ label[hidden]{display:none!important}
 .fix-drive{font-size:12px;color:var(--mu)}
 .fix-drive.ok{color:var(--in,#16a34a)}
 .fix-drive.warn{color:var(--out)}
+
+/* ===== إعدادات الصوت والبحث بالصور (ocr-, voice2-) ===== */
+.ocr-radio{display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:13px}
+.ocr-note{font-size:11px;color:var(--mu);line-height:1.5;margin:0 0 6px}
+.ocr-radio input:disabled + span{opacity:.5}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -3110,6 +3115,7 @@ renderAll();
 
   async function startVoice(){
  if(!assertWritable())return;
+ if(window.voice2WhisperOn && window.voice2WhisperOn()){ window.voice2WhisperToggle(); return; }
     if(window.ensureMic && !(await window.ensureMic())) return;
     if(!SR){ setVStatus('متصفحك لا يدعم الإدخال الصوتي. جرّب Chrome على أندرويد أو Safari على الآيفون.', true); return; }
     finalText = '';
@@ -3270,7 +3276,7 @@ renderAll();
     qSet('⏳ جارٍ قراءة الصورة...');
     try{
       const blob = await toBlob(f, 1100, .72);
-      const o = parseObj(await claudeRun(SEARCH_PROMPT, blob));
+      const o = parseObj(await (window.ocrSearchFirst ? window.ocrSearchFirst(blob, (b) => claudeRun(SEARCH_PROMPT, b)) : claudeRun(SEARCH_PROMPT, blob)));
       const ref = String(o.ref||'').replace(/[^A-Za-z0-9]/g,'');
       const amt = parseFloat(o.amount);
       if(ref){
@@ -3744,8 +3750,9 @@ renderAll();
     window.agentSilentResume = false;
     history.push({role:'u', text:q});
     const forceClaude = !!window.forceClaudeNext; window.forceClaudeNext = false;
-    const localAns = (!forceClaude && window.localAgentAnswer) ? window.localAgentAnswer(q) : null;
-    if(localAns !== null){
+    let localAns = (!forceClaude && window.localAgentAnswer) ? window.localAgentAnswer(q) : null;
+    if(localAns && typeof localAns.then === 'function'){ localAns = await localAns; }
+    if(localAns !== null && localAns !== undefined){
       addMsg('a', localAns); history.push({role:'a', text:localAns});
       busy = false; $('#chatSend').disabled = false; return;
     }
@@ -6795,6 +6802,292 @@ $('#subPaySave').onclick = () => {
     return {type, amount, to_name: party.to_name, datetime: dt, ref, note: party.to_name ? note.replace(party.to_name,'').trim() : note, _party: party};
   };
   window.voice2Test = {parseAmount};
+})();
+</script>
+
+<script id="ocr-js">
+/* ===== البحث بالصور: OCR محلي أولاً ثم Claude (ocr-) ===== */
+(function(){
+  const CDN_TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js';
+  let worker = null, loading = null;
+  function loadScript(url){
+    return new Promise((res, rej) => {
+      const el = document.createElement('script'); el.src = url; el.async = true;
+      el.onload = () => res(); el.onerror = () => rej(new Error('تعذّر تحميل أداة القراءة المحلية'));
+      document.head.appendChild(el);
+    });
+  }
+  async function ensureTesseract(){
+    if(window.Tesseract) return window.Tesseract;
+    if(!loading) loading = loadScript(CDN_TESS).catch(e => { loading = null; throw e; });
+    await loading;
+    return window.Tesseract;
+  }
+  async function getWorker(){
+    if(worker) return worker;
+    const T = await ensureTesseract();
+    worker = await T.createWorker('ara+eng');
+    return worker;
+  }
+  const AR = s => String(s||'').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0)-0x06F0));
+  /* يستخرج رقم العملية والمبلغ من نص الصورة */
+  function extractFromText(raw){
+    let t = AR(raw).replace(/(\d)[\s,.](?=\d)/g, '$1');
+    t = t.replace(/(\d)[\s,.](?=\d)/g, '$1');
+    let ref = '';
+    const pref = t.match(/(?:transfe\w*|عملية|رقم|#|ref)\D{0,12}(\d{8,20})/i);
+    if(pref) ref = pref[1];
+    else { const any = t.match(/\b\d{8,20}\b/); if(any) ref = any[0]; }
+    let amount = 0;
+    const am = t.match(/(?:المبلغ|مبلغ|amount)\D{0,15}(\d{1,12}(?:\.\d{1,2})?)/i);
+    if(am) amount = parseFloat(am[1]) || 0;
+    return ref ? {ref, amount} : null;
+  }
+  window.ocrExtract = async function(blob){
+    const w = await getWorker();
+    const out = await w.recognize(blob);
+    return extractFromText(out && out.data ? out.data.text : '');
+  };
+  /* نقطة الدخول من زر البحث بالصور: الإعداد يحدد الترتيب */
+  window.ocrSearchFirst = async function(blob, claudeFn){
+    const eng = localStorage.getItem('sf_img_search_engine') || 'both';
+    if(eng === 'claude') return claudeFn(blob);
+    let r = null;
+    try{ r = await window.ocrExtract(blob); }catch(e){ r = null; }
+    if(r && r.ref) return JSON.stringify(r);
+    if(eng === 'ocr') throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
+    return claudeFn(blob);
+  };
+  /* تهيئة خفيفة في الخلفية: تحميل المكتبة فقط (النماذج تُحمّل عند أول استخدام) */
+  (function warm(){
+    let st = {}; try{ st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; }catch(e){}
+    const set = v => { try{ localStorage.setItem('sf_tools_ready', JSON.stringify(v)); }catch(e){} };
+    if(window.Tesseract){ set({tesseract: true}); return; }
+    ensureTesseract().then(() => set({tesseract: true, at: Date.now()})).catch(() => set({tesseract: false, at: Date.now()}));
+  })();
+  /* إعدادات: طريقة البحث بالصور والإدخال الصوتي */
+  function buildSettings(){
+    if(document.getElementById('voice2-settings')) return;
+    const ref = [...document.querySelectorAll('#tab-set > .card')].find(c => /بيانات التقارير/.test(c.querySelector('h2')?.textContent||''));
+    if(!ref) return;
+    const cur = localStorage.getItem('sf_img_search_engine') || 'both';
+    const vcur = localStorage.getItem('sf_voice_engine') || 'google';
+    const card = document.createElement('div'); card.className = 'card'; card.id = 'voice2-settings';
+    card.innerHTML = '<h2><span data-ic="search"></span> البحث بالصور والإدخال الصوتي</h2>'
+      + '<div class="ocr-note">طريقة البحث بالصور:</div>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="both"'+(cur==='both'?' checked':'')+'><span>OCR محلي أولاً، ثم Claude عند النقص (افتراضي)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="ocr"'+(cur==='ocr'?' checked':'')+'><span>OCR فقط</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="claude"'+(cur==='claude'?' checked':'')+'><span>Claude فقط</span></label>'
+      + '<div class="ocr-note">الإدخال الصوتي:</div>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="google"'+(vcur==='google'?' checked':'')+'><span>Google (افتراضي، يحتاج إنترنت)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="whisper"'+(vcur==='whisper'?' checked':'')+'><span>Whisper محلي: يعمل أوفلاين بعد أول تحميل للنموذج (~250MB للنموذج small)</span></label>'
+      + '<div class="ocr-note">نموذج Whisper:</div>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-model" value="small"'+((localStorage.getItem('sf_voice_whisper_model')||'small')==='small'?' checked':'')+'><span>small (افتراضي، جودة أعلى)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-model" value="base"'+((localStorage.getItem('sf_voice_whisper_model')||'small')==='base'?' checked':'')+'><span>base (~80MB، أسرع)</span></label>'
+      + '<div class="ocr-note">المساعد المالي:</div>'
+      + '<label class="ocr-radio"><input type="checkbox" id="local-agent-fallback"'+(localStorage.getItem('sf_agent_fallback')==='1'?' checked':'')+'><span>استخدام Claude للأسئلة غير المفهومة (افتراضي: إيقاف)</span></label>';
+    ref.insertAdjacentElement('afterend', card);
+    card.querySelectorAll('input[name="ocr-img-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_img_search_engine', r.value); }catch(e){} }));
+    card.querySelectorAll('input[name="voice2-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_engine', r.value); }catch(e){} }));
+    card.querySelectorAll('input[name="voice2-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_whisper_model', r.value); }catch(e){} }));
+    const fb = card.querySelector('#local-agent-fallback');
+    if(fb) fb.addEventListener('change', () => { try{ localStorage.setItem('sf_agent_fallback', fb.checked ? '1' : '0'); }catch(e){} });
+  }
+  buildSettings();
+  const baseRA = window.renderAll;
+  if(typeof baseRA === 'function'){
+    window.renderAll = function(){ const r = baseRA.apply(this, arguments); try{ buildSettings(); }catch(e){} return r; };
+  }
+})();
+</script>
+
+<script id="voice2-whisper-js">
+/* ===== Whisper المحلي (voice2-) + المحلل العربي للنص + نوايا المساعد المحلية (local-agent-) ===== */
+(function(){
+  const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
+  let tfPromise = null, transcriber = null, transcriberModel = '', rec = null, chunks = [];
+  const statusEl = () => document.getElementById('vStatus');
+  const setSt = (t, err) => { const e = statusEl(); if(e){ e.textContent = t; e.style.color = err ? 'var(--out)' : ''; } };
+  window.voice2WhisperOn = () => localStorage.getItem('sf_voice_engine') === 'whisper';
+  function modelId(){ return 'onnx-community/whisper-' + ((localStorage.getItem('sf_voice_whisper_model') === 'base') ? 'base' : 'small'); }
+  async function loadTf(){
+    if(!tfPromise) tfPromise = import(TF_URL).catch(e => { tfPromise = null; throw e; });
+    return tfPromise;
+  }
+  async function getTranscriber(){
+    const id = modelId();
+    if(transcriber && transcriberModel === id) return transcriber;
+    const tf = await loadTf();
+    env_allow(tf);
+    const progress = p => { if(p && typeof p.progress === 'number') setSt('⏳ تحميل النموذج أول مرة: ' + Math.round(p.progress) + '%'); };
+    try{
+      transcriber = await tf.pipeline('automatic-speech-recognition', id, {dtype: 'q8', device: 'auto', progress_callback: progress});
+    }catch(e){
+      transcriber = await tf.pipeline('automatic-speech-recognition', id, {dtype: 'q8', device: 'wasm', progress_callback: progress});
+    }
+    transcriberModel = id;
+    return transcriber;
+  }
+  function env_allow(tf){ try{ if(tf && tf.env) tf.env.allowLocalModels = false; }catch(e){} }
+  /* فك الترميز إلى Float32 أحادي 16kHz */
+  async function toMono16k(blob){
+    const buf = await blob.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const decoded = await ctx.decodeAudioData(buf);
+    try{ ctx.close(); }catch(e){}
+    const len = Math.ceil(decoded.duration * 16000);
+    const off = new OfflineAudioContext(1, Math.max(1, len), 16000);
+    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start(0);
+    const rendered = await off.startRendering();
+    return rendered.getChannelData(0);
+  }
+  window.voice2WhisperToggle = async function(){
+    if(rec && rec.state === 'recording'){ rec.stop(); return; }
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      chunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        try{ stream.getTracks().forEach(t => t.stop()); }catch(e){}
+        try{
+          setSt('⏳ جارٍ التفريغ محلياً بـ Whisper…');
+          const audio = await toMono16k(new Blob(chunks, {type: rec.mimeType || 'audio/webm'}));
+          const asr = await getTranscriber();
+          const out = await asr(audio, {language: 'ar', task: 'transcribe', chunk_length_s: 30});
+          const text = String((out && out.text) || '').trim();
+          if(!text){ setSt('لم يُفهم الكلام، حاول مجدداً.', true); return; }
+          const vt = document.getElementById('vTxt'); if(vt) vt.textContent = text;
+          const run = document.getElementById('vRun'); if(run) run.click();
+        }catch(e){ setSt('تعذّر التفريغ المحلي: ' + (e && e.message ? e.message : e), true); }
+      };
+      rec.start();
+      setSt('🎤 تكلم الآن (اضغط الميكروفون مرة أخرى للإيقاف)…');
+    }catch(e){ setSt('تعذّر فتح الميكروفون: ' + (e && e.message ? e.message : e), true); }
+  };
+
+  /* ---- المحلل العربي للنص: يُستخدم عند المعالجة الصوتية (voice2Parse في سكربت سابق) ---- */
+
+  /* ---- نوايا المساعد المحلية: تنفيذ بلا Claude ---- */
+  const norm = q => String(q||'').replace(/[؟?]/g,'').replace(/[\u064B-\u065F]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+  const NAV = [['العمليات','ops'],['مطابقه العمليات','match'],['المطابقه','match'],['سجل القفلات','locks'],['القفلات','locks'],['الاعدادات','set'],['الإعدادات','set'],['لوحه المدير','adm'],['المدير','adm']];
+  const WIN = [['صوره','imgDlg'],['صورة','imgDlg'],['اضافه','inDlg'],['الاضافه','inDlg'],['القفل','lockDlg'],['قفل الجرد','lockDlg'],['الصوت','voiceDlg'],['الصوتي','voiceDlg'],['المدير','admDlg']];
+  function fallbackOn(){ return localStorage.getItem('sf_agent_fallback') === '1'; }
+  function intentOf(q){
+    const t = norm(q);
+    let m;
+    const raw = String(q||'').replace(/[؟?]/g,'').trim();
+    if((m = raw.match(/^(?:أظهر|اظهر|اعرض|فلتر)\s+عمليات\s+(.+?)(\s+هذا الشهر)?$/))){
+      const a = {party_name: m[1].trim()}; if(m[2]) a.date_from = 'this_month';
+      return () => window.agentRunBase('filter_operations', a);
+    }
+    if(/^(امسح|الغ|ازل|الغاء|إلغاء)\s+(الفلاتر|الفلتره|الفلترة)$/.test(t) || /^(امسح|الغ|ازل) الفلاتر$/.test(t))
+      return () => window.agentRunBase('reset_filters', {});
+    if(/^(افتح|اضف|أضف)\s+(نموذج\s+)?(اضافه|اضافة|إضافة)\s+(عمليه|عملية)$/.test(t) || /^افتح نموذج (اضافه|اضافة) (عمليه|عملية)$/.test(t))
+      return () => window.agentRunBase('open_add_operation_form', {});
+    if((m = t.match(/^(?:اذهب|انتقل|افتح)\s+(?:الى\s+|إلى\s+)?(?:تبويب\s+)?(.+)$/)) && !/^نافذه /.test(m[1])){
+      const hit = NAV.find(([k]) => norm(m[1]).indexOf(norm(k)) === 0);
+      if(hit) return () => window.agentRunBase('navigate_to', {target: hit[1]});
+    }
+    if(/^(اعرض|اظهر) الدفعات المحفوظه$/.test(t) || /^الدفعات المحفوظه$/.test(t))
+      return () => window.agentRunBase('aggregate_list_batches', {});
+    if((m = raw.match(/^(?:اختر|اختار|اعرض|حدد)\s+الصور\s+التي\s+فيها\s+(.+?)\s+كمحول\s+اليه$/)) || (m = raw.match(/^(?:اختر|اختار|اعرض|حدد)\s+الصور\s+التي\s+فيها\s+(.+)$/)))
+      return () => window.agentRunBase('select_stored_images', {recipient: m[1].trim()});
+    if(/^(اختر|اختار|اعرض|حدد) الصور (ال)?مكرره?$/.test(t))
+      return () => window.agentRunBase('select_stored_images', {status: 'dup'});
+    if(/^(اختر|اختار|اعرض|حدد) الصور (ال)?(فاشله|غير الناجحه|التي لم تنجح)$/.test(t))
+      return () => window.agentRunBase('select_stored_images', {status: 'fail'});
+    if((m = t.match(/^استأنف دفعه (.+)$/)))
+      return () => window.agentRunBase('aggregate_resume_batch', {name: m[1].trim()});
+    if((m = t.match(/^احذف دفعه (.+)$/)))
+      return () => window.agentRunBase('aggregate_delete_batch', {name: m[1].trim()});
+    if((m = t.match(/^احفظ دفعه باسم (.+)$/)))
+      return () => window.agentRunBase('aggregate_save_batch', {name: m[1].trim()});
+    if((m = t.match(/^افتح نافذه (.+)$/))){
+      const hit = WIN.find(([k]) => norm(m[1]).indexOf(norm(k)) === 0);
+      if(hit && hit[1] === 'inDlg') return () => window.agentRunBase('open_add_operation_form', {});
+      if(hit){ const input = {name: hit[1]}; return () => window.agentRunBase('open_modal', input); }
+    }
+    return null;
+  }
+  const baseLocal = window.localAgentAnswer;
+  window.localAgentAnswer = function(q){
+    const r = baseLocal ? baseLocal(q) : null;
+    if(r !== null && r !== undefined) return r;
+    const act = intentOf(q);
+    if(act) return Promise.resolve().then(() => act()).then(out => String(out || 'تم.')).catch(e => '✖ ' + (e && e.message ? e.message : e));
+    if(fallbackOn()) return null;
+    return 'لم أفهم هذا الأمر محلياً. اكتب الأمر بصيغة أوضح، أو اضغط «اسأل Claude» لإرساله إليه يدوياً.';
+  };
+})();
+</script>
+
+<script id="ocr-pending-js">
+/* ===== استمرارية استخراج البحث بالصور (ocr-pending في IndexedDB) ===== */
+(function(){
+  const DB = 'sf_ocr', STORE = 'pending';
+  function openDb(){
+    return new Promise((res, rej) => {
+      if(!window.indexedDB) return rej(new Error('no-idb'));
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => { if(!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, {keyPath: 'id'}); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function tx(mode, fn){
+    const db = await openDb();
+    return new Promise((res, rej) => {
+      const t = db.transaction(STORE, mode), st = t.objectStore(STORE);
+      const out = fn(st);
+      t.oncomplete = () => { db.close(); res(out && out.result !== undefined ? out.result : out); };
+      t.onerror = () => { db.close(); rej(t.error); };
+    });
+  }
+  const put = rec => tx('readwrite', st => st.put(rec));
+  const del = id => tx('readwrite', st => st.delete(id));
+  async function listAll(){
+    const db = await openDb();
+    return new Promise((res, rej) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+      req.onsuccess = () => { db.close(); res(req.result || []); }; req.onerror = () => { db.close(); rej(req.error); };
+    });
+  }
+  /* قفل المهمة لتجنب التكرار بين نافذتين */
+  const withLock = (name, fn) => (navigator.locks && navigator.locks.request) ? navigator.locks.request(name, fn) : fn();
+  const baseExtract = window.ocrExtract;
+  if(typeof baseExtract === 'function') window.ocrExtract = blob => withLock('sf-ocr-job', () => baseExtract(blob));
+  const baseSearch = window.ocrSearchFirst;
+  window.ocrSearchFirst = async function(blob, claudeFn){
+    const id = 'ocr-' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+    try{ await put({id, blob, startedAt: Date.now(), status: 'running', attempts: 0}); }catch(e){}
+    try{ return await baseSearch(blob, claudeFn); }
+    finally{ try{ await del(id); }catch(e){} }
+  };
+  /* عند فتح التطبيق: استئناف المهام المعلّقة (لا يُلغى شيء عند الإخفاء) */
+  async function resumePending(){
+    let list = []; try{ list = await listAll(); }catch(e){ return; }
+    if(!list.length || !window.ocrExtract) return;
+    const bar = document.createElement('div'); bar.id = 'ocr-resume-bar';
+    bar.style.cssText = 'position:fixed;top:0;inset-inline:0;z-index:240;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--bd);font-size:12px;color:var(--pr);text-align:center';
+    bar.textContent = 'جارٍ استئناف استخراج سابق…';
+    document.body.appendChild(bar);
+    for(const rec of list){
+      const attempts = (rec.attempts || 0) + 1;
+      try{ await put(Object.assign({}, rec, {attempts, status: 'resuming'})); }catch(e){}
+      try{
+        const r = await window.ocrExtract(rec.blob);
+        if(r && r.ref){
+          const f = document.getElementById('fQ'); if(f) f.value = r.ref;
+          if(typeof renderOps === 'function') renderOps();
+        }
+        await del(rec.id);
+      }catch(e){
+        if(attempts >= 3) { try{ await del(rec.id); }catch(_){} }
+      }
+    }
+    bar.remove();
+  }
+  setTimeout(() => { resumePending(); }, 1500);
 })();
 </script>
 </body>
