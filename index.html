@@ -504,6 +504,7 @@ label[hidden]{display:none!important}
 
 /* ===== المساعد: ترويسة مدمجة، شريط قراءة أصغر، بلا اقتراحات افتراضية ===== */
 #chatSugg{display:none!important}
+#fcAi,.fc-ai-row,#fcAiOut{display:none!important}
 .chat-h{padding:6px 10px;gap:8px}
 .chat-h>div{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;flex:1 1 auto;min-width:0;overflow:hidden}
 .chat-h b{display:inline;font-size:14px;white-space:nowrap}
@@ -549,7 +550,8 @@ label[hidden]{display:none!important}
 
 /* ===== جداول المساعد: غلاف للتمرير ومؤشر خارج منطقة التمرير ===== */
 .agent-tbl-wrap{position:relative;display:block;min-width:0;max-width:100%}
-.agent-tbl-wrap>.msg-tbl{padding-inline-end:6px;box-sizing:border-box}
+.agent-tbl-wrap>.msg-tbl{padding-inline-end:0;box-sizing:border-box}
+.agent-tbl-wrap.agent-scrollable>.msg-tbl{padding-inline-end:6px}
 .agent-tbl-wrap>.agent-fade{position:absolute;left:0;top:0;bottom:6px;width:22px;pointer-events:none;display:none;background:linear-gradient(to right,var(--card),transparent);z-index:2}
 .agent-tbl-wrap.agent-more-left>.agent-fade{display:block}
 
@@ -562,6 +564,57 @@ label[hidden]{display:none!important}
 .msg.a:has(.agent-tbl-wrap){width:100%;max-width:100%;box-sizing:border-box;padding-inline:6px}
 .agent-tbl-wrap{width:100%;box-sizing:border-box}
 .agent-tbl-wrap>.msg-tbl{width:100%;box-sizing:border-box;direction:rtl}
+
+/* ===== جداول المساعد: عرض كامل، عمود أول ثابت، مؤشرات واضحة ===== */
+#chatBody{padding-bottom:16px}
+#chatBody > .msg.a:has(.agent-tbl-wrap){width:calc(100% + 24px)!important;max-width:none!important;margin-inline:-12px!important;padding-inline:4px!important;box-sizing:border-box;border-radius:0}
+.agent-tbl-wrap>.msg-tbl{border:1px solid var(--bd);border-radius:10px;margin:6px 0 0;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+.agent-tbl-wrap>.msg-tbl::-webkit-scrollbar{height:6px}
+.agent-tbl-wrap>.msg-tbl::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:6px}
+:root[data-theme=dark] .agent-tbl-wrap>.msg-tbl{scrollbar-color:#475569 transparent}
+:root[data-theme=dark] .agent-tbl-wrap>.msg-tbl::-webkit-scrollbar-thumb{background:#475569}
+.msg .msg-tbl th,.msg .msg-tbl td{padding:4px 6px;line-height:1.25;font-size:11.5px;white-space:nowrap}
+.msg .msg-tbl th{font-size:11px;position:static;top:auto}
+.msg .msg-tbl td p,.msg .msg-tbl th p{margin:0}
+.msg .msg-tbl th:first-child,.msg .msg-tbl td:first-child{position:sticky;right:0;z-index:2;background:var(--card);box-shadow:-1px 0 0 color-mix(in srgb,var(--mu) 25%,transparent)}
+.agent-tbl-wrap>.agent-fade{background:linear-gradient(to right,color-mix(in srgb,var(--mu) 22%,transparent),transparent);width:18px;bottom:8px}
+.agent-tbl-hint{display:none;font-size:10.5px;color:var(--mu);padding:3px 6px 0}
+.agent-tbl-wrap.agent-more-left>.agent-tbl-hint{display:block}
+.agent-tbl-hint[hidden],.agent-fade[hidden],.msg-tbl[hidden],.agent-cards[hidden]{display:none!important}
+.agent-tbl-toggle{display:inline-block;margin:6px 0 0;min-height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--pr);font:inherit;font-size:11.5px;cursor:pointer}
+.agent-cards{display:grid;gap:6px;margin:6px 0 0}
+.agent-card{border:1px solid var(--bd);border-radius:10px;padding:6px 8px;background:var(--card)}
+.agent-card-t{font-weight:700;font-size:12px;margin-bottom:3px}
+.agent-card-r{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;line-height:1.4}
+.agent-card-r span{color:var(--mu)}
+.agent-card-r b{font-variant-numeric:tabular-nums}
+
+/* ===== الإصلاحات: رابط آخر تسوية، نافذة التسويات، مؤشر Drive ===== */
+.fix-link{background:none;border:0;padding:0;color:var(--pr);font:inherit;font-size:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.fix-link svg{width:13px;height:13px}
+.fix-ov{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}
+.fix-box{width:min(94vw,560px);max-height:80vh;display:flex;flex-direction:column;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.fix-body{overflow-y:auto;min-height:0;margin:8px 0}
+.fix-body table{width:100%;border-collapse:collapse;font-size:12px}
+.fix-body th,.fix-body td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:start;white-space:nowrap}
+.fix-body th{position:sticky;top:0;background:var(--card);color:var(--mu);font-size:11px;z-index:1}
+.fix-body td.fix-note{white-space:normal;min-width:120px}
+.fix-pos{color:var(--in,#16a34a)}
+.fix-neg{color:var(--out)}
+.fix-empty{padding:16px;text-align:center;color:var(--mu)}
+.fix-drive{font-size:12px;color:var(--mu);margin-inline-start:8px}
+
+/* ===== رمز Google Drive: حالة ومؤشر ===== */
+.fix-drive-box{margin:6px 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fix-drive-note{width:100%;font-size:11px;color:var(--mu);line-height:1.5;margin-top:4px}
+.fix-drive{font-size:12px;color:var(--mu)}
+.fix-drive.ok{color:var(--in,#16a34a)}
+.fix-drive.warn{color:var(--out)}
+
+/* ===== إعدادات الصوت والبحث بالصور (ocr-, voice2-) ===== */
+.ocr-radio{display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:13px}
+.ocr-note{font-size:11px;color:var(--mu);line-height:1.5;margin:0 0 6px}
+.ocr-radio input:disabled + span{opacity:.5}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -1371,6 +1424,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="md-last" id="mdLast"></div>
 <label class="f md-amt">مبلغ التسوية<input id="mdAmt" type="number" step="0.01" inputmode="decimal" placeholder="0.00"></label>
 <label class="f md-ref">رقم العملية<input id="mdRef" type="text" inputmode="numeric" autocomplete="off" placeholder="أدخل رقم العملية"></label>
+<label class="f fix-md-note">التعليق<input id="fix-md-note" type="text" placeholder="اختياري، مثل: فاتورة كهرباء"></label>
 <div class="md-btns"><button class="b md-in" id="mdIn" type="button">+ وارد</button><button class="b g md-out" id="mdOut" type="button">− صادر</button><button class="b" id="mdSave" type="button">تأكيد / حفظ</button></div>
 <p class="hint md-msg" id="mdMsg" role="status" aria-live="polite"></p>
 </div>
@@ -1611,7 +1665,7 @@ async function openImg(id){
 }
 let gf='',gUrls=[],gSeq=0,galOn=false;
 const lk=id=>{const o=D.ops.find(x=>x.id===id);return !!(o&&o.lockId)};
-async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),atTs:new Date().toISOString(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b)}catch(e){}D.imgs.push(r);persist();return r}
+async function recImg(f,status,x){const r=Object.assign({id:uid(),name:(f&&f.name)||'صورة',status,at:today(),atTs:new Date().toISOString(),ref:'',err:'',opId:''},x||{});try{let b;try{b=await toBlob(f,1100,.72)}catch(e){b=f}r.imgPath=await IMG.put(r.id,b);r.hasBlob=true}catch(e){r.hasBlob=false}D.imgs.push(r);persist();return r}
 async function delGroupImgs(st){
   if(st!=='dup'&&st!=='fail')return;                       /* لا يحذف إلا المكررة أو غير الناجحة */
   const list=D.imgs.filter(r=>r.status===st&&r.status!=='ok');
@@ -1820,6 +1874,7 @@ async function extractData(blob){
  if(!S.claudeKey)throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
  if(/[^\x21-\x7E]/.test(S.claudeKey))throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
  const b64=(await blobToData(blob)).split(',')[1];let r;
+ window.usageKindNext = 'image_extract';
  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:3000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:PROMPT}]}]})})}
  catch(e){throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت ('+(e.message||'network')+')')}
  const j=await r.json().catch(()=>({}));
@@ -2023,10 +2078,10 @@ function gAuth(prompt,hint){return new Promise((res,rej)=>{
  if(!S.googleClientId)return rej(new Error('لم يتم إعداد Google Client ID. يرجى مراجعة المدير.'));
  if(!window.google||!google.accounts||!google.accounts.oauth2)return rej(new Error('تعذّر تحميل مكتبة Google — تحقق من الإنترنت'));
  if(!gTC)gTC=google.accounts.oauth2.initTokenClient({client_id:S.googleClientId,scope:GSCOPE,callback:()=>{}});
- gTC.callback=r=>r&&r.access_token?(gTok=r.access_token,res()):rej(new Error('فشل تسجيل الدخول إلى Google: '+((r&&(r.error_description||r.error))||'')));
+ gTC.callback=r=>r&&r.access_token?(gTok=r.access_token,window.gExp=Date.now()+(+r.expires_in||3600)*1000,window.fixSaveTok&&window.fixSaveTok(r),res()):rej(new Error('فشل تسجيل الدخول إلى Google: '+((r&&(r.error_description||r.error))||'')));
  gTC.error_callback=x=>rej(new Error('تعذّر تسجيل الدخول إلى Google: '+((x&&x.type)||'')));
  const o={prompt};if(hint)o.hint=hint;gTC.requestAccessToken(o)})}
-async function gFetch(url,opt){opt=opt||{};const go=()=>fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+gTok})}));
+async function gFetch(url,opt){await (window.fixFreshToken?window.fixFreshToken():null);opt=opt||{};const go=()=>fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+gTok})}));
  let r=await go();if(r.status===401){await gAuth('');r=await go()}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('Google Drive HTTP '+r.status+': '+((j.error&&j.error.message)||''));return j}
 async function gEnsure(change){
@@ -2065,7 +2120,7 @@ async function backupToDrive(auto){
  }finally{driveBusy=false}
 }
 async function gLink(change){try{await gEnsure(change);toast('✅ تم ربط الحساب: '+S.gEmail);gRefresh()}catch(e){S.driveErr=errText(e);persistS();renderLists();toast('❌ '+S.driveErr)}}
-function gUnlink(){try{if(gTok&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gTC=null;S.gEmail='';S.drive=null;S.driveErr='';S.autoDrive=false;persistS();renderLists();$('#gList').innerHTML='<option value="">— حدّث القائمة لعرض نسخ Drive —</option>';toast('تم فصل حساب Google')}
+function gUnlink(){try{if(gTok&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gTC=null;window.gExp=0;try{localStorage.removeItem('sf_gdrive_token')}catch(e){}S.gEmail='';S.drive=null;S.driveErr='';S.autoDrive=false;persistS();renderLists();$('#gList').innerHTML='<option value="">— حدّث القائمة لعرض نسخ Drive —</option>';toast('تم فصل حساب Google')}
 async function gRefresh(){try{await gEnsure(false);const p=await gFolder(),q=encodeURIComponent(`'${p}' in parents and (name contains '${DRV_PFX}' or (name contains 'backup_' and not name contains 'backup_images_')) and trashed=false`);
  const l=await gFetch(`${GAPI}/drive/v3/files?q=${q}&orderBy=${encodeURIComponent('name desc')}&pageSize=100&fields=files(id,name,modifiedTime)`);const f=l.files||[];
  $('#gList').innerHTML=f.length?f.map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc((x.modifiedTime||'').slice(0,16).replace('T',' '))}</option>`).join(''):'<option value="">لا توجد نسخ في مجلد Drive</option>';}catch(e){toast('❌ '+errText(e))}}
@@ -2173,7 +2228,7 @@ async function applyRestore(text,zip){
   const blobOf=k=>zm[k]||(im[k]?dataToBlob(im[k]):null);
   try{await IMG.clear()}catch(x){}
   for(const o of d.ops){const b=blobOf(o.id);if(b){try{o.imgPath=await IMG.put(o.id,b);o.img=true}catch(x){o.img=false;o.imgPath=''}}else{o.img=false;o.imgPath=''}}
-  {const keep=[];for(const r of d.imgs){if(r.status==='ok'){if(d.ops.some(o=>o.id===r.opId&&o.img)){r.imgPath=IMG.path(r.opId);keep.push(r)}}else{const b=blobOf(r.id);if(b){try{r.imgPath=await IMG.put(r.id,b);keep.push(r)}catch(x){}}}}d.imgs=keep}
+  {const keep=[];for(const r of d.imgs){if(r.status==='ok'){if(d.ops.some(o=>o.id===r.opId&&o.img)){r.imgPath=IMG.path(r.opId);keep.push(r)}}else{let b=blobOf(r.id);if(!b){try{b=await IMG.get(r.id)}catch(x){}} if(b){r.hasBlob=true;r.imgPath=IMG.path(r.id);keep.push(r)}else if(r.status==='fail'){r.hasBlob=false;keep.push(r)}}}d.imgs=keep}
   D=d;migImgs();persist();renderAll();toast('✅ تمت الاستعادة بنجاح')}catch(err){toast('❌ ملف غير صالح')}}
 /* استعادة من ZIP موحّد (data.json + Images) */
 async function restoreFromZip(zip){
@@ -2196,7 +2251,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(act==='lkView'){lockView=id;renderLocks();scrollTo({top:0})}
   else if(act==='lkUndo'){lkUndo(id)}
  else if(act==='lkBack'){lockView='';renderLocks()}
- else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('الصورة غير متوفرة');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
+ else if(act==='retry'){const r=D.imgs.find(x=>x.id===id);if(!r)return;let bl=null;try{bl=await IMG.get(id)}catch(x){}if(!bl){toast('تعذّر العثور على ملف الصورة الفاشلة — استخدم زر الرفع من جديد');return}D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();handleFiles([new File([bl],r.name||'img.jpg',{type:bl.type||'image/jpeg'})])}
  else if(act==='delGroup'){await delGroupImgs(b.dataset.f)}
   else if(act==='delImg'){const r=D.imgs.find(x=>x.id===id);if(r&&r.status!=='ok'&&await ask('حذف هذه الصورة من القائمة؟')){D.imgs=D.imgs.filter(x=>x.id!==id);IMG.del(id).catch(()=>{});persist();renderGallery()}}
  else if(act==='restore'){toast('اختر ملف النسخة: MyAuditor_LocalBackup.zip (أو نسخة قديمة: JSON + ZIP)');$('#restoreFile').click()}
@@ -2316,7 +2371,7 @@ function startApp(){
  clearInterval(admTimer);if(adm){admRefresh();admTimer=setInterval(admRefresh,30000)}}
 function resetSession(){
  clearInterval(admTimer);clearInterval(gateTimer);clearTimeout(cloudT);cloudT=null;cloudOK=false;admRows=[];admPendPrev=null;admF='';
- window.revReset&&window.revReset();subReset();SUB_ST=null;localStorage.removeItem('sf_agent_chat');UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
+ window.revReset&&window.revReset();subReset();SUB_ST=null;localStorage.removeItem('sf_agent_chat');try{localStorage.removeItem('sf_gdrive_token')}catch(e){}UID='';ME=null;D=blankD();S=blankS();gTok=null;gTC=null;IDB.db=null;
  $('#me').textContent='';$('#logout').style.display='none';$('#admTab').style.display='none';$('#gate').style.display='none';$('#admDlg').style.display='none';
  $('#auth').style.display='flex';aShow('client');try{renderAll();showTab('ops')}catch(e){}}
 async function logout(){try{if(cloudT){clearTimeout(cloudT);cloudT=null;await cloudSave()}}catch(e){}try{await sb.auth.signOut()}catch(e){}resetSession()}
@@ -2478,6 +2533,7 @@ async function askClaude(prompt, images = []) {
     content.push({ type: 'text', text: prompt });
     let res;
     try {
+      window.usageKindNext = (images && images.length ? 'image_extract' : 'text_extract');
       res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -3027,6 +3083,7 @@ renderAll();
     content.push({type:'text', text:prompt});
     let r;
     try{
+      window.usageKindNext = (blob ? 'image_search' : 'voice_extract');
       r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:1500, messages:[{role:'user', content}]})});
     }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
     const j = await r.json().catch(()=>({}));
@@ -3058,6 +3115,7 @@ renderAll();
 
   async function startVoice(){
  if(!assertWritable())return;
+ if(window.voice2WhisperOn && window.voice2WhisperOn()){ window.voice2WhisperToggle(); return; }
     if(window.ensureMic && !(await window.ensureMic())) return;
     if(!SR){ setVStatus('متصفحك لا يدعم الإدخال الصوتي. جرّب Chrome على أندرويد أو Safari على الآيفون.', true); return; }
     finalText = '';
@@ -3107,15 +3165,36 @@ renderAll();
     + '- ref: رقم العملية إن ذُكر، وإلا سلسلة فارغة. note: ملاحظة إن وُجدت، وإلا سلسلة فارغة.\n'
     + 'النص: ' + JSON.stringify(text);
 
-  async function processVoice(text){
-    text = String(text||'').trim();
-    if(!text){ setVStatus('لا يوجد نص لاستخراج البيانات منه.', true); return; }
-    setVStatus('⏳ جارٍ استخراج البيانات...');
+  async function processVoiceClaude(text){
+    setVStatus('⏳ جارٍ الاستخراج بـ Claude...');
     try{
       const o = parseObj(await claudeRun(VOICE_PROMPT(text)));
       showVForm(o);
       setVStatus('راجع البيانات، ثم اضغط «حفظ العملية».');
     }catch(e){ setVStatus('فشل الاستخراج: ' + (e.message||e), true); }
+  }
+  async function processVoice(text){
+    text = String(text||'').trim();
+    if(!text){ setVStatus('لا يوجد نص لاستخراج البيانات منه.', true); return; }
+    const loc = window.voice2Parse ? window.voice2Parse(text) : null;
+    voice2ShowClaudeBtn(text, false);
+    if(loc && loc.amount > 0){
+      showVForm(loc);
+      setVStatus('راجع البيانات محلياً، ثم اضغط «حفظ العملية».');
+      return;
+    }
+    setVStatus('لم أفهم المبلغ، عدّل يدوياً أو اضغط «حلّل بـ Claude».');
+    voice2ShowClaudeBtn(text, true);
+  }
+  function voice2ShowClaudeBtn(text, show){
+    let b = document.getElementById('voice2-claude');
+    if(!b){
+      const st = document.getElementById('vStatus'); if(!st) return;
+      b = document.createElement('button'); b.type = 'button'; b.id = 'voice2-claude'; b.className = 'b g sm'; b.textContent = 'حلّل بـ Claude';
+      b.addEventListener('click', () => { const t = b.dataset.text || ''; b.hidden = true; processVoiceClaude(t); });
+      st.insertAdjacentElement('afterend', b);
+    }
+    b.dataset.text = text; b.hidden = !show;
   }
 
   function showVForm(o){
@@ -3197,7 +3276,7 @@ renderAll();
     qSet('⏳ جارٍ قراءة الصورة...');
     try{
       const blob = await toBlob(f, 1100, .72);
-      const o = parseObj(await claudeRun(SEARCH_PROMPT, blob));
+      const o = parseObj(await (window.ocrSearchFirst ? window.ocrSearchFirst(blob, (b) => claudeRun(SEARCH_PROMPT, b)) : claudeRun(SEARCH_PROMPT, blob)));
       const ref = String(o.ref||'').replace(/[^A-Za-z0-9]/g,'');
       const amt = parseFloat(o.amount);
       if(ref){
@@ -3271,6 +3350,7 @@ renderAll();
     if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
     let r;
     try{
+      window.usageKindNext = 'forecast_analysis';
       r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, messages:[{role:'user', content:[{type:'text', text:prompt}]}]})});
     }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
     const j = await r.json().catch(()=>({}));
@@ -3586,6 +3666,7 @@ renderAll();
     if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
     let r;
     try{
+      window.usageKindNext = 'agent_chat';
       r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, tools:TOOLS, messages:[{role:'user', content:[{type:'text', text:prompt}]}]})});
     }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
     const j = await r.json().catch(()=>({}));
@@ -3608,6 +3689,7 @@ renderAll();
   async function apiMessages(messages, maxTokens){
     let r;
     try{
+      window.usageKindNext = 'agent_chat';
       r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:maxTokens||700, tools:TOOLS, messages})});
     }catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
     const j = await r.json().catch(()=>({}));
@@ -3667,6 +3749,13 @@ renderAll();
     if(!window.agentSilentResume) addMsg('u', q);
     window.agentSilentResume = false;
     history.push({role:'u', text:q});
+    const forceClaude = !!window.forceClaudeNext; window.forceClaudeNext = false;
+    let localAns = (!forceClaude && window.localAgentAnswer) ? window.localAgentAnswer(q) : null;
+    if(localAns && typeof localAns.then === 'function'){ localAns = await localAns; }
+    if(localAns !== null && localAns !== undefined){
+      addMsg('a', localAns); history.push({role:'a', text:localAns});
+      busy = false; $('#chatSend').disabled = false; return;
+    }
     const typing = document.createElement('div');
     typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
     body.appendChild(typing); body.scrollTop = body.scrollHeight;
@@ -3805,6 +3894,7 @@ renderAll();
     if(!S.claudeKey) throw new Error('لا يوجد مفتاح Claude API. يرجى مراجعة المدير.');
     if(/[^\x21-\x7E]/.test(S.claudeKey)) throw new Error('مفتاح Claude API يحتوي على أحرف غير إنجليزية.');
     const b64 = (await blobToData(blob)).split(',')[1]; let r;
+    window.usageKindNext = 'image_extract';
     try{ r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:MODEL, max_tokens:2000, messages:[{role:'user', content:[{type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}},{type:'text', text:PROMPT_G}]}]})}); }
     catch(e){ throw new Error('تعذّر الاتصال بـ Claude API — تحقق من الإنترنت'); }
     const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(apiReason(r.status, j));
@@ -4788,7 +4878,7 @@ window.renderAccTot = function(){
     if(!a)return;
     if(document.activeElement!==open)open.value=+a.opening||0;
     const la=(a.adj||[]).slice(-1)[0];
-    last.textContent=la?('آخر تسوية: '+(la.d>0?'+':'')+fmt(la.d)+' — '+la.at):'لا توجد تسويات سابقة';
+    if(window.fixSetLast){window.fixSetLast(last,k,la)}else{last.textContent=la?('آخر تسوية: '+(la.d>0?'+':'')+fmt(la.d)+' — '+la.at):'لا توجد تسويات سابقة'}
   }
   function applyTable(){
     const k=acc.value;
@@ -4818,15 +4908,17 @@ window.renderAccTot = function(){
     if(!(v>0)){show('أدخل مبلغاً صحيحاً أكبر من صفر.',true);amt.focus();return}
     const n=new Date(),p=x=>String(x).padStart(2,'0');
     const dt=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate())+' '+p(n.getHours())+':'+p(n.getMinutes());
+    const nt=String((document.getElementById('fix-md-note')||{}).value||'').trim();
     const o=type==='out'
-      ?{amount:v,from_account:k,to_account:'',to_name:'',datetime:dt,ref:r,note:''}
-      :{amount:v,from_account:'',to_account:k,to_name:'',datetime:dt,ref:r,note:''};
+      ?{amount:v,from_account:k,to_account:'',to_name:'',datetime:dt,ref:r,note:nt}
+      :{amount:v,from_account:'',to_account:k,to_name:'',datetime:dt,ref:r,note:nt};
     const res=addOp(o);   /* فحص التكرار نفسه المستخدم للإشعارات الآلية */
     if(res==='dup'){show('❌ رقم العملية مكرر: رُفضت العملية (منع التكرار).',true);toast('❌ رقم العملية موجود مسبقاً');ref.focus();return}
     if(res==='cancelled'){show('أُلغي الحفظ بعد تنبيه سقف التحويل.',true);return}
     if(!res){show('بيانات غير مكتملة، تحقق من الحقول.',true);return}
+    if(res&&typeof res==='object'){res.manual=true;}
     persist();
-    amt.value='';ref.value='';
+    amt.value='';ref.value='';{const nf=document.getElementById('fix-md-note');if(nf)nf.value='';}
     show('✅ أُضيفت العملية '+(type==='out'?'صادرة':'واردة')+' وحُدّثت الأرصدة.',false);
     toast('✅ تمت العملية اليدوية');
     renderAll();
@@ -5155,7 +5247,7 @@ $('#subPaySave').onclick = () => {
   async function qRetry(id){
     const r=D.imgs.find(x=>x.id===id); if(!r) return;
     let bl=null; try{ bl=await IMG.get(id); }catch(e){}
-    if(!bl){ toast('الصورة غير متوفرة'); return; }
+    if(!bl){ toast('تعذّر العثور على ملف الصورة الفاشلة — استخدم زر الرفع من جديد'); return; }
     /* نفس مسار زر «إعادة» الحالي تماماً */
     D.imgs=D.imgs.filter(x=>x.id!==id); IMG.del(id).catch(()=>{}); persist();
     pop.hidden=true;
@@ -5636,6 +5728,10 @@ $('#subPaySave').onclick = () => {
     bar.innerHTML='<label><input type="checkbox" id="agentTts"> قراءة تلقائية</label><button type="button" class="b g sm agent-stop" id="agentStop" aria-label="إيقاف القراءة">⏹ إيقاف</button>';
     chat.insertBefore(bar, body);
     bar.appendChild(statusEl);
+    const askC = document.createElement('button'); askC.type = 'button'; askC.id = 'local-agent-ask-claude'; askC.className = 'b g sm'; askC.textContent = 'اسأل Claude';
+    askC.title = 'إرسال السؤال الحالي إلى Claude مباشرة';
+    askC.addEventListener('click', () => { const q = (document.getElementById('chatQ').value||'').trim(); if(!q){ toast('اكتب سؤالك أولاً'); return; } window.forceClaudeNext = true; document.getElementById('chatSend').click(); });
+    bar.insertBefore(askC, statusEl);
     statusEl.querySelector('.agent-stop2').addEventListener('click',stopSpeech);
     toggleEl=document.getElementById('agentTts'); stopEl=document.getElementById('agentStop');
     toggleEl.checked=auto;
@@ -5723,26 +5819,58 @@ $('#subPaySave').onclick = () => {
         }
       });
       node.querySelectorAll('.msg-tbl').forEach(w=>{
-        if(!(w.parentElement && w.parentElement.classList.contains('agent-tbl-wrap'))){
-          const wrap = document.createElement('div'); wrap.className = 'agent-tbl-wrap';
-          w.parentNode.insertBefore(wrap, w); wrap.appendChild(w);
-          const fade = document.createElement('span'); fade.className = 'agent-fade'; fade.setAttribute('aria-hidden','true'); wrap.appendChild(fade);
-          const sync = () => {
-            const maxLeft = -(w.scrollWidth - w.clientWidth);
-            wrap.classList.toggle('agent-more-left', w.scrollWidth > w.clientWidth + 2 && w.scrollLeft > maxLeft + 2);
-          };
-          w.addEventListener('scroll', sync, {passive: true});
-          w.scrollLeft = 0;
-          requestAnimationFrame(() => {
+        if(w.parentElement && w.parentElement.classList.contains('agent-tbl-wrap')) return;
+        const wrap = document.createElement('div'); wrap.className = 'agent-tbl-wrap';
+        w.parentNode.insertBefore(wrap, w); wrap.appendChild(w);
+        const fade = document.createElement('span'); fade.className = 'agent-fade'; fade.setAttribute('aria-hidden','true'); wrap.appendChild(fade);
+        const hint = document.createElement('div'); hint.className = 'agent-tbl-hint'; hint.textContent = '← اسحب أفقياً لرؤية المزيد من الأعمدة'; wrap.appendChild(hint);
+        const sync = () => {
+          const maxLeft = -(w.scrollWidth - w.clientWidth);
+          wrap.classList.toggle('agent-scrollable', w.scrollWidth > w.clientWidth + 2);
+          wrap.classList.toggle('agent-more-left', w.scrollWidth > w.clientWidth + 2 && w.scrollLeft > maxLeft + 2);
+        };
+        w.addEventListener('scroll', sync, {passive: true});
+        w.scrollLeft = 0;
+        requestAnimationFrame(() => {
+          sync();
+          const th0 = w.querySelector('th');
+          if(th0 && w.scrollWidth > w.clientWidth + 2){
+            const box = w.getBoundingClientRect(), hb = th0.getBoundingClientRect();
+            if(hb.right > box.right + 1){ w.scrollLeft = 0; }
+            else if(hb.left < box.left - 1){ w.scrollLeft = -(w.scrollWidth - w.clientWidth); }
             sync();
-            const th0 = w.querySelector('th');
-            if(th0 && w.scrollWidth > w.clientWidth + 2){
-              const box = w.getBoundingClientRect(), hb = th0.getBoundingClientRect();
-              if(hb.right > box.right + 1){ w.scrollLeft = 0; }
-              else if(hb.left < box.left - 1){ w.scrollLeft = -(w.scrollWidth - w.clientWidth); }
-              sync();
-            }
+          }
+        });
+        /* عرض كبطاقات للجداول الواسعة على الشاشات الصغيرة (التفضيل محفوظ لكل الجداول) */
+        const cols = w.querySelectorAll('thead th, tr:first-child th').length;
+        if(cols > 4 && window.innerWidth <= 480){
+          const cards = document.createElement('div'); cards.className = 'agent-cards'; cards.hidden = true;
+          const heads = [...w.querySelectorAll('th')].map(h => h.textContent.trim());
+          [...w.querySelectorAll('tr')].forEach(tr => {
+            const cells = [...tr.querySelectorAll('td')]; if(!cells.length) return;
+            const card = document.createElement('div'); card.className = 'agent-card';
+            const t = document.createElement('div'); t.className = 'agent-card-t'; t.textContent = cells[0].textContent.trim(); card.appendChild(t);
+            cells.slice(1).forEach((c, i) => {
+              const r = document.createElement('div'); r.className = 'agent-card-r';
+              const k = document.createElement('span'); k.textContent = heads[i+1] || '';
+              const v = document.createElement('b'); v.textContent = c.textContent.trim();
+              r.append(k, v); card.appendChild(r);
+            });
+            cards.appendChild(card);
           });
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'agent-tbl-toggle';
+          wrap.insertBefore(btn, w); wrap.appendChild(cards);
+          const apply = () => {
+            const asCards = (localStorage.getItem('sf_agent_table_view') === 'cards');
+            w.hidden = asCards; cards.hidden = !asCards; hint.hidden = asCards; fade.hidden = asCards;
+            btn.textContent = asCards ? 'عرض كجدول' : 'عرض كبطاقات';
+          };
+          btn.addEventListener('click', () => {
+            try{ localStorage.setItem('sf_agent_table_view', localStorage.getItem('sf_agent_table_view') === 'cards' ? 'table' : 'cards'); }catch(e){}
+            document.querySelectorAll('.agent-tbl-toggle').forEach(b => b.dispatchEvent(new Event('agent-apply')));
+          });
+          btn.addEventListener('agent-apply', apply);
+          apply();
         }
       });
       const txt=visibleText(node);
@@ -6174,6 +6302,792 @@ $('#subPaySave').onclick = () => {
     console.log('AGENT TOOL', name, Object.keys(inp||{}));
     return f(inp || {});
   };
+})();
+</script>
+
+<script id="usage-js">
+/* ===== تتبع استهلاك Claude API (usage-) =====
+   يراقب كل استدعاء إلى api.anthropic.com دون تغيير منطق الاستدعاءات.
+   التوكنز تُسجَّل فقط إن أعادها الرد نفسه (usage)، ولا تُخمَّن. */
+(function(){
+  const KEY = 'sf_api_usage_v1';
+  const KINDS = {image_extract:'استخراج من صورة', text_extract:'استخراج من نص', voice_extract:'إدخال صوتي', agent_chat:'المساعد المالي', forecast_analysis:'التحليل الذكي', image_search:'البحث بالصور', other:'أخرى'};
+  const ymd = d => { const p = x => String(x).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  /* أسعار النماذج بالدولار لكل مليون توكن (usage-cost-) */
+  const PRICING_USD_PER_MILLION = {
+    'claude-sonnet-4-5': {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30},
+    'claude-sonnet-4':   {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30},
+    'claude-opus-4':     {in: 15.00, out: 75.00, cw: 18.75, cr: 1.50},
+    'claude-haiku-4-5':  {in: 1.00, out: 5.00, cw: 1.25, cr: 0.10},
+    'claude-3-5-sonnet': {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30},
+    'claude-3-5-haiku':  {in: 0.80, out: 4.00, cw: 1.00, cr: 0.08},
+    'default':           {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30}
+  };
+  /* تكلفة استدعاء واحد: الحقول غير المتوفرة تُعتبر 0 */
+  function costOf(model, u){
+    const m = String(model||'');
+    let key = Object.keys(PRICING_USD_PER_MILLION).filter(k => k !== 'default' && m.indexOf(k) === 0).sort((a,b) => b.length - a.length)[0];
+    if(!key){
+      if(m.indexOf('claude-sonnet') === 0) key = 'claude-sonnet-4-5';
+      else if(m.indexOf('claude-opus') === 0) key = 'claude-opus-4';
+      else if(m.indexOf('claude-haiku') === 0) key = 'claude-haiku-4-5';
+      else key = 'default';
+    }
+    const p = PRICING_USD_PER_MILLION[key], g = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
+    const c = (g(u.inTok)/1e6)*p.in + (g(u.outTok)/1e6)*p.out + (g(u.cw)/1e6)*p.cw + (g(u.cr)/1e6)*p.cr;
+    return Math.round(c * 1e6) / 1e6;
+  }
+  const blank = () => ({totalCalls:0, totalIn:0, totalOut:0, tokenCalls:0, totalCostUsd:0, byKind:{}, lastResetAt:null, days:{}});
+  const load = () => { try{ const v = JSON.parse(localStorage.getItem(KEY)); return (v && typeof v === 'object') ? v : blank(); }catch(e){ return blank(); } };
+  const bump = (obj, kind, inTok, outTok) => {
+    obj.calls = (obj.calls||0) + 1;
+    if(typeof inTok === 'number') obj.in = (obj.in||0) + inTok;
+    if(typeof outTok === 'number') obj.out = (obj.out||0) + outTok;
+    return obj;
+  };
+  async function remote(rec){
+    try{
+      if(!window.sb) return;
+      const {data} = await sb.auth.getSession();
+      const user = data && data.session && data.session.user; if(!user) return;
+      await sb.from('api_usage_log').insert({user_id: user.id, email: user.email, kind: rec.kind, calls: 1,
+        input_tokens: typeof rec.inTok === 'number' ? rec.inTok : null, output_tokens: typeof rec.outTok === 'number' ? rec.outTok : null,
+        model: rec.model || null, ok: !!rec.ok, cost_usd: typeof rec.costUsd === 'number' ? Math.round(rec.costUsd * 1e6) / 1e6 : null});
+    }catch(e){ try{ console.warn('usage: remote log skipped'); }catch(_){} }
+  }
+  function record(kind, x){
+    const k = KINDS[kind] ? kind : 'other';
+    const u = load();
+    u.totalCalls = (u.totalCalls||0) + 1;
+    if(typeof x.inTok === 'number' || typeof x.outTok === 'number') u.tokenCalls = (u.tokenCalls||0) + 1;
+    const cost = typeof x.costUsd === 'number' ? x.costUsd : 0;
+    u.totalCostUsd = (u.totalCostUsd||0) + cost;
+    if(typeof x.inTok === 'number') u.totalIn = (u.totalIn||0) + x.inTok;
+    if(typeof x.outTok === 'number') u.totalOut = (u.totalOut||0) + x.outTok;
+    u.byKind = u.byKind || {};
+    bump(u.byKind[k] = u.byKind[k] || {calls:0,in:0,out:0,costUsd:0}, k, x.inTok, x.outTok);
+    u.byKind[k].costUsd = (u.byKind[k].costUsd||0) + cost;
+    const day = ymd(new Date());
+    u.days = u.days || {};
+    const d = u.days[day] = u.days[day] || {totalCalls:0, byKind:{}};
+    d.totalCalls += 1;
+    d.byKind[k] = (d.byKind[k]||0) + 1;
+    d.costUsd = (d.costUsd||0) + cost;
+    if(typeof x.inTok === 'number' || typeof x.outTok === 'number'){
+      d.totalIn = (d.totalIn||0) + (x.inTok||0); d.totalOut = (d.totalOut||0) + (x.outTok||0);
+    }
+    /* احتفظ بآخر 30 يوماً فقط */
+    const keys = Object.keys(u.days).sort();
+    if(keys.length > 30) keys.slice(0, keys.length - 30).forEach(kk => delete u.days[kk]);
+    try{ localStorage.setItem(KEY, JSON.stringify(u)); }catch(e){}
+    remote({kind:k, inTok:x.inTok, outTok:x.outTok, model:x.model, ok:x.ok, costUsd: x.costUsd});
+    try{ renderUsageCard(); }catch(e){}
+  }
+  function fmtUsd(v){
+    v = +v || 0;
+    const d = v < 0.01 ? 4 : (v <= 1 ? 3 : 2);
+    return '$' + v.toFixed(d);
+  }
+  function rate(){ const r = parseFloat(localStorage.getItem('sf_usd_rate')); return isFinite(r) && r > 0 ? r : 0; }
+  window.USAGE = {KINDS, costOf, fmtUsd, get: load, record, reset(){ try{ localStorage.removeItem(KEY); }catch(e){} try{ renderUsageCard(); }catch(e){} }};
+
+  /* مراقب الـ fetch: لا يغيّر الطلب أو الرد */
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function(url, opts){
+    const isApi = typeof url === 'string' && url.indexOf('https://api.anthropic.com/v1/messages') === 0;
+    if(!isApi) return origFetch(url, opts);
+    const kind = window.usageKindNext || 'other';
+    window.usageKindNext = null;
+    const t0 = Date.now();
+    let x = {ok:false};
+    try{
+      const res = await origFetch(url, opts);
+      x.ok = res.ok;
+      try{
+        const j = await res.clone().json();
+        if(j && j.usage){ x.inTok = j.usage.input_tokens; x.outTok = j.usage.output_tokens; x.cw = j.usage.cache_creation_input_tokens; x.cr = j.usage.cache_read_input_tokens; }
+        x.model = j && j.model;
+      }catch(e){}
+      return res;
+    }catch(e){
+      x.ok = false; throw e;
+    }finally{
+      x.ms = Date.now() - t0;
+      if(x.ok && (typeof x.inTok === 'number' || typeof x.outTok === 'number')) x.costUsd = costOf(x.model, x);
+      try{ record(kind, x); }catch(e){}
+    }
+  };
+
+  /* بطاقة الإعدادات: استهلاك المستخدم الحالي */
+  function pct(n, t){ return t ? (n / t * 100).toFixed(1) + '%' : '0.0%'; }
+  function renderUsageCard(){
+    const card = document.getElementById('usage-card'); if(!card) return;
+    const u = load();
+    const total = u.totalCalls || 0;
+    const days = Object.keys(u.days||{}).sort().slice(-30);
+    let last30 = 0; days.forEach(k => { last30 += (u.days[k].totalCalls||0); });
+    const haveTok = (u.tokenCalls||0) > 0;
+    document.getElementById('usage-total').textContent = total.toLocaleString('en-US');
+    document.getElementById('usage-tok').textContent = haveTok ? ((u.totalIn||0).toLocaleString('en-US') + ' / ' + (u.totalOut||0).toLocaleString('en-US')) : '—';
+    document.getElementById('usage-30').textContent = last30.toLocaleString('en-US');
+    const cost = u.totalCostUsd || 0, r = rate();
+    document.getElementById('usage-cost').textContent = window.USAGE.fmtUsd(cost);
+    document.getElementById('usage-cost-sdg').textContent = r ? ('≈ ' + Math.round(cost * r).toLocaleString('en-US') + ' SDG') : '';
+    const rin = document.getElementById('usage-rate'); if(rin && document.activeElement !== rin) rin.value = r || '';
+    const rows = Object.keys(KINDS).map(k => {
+      const b = (u.byKind||{})[k] || {calls:0,in:0,out:0};
+      const tok = (b.in||b.out) ? ((b.in||0).toLocaleString('en-US')+' / '+(b.out||0).toLocaleString('en-US')) : '—';
+      const kc = b.costUsd || 0;
+      return '<tr><td>'+KINDS[k]+'</td><td>'+b.calls+'</td><td>'+pct(b.calls, total)+'</td><td>'+tok+'</td><td>'+window.USAGE.fmtUsd(kc)+'</td><td>'+(cost ? (kc/cost*100).toFixed(1) : '0.0')+'%</td></tr>';
+    }).join('');
+    document.getElementById('usage-rows').innerHTML = rows;
+  }
+  function usageReport(){
+    const u = load(); const total = u.totalCalls||0;
+    const lines = ['استهلاك Claude API', 'إجمالي الاستدعاءات: '+total, 'الإدخال/الإخراج: '+((u.tokenCalls||0)?((u.totalIn||0)+' / '+(u.totalOut||0)):'غير متوفر'), 'التكلفة التقديرية: '+window.USAGE.fmtUsd(u.totalCostUsd||0)+(rate()?' (≈ '+Math.round((u.totalCostUsd||0)*rate())+' SDG)':'')];
+    Object.keys(KINDS).forEach(k => { const b=(u.byKind||{})[k]||{calls:0,costUsd:0}; lines.push(KINDS[k]+': '+b.calls+' ('+pct(b.calls,total)+') — '+window.USAGE.fmtUsd(b.costUsd||0)); });
+    return lines.join('\n');
+  }
+
+  function buildUsageCard(){
+    if(document.getElementById('usage-card')) return;
+    const ref = [...document.querySelectorAll('#tab-set > .card')].find(c => /بيانات التقارير/.test(c.querySelector('h2')?.textContent||''));
+    if(!ref) return;
+    const card = document.createElement('div'); card.className = 'card'; card.id = 'usage-card';
+    card.innerHTML = '<h2><span data-ic="wallet"></span> استهلاك Claude API</h2>'
+      + '<div style="font-size:14px;line-height:2">'
+      + '<div>إجمالي الاستدعاءات: <b id="usage-total">0</b></div>'
+      + '<div>توكنز الإدخال / الإخراج: <b id="usage-tok">—</b></div>'
+      + '<div>آخر 30 يوماً: <b id="usage-30">0</b></div>'
+      + '<div style="font-size:16px;font-weight:800;color:var(--pr)">التكلفة التقديرية: <span id="usage-cost">$0</span> <span id="usage-cost-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
+      + '<label class="f" style="margin:6px 0">سعر الدولار (SDG)<input id="usage-rate" type="number" min="0" step="1" inputmode="decimal" placeholder="0 = إخفاء التحويل"></label>'
+      + '<div class="usage-tbl-wrap" style="overflow-x:auto;margin:8px 0"><table class="usage-tbl" style="width:100%;border-collapse:collapse;font-size:12px">'
+      + '<thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>إدخال / إخراج</th><th>التكلفة ($)</th><th>من التكلفة (%)</th></tr></thead><tbody id="usage-rows"></tbody></table></div>'
+      + '<div class="row" style="gap:8px"><button class="b g sm" type="button" id="usage-copy">نسخ التقرير</button><button class="b g sm" type="button" id="usage-reset" style="color:var(--out)">تصفير عدادات الاستهلاك</button></div>';
+    ref.insertAdjacentElement('afterend', card);
+    document.getElementById('usage-rate').addEventListener('change', () => { try{ localStorage.setItem('sf_usd_rate', String(parseFloat(document.getElementById('usage-rate').value)||0)); }catch(e){} renderUsageCard(); });
+    document.getElementById('usage-copy').addEventListener('click', async () => {
+      try{ await navigator.clipboard.writeText(usageReport()); toast('✅ نُسخ التقرير'); }catch(e){ toast('تعذّر النسخ'); }
+    });
+    document.getElementById('usage-reset').addEventListener('click', async () => {
+      if(!(await ask('تصفير عدادات الاستهلاك المحلية؟ لا يمسّ ذلك سجل المدير.'))) return;
+      window.USAGE.reset(); toast('✅ صُفّرت العدادات');
+    });
+    renderUsageCard();
+  }
+
+  /* ---- لوحة المدير: استهلاك جميع المستخدمين (من Supabase، للمدير فقط) ---- */
+  function isAdminUser(){
+    const em = String((typeof ME !== 'undefined' && ME && ME.email) || '').toLowerCase();
+    return !!em && SUB_CONFIG.admins.map(x => String(x).toLowerCase()).includes(em);
+  }
+  function buildAdminCard(){
+    if(document.getElementById('usage-admin-card')) return;
+    const sec = document.getElementById('tab-adm'); if(!sec) return;
+    const card = document.createElement('div'); card.className = 'card'; card.id = 'usage-admin-card'; card.hidden = true;
+    card.innerHTML = '<h2><span data-ic="wallet"></span> استهلاك Claude API — جميع المستخدمين</h2>'
+      + '<div class="row" style="gap:8px;align-items:center"><label class="f" style="flex:1">المدة<select id="usage-range"><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوماً</option><option value="all">الكل</option></select></label>'
+      + '<button class="b sm" type="button" id="usage-refresh">تحديث</button></div>'
+      + '<div id="usage-admin-msg" class="hint" style="margin:6px 0"></div>'
+      + '<div style="font-size:14px;line-height:2"><div>إجمالي الاستدعاءات: <b id="usage-adm-total">0</b></div><div style="font-size:16px;font-weight:800;color:var(--pr)">إجمالي التكلفة: <span id="usage-adm-cost">$0</span> <span id="usage-adm-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
+      + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>التكلفة ($)</th><th>من التكلفة (%)</th></tr></thead><tbody id="usage-adm-kinds"></tbody></table></div>'
+      + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>المستخدم</th><th>الاستدعاءات</th><th>التكلفة ($)</th><th>أعلى 3 أنواع</th></tr></thead><tbody id="usage-adm-users"></tbody></table></div>';
+    sec.appendChild(card);
+    document.getElementById('usage-refresh').addEventListener('click', loadAdminUsage);
+    document.getElementById('usage-range').addEventListener('change', loadAdminUsage);
+  }
+  async function loadAdminUsage(){
+    const msg = document.getElementById('usage-admin-msg'); if(!msg) return;
+    if(!window.sb){ msg.textContent = 'تعذّر الاتصال بالخادم.'; return; }
+    const r = document.getElementById('usage-range').value;
+    msg.textContent = '⏳ جارٍ التحميل…';
+    try{
+      let q = sb.from('api_usage_log').select('email,kind,calls,created_at,model,input_tokens,output_tokens,cost_usd').order('created_at', {ascending: false}).limit(5000);
+      if(r !== 'all'){ const since = new Date(Date.now() - Number(r) * 86400000).toISOString(); q = q.gte('created_at', since); }
+      const {data, error} = await q;
+      if(error){ msg.textContent = 'تعذّر تحميل الاستهلاك: ' + (error.message || 'خطأ غير معروف'); return; }
+      const rows = data || [];
+      const total = rows.reduce((t, x) => t + (x.calls || 1), 0);
+      document.getElementById('usage-adm-total').textContent = total.toLocaleString('en-US');
+      const byKind = {}, byUser = {}, kindCost = {};
+      let totalCost = 0;
+      const rowCost = x => (typeof x.cost_usd === 'number') ? x.cost_usd : window.USAGE.costOf(x.model, {inTok: x.input_tokens, outTok: x.output_tokens});
+      rows.forEach(x => {
+        const c = x.calls || 1, k = x.kind || 'other', e = x.email || '—', rc = rowCost(x);
+        byKind[k] = (byKind[k] || 0) + c;
+        kindCost[k] = (kindCost[k] || 0) + rc; totalCost += rc;
+        const u = byUser[e] = byUser[e] || {calls: 0, kinds: {}, cost: 0};
+        u.calls += c; u.cost += rc; u.kinds[k] = (u.kinds[k] || 0) + c;
+      });
+      document.getElementById('usage-adm-cost').textContent = window.USAGE.fmtUsd(totalCost);
+      const r = (function(){ const v = parseFloat(localStorage.getItem('sf_usd_rate')); return isFinite(v) && v > 0 ? v : 0; })();
+      document.getElementById('usage-adm-sdg').textContent = r ? ('≈ ' + Math.round(totalCost * r).toLocaleString('en-US') + ' SDG') : '';
+      document.getElementById('usage-adm-kinds').innerHTML = Object.keys(KINDS).map(k => {
+        const c = byKind[k] || 0, kc = kindCost[k] || 0;
+        return '<tr><td>'+KINDS[k]+'</td><td>'+c+'</td><td>'+(total ? (c/total*100).toFixed(1) : '0.0')+'%</td><td>'+window.USAGE.fmtUsd(kc)+'</td><td>'+(totalCost ? (kc/totalCost*100).toFixed(1) : '0.0')+'%</td></tr>';
+      }).join('');
+      document.getElementById('usage-adm-users').innerHTML = Object.keys(byUser).sort((a,b) => byUser[b].calls - byUser[a].calls).map(e => {
+        const top = Object.keys(byUser[e].kinds).sort((a,b) => byUser[e].kinds[b] - byUser[e].kinds[a]).slice(0,3).map(k => KINDS[k]||k).join('، ');
+        return '<tr><td>'+esc(e)+'</td><td>'+byUser[e].calls+'</td><td>'+window.USAGE.fmtUsd(byUser[e].cost)+'</td><td>'+esc(top)+'</td></tr>';
+      }).join('') || '<tr><td colspan="4">لا توجد بيانات في هذه المدة</td></tr>';
+      msg.textContent = '';
+    }catch(e){ msg.textContent = 'تعذّر تحميل الاستهلاك.'; }
+  }
+  function syncAdminUsage(){
+    buildAdminCard();
+    const c = document.getElementById('usage-admin-card'); if(!c) return;
+    const adm = isAdminUser();
+    c.hidden = !adm;
+    if(adm && !c.dataset.loaded){ c.dataset.loaded = '1'; loadAdminUsage(); }
+    if(!adm) c.dataset.loaded = '';
+  }
+  buildUsageCard();
+  const baseRA = window.renderAll;
+  if(typeof baseRA === 'function'){
+    window.renderAll = function(){ const r = baseRA.apply(this, arguments); try{ buildUsageCard(); renderUsageCard(); syncAdminUsage(); }catch(e){} return r; };
+  }
+})();
+</script>
+
+<script id="fix-js">
+/* ===== إصلاحات: التسويات، ورمز Google Drive المحفوظ (fix-) ===== */
+(function(){
+  const esc2 = x => String(x==null?'':x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  /* ---- التسويات ---- */
+  function settlementsOf(acc){
+    const A = (D.mine||{})[acc] || {};
+    const quick = (A.adj||[]).map(x => ({at: String(x.at||''), d: +x.d||0, src: 'تسوية سريعة', ref: '—', note: ''}));
+    const manual = (D.ops||[]).filter(o => o.manual && o.acct === acc).map(o => ({
+      at: String(o.date||''), d: o.type === 'in' ? (+o.amount||0) : -(+o.amount||0), src: 'تسوية يدوية', ref: o.ref || '—', note: o.note || ''}));
+    return quick.concat(manual).sort((x, y) => y.at.localeCompare(x.at));
+  }
+  window.fixSetLast = function(el, acc, la){
+    el.textContent = '';
+    if(!la){ el.textContent = 'لا توجد تسويات سابقة'; return; }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fix-link';
+    b.textContent = 'آخر تسوية: ' + (la.d > 0 ? '+' : '') + fmt(la.d) + ' — ' + la.at;
+    if(window.ic) { const i = document.createElement('span'); i.innerHTML = ic('eye'); b.appendChild(i); }
+    b.addEventListener('click', () => window.fixShowSettlements(acc));
+    el.appendChild(b);
+  };
+  window.fixShowSettlements = function(acc){
+    const name = (D.mine[acc] && D.mine[acc].name) || acc;
+    const rows = settlementsOf(acc);
+    const ov = document.createElement('div'); ov.className = 'fix-ov'; ov.id = 'fix-settle-ov';
+    const body = rows.length ? '<table><thead><tr><th>التاريخ والوقت</th><th>النوع</th><th>المبلغ</th><th>رقم العملية</th><th>التعليق</th><th>المصدر</th></tr></thead><tbody>'
+      + rows.map(r => '<tr><td>'+esc2(r.at)+'</td><td class="'+(r.d>=0?'fix-pos':'fix-neg')+'">'+(r.d>=0?'إيراد (+)':'خصم (−)')+'</td><td class="'+(r.d>=0?'fix-pos':'fix-neg')+'">'+(r.d>=0?'+':'')+fmt(r.d)+'</td><td>'+esc2(r.ref)+'</td><td class="fix-note">'+esc2(r.note)+'</td><td>'+esc2(r.src)+'</td></tr>').join('')
+      + '</tbody></table>' : '<div class="fix-empty">لا توجد تسويات مسجلة</div>';
+    ov.innerHTML = '<div class="fix-box" role="dialog" aria-modal="true"><div style="font-weight:700">تسويات: '+esc2(name)+'</div><div class="fix-body">'+body+'</div><div class="row" style="justify-content:flex-end"><button class="b g sm" type="button" id="fix-settle-close">إغلاق</button></div></div>';
+    const close = () => ov.remove();
+    ov.addEventListener('click', e => { if(e.target === ov) close(); });
+    document.body.appendChild(ov);
+    ov.querySelector('#fix-settle-close').addEventListener('click', close);
+  };
+
+  /* ---- رمز Google Drive المحفوظ: sf_gdrive_token ---- */
+  const TKEY = 'sf_gdrive_token';
+  const readTok = () => { try{ const v = JSON.parse(localStorage.getItem(TKEY)); return v && typeof v === 'object' ? v : null; }catch(e){ return null; } };
+  const writeTok = v => { try{ localStorage.setItem(TKEY, JSON.stringify(v)); }catch(e){} };
+  window.fixSaveTok = function(r){
+    if(!r || !r.access_token) return;
+    writeTok({access_token: r.access_token, expires_at: window.gExp || (Date.now() + 3600000), email: (typeof S !== 'undefined' && S.gEmail) || '', scope: r.scope || GSCOPE, obtained_at: Date.now()});
+  };
+  function persistEmail(){
+    const t = readTok(); if(!t || typeof S === 'undefined' || !S.gEmail || t.email === S.gEmail) return;
+    t.email = S.gEmail; writeTok(t);
+  }
+  /* تحميل الرمز المحفوظ عند فتح التطبيق (إن كان ساريًا) */
+  (function loadSaved(){
+    const t = readTok(); if(!t || !t.access_token) return;
+    if(t.expires_at > Date.now() + 60000){ gTok = t.access_token; window.gExp = t.expires_at; }
+  })();
+  /* التجديد الصامت قبل الاستخدام؛ يفشل بهدوء دون فتح نافذة */
+  window.fixFreshToken = async function(){
+    if(typeof gTok === 'undefined' || typeof S === 'undefined') return;
+    const exp = window.gExp || 0;
+    if(gTok && exp - Date.now() > 60000) return;
+    if(!gTok && !S.gEmail) return;
+    try{
+      await gAuth('', S.gEmail || '');
+      window.fixRelink = false;
+    }catch(e){
+      gTok = null; window.gExp = 0; window.fixRelink = true;
+    }
+    paintDrive();
+  };
+  /* إعادة الربط تُفتح بالضغط فقط */
+  window.fixRelinkNow = async function(){ try{ await gLink(false); }catch(e){} window.fixRelink = false; paintDrive(); };
+  function resetLocalToken(){
+    try{ localStorage.removeItem(TKEY); }catch(e){}
+    gTok = null; window.gExp = 0; window.fixRelink = false; paintDrive();
+  }
+  function driveState(){
+    if(typeof S === 'undefined' || !S.gEmail) return {text: 'غير مربوط', cls: ''};
+    if(typeof gTok !== 'undefined' && gTok && window.gExp && window.gExp > Date.now()){
+      const mins = Math.max(1, Math.round((window.gExp - Date.now()) / 60000));
+      return {text: 'سارية حتى ' + new Date(window.gExp).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}) + ' (' + mins + ' دقيقة)', cls: 'ok'};
+    }
+    return {text: 'تحتاج إعادة ربط', cls: 'warn', relink: true};
+  }
+  function paintDrive(){
+    persistEmail();
+    const st = document.getElementById('gStatus'); if(!st) return;
+    let box = document.getElementById('fix-drive-box');
+    if(!box){
+      box = document.createElement('div'); box.id = 'fix-drive-box'; box.className = 'fix-drive-box';
+      box.innerHTML = '<span id="fix-drive-state" class="fix-drive"></span> <button type="button" class="b g sm" id="fix-drive-relink" hidden>إعادة ربط</button> <button type="button" class="b g sm" id="fix-drive-reset" hidden>إعادة تعيين الربط</button>'
+        + '<div class="fix-drive-note">الرمز يُحفظ محلياً في المتصفح ويُستخدم للاتصال بـ Google Drive، ويُمسح تلقائياً عند تسجيل الخروج من التطبيق أو فصل الحساب.</div>';
+      st.insertAdjacentElement('afterend', box);
+      document.getElementById('fix-drive-relink').addEventListener('click', window.fixRelinkNow);
+      document.getElementById('fix-drive-reset').addEventListener('click', resetLocalToken);
+    }
+    const d = driveState();
+    const tag = document.getElementById('fix-drive-state');
+    tag.textContent = 'حالة الرمز: ' + d.text;
+    tag.className = 'fix-drive ' + d.cls;
+    const hasTok = !!readTok();
+    document.getElementById('fix-drive-relink').hidden = !(d.relink || !S.gEmail);
+    document.getElementById('fix-drive-reset').hidden = !hasTok;
+  }
+  setInterval(paintDrive, 60000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') paintDrive(); });
+  const baseRA = window.renderAll;
+  if(typeof baseRA === 'function'){
+    window.renderAll = function(){ const r = baseRA.apply(this, arguments); try{ paintDrive(); }catch(e){} return r; };
+  }
+  paintDrive();
+})();
+</script>
+
+<script id="local-agent-js">
+/* ===== المساعد المحلي: أسئلة شائعة تُجاب من البيانات دون Claude (local-agent-) ===== */
+(function(){
+  const todayS = () => { const d = new Date(), p = x => String(x).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  const monthS = () => todayS().slice(0,7);
+  const norm = q => String(q||'').replace(/[؟?]/g,'').replace(/\s+/g,' ').trim();
+  const limitOf = () => { const v = parseFloat(localStorage.getItem('sf_daily_limit')); return isFinite(v) && v > 0 ? v : 15000000; };
+  const acctName = k => (D.mine[k] && D.mine[k].name) || k;
+  const usedToday = k => D.ops.filter(o => o.type === 'out' && o.acct === k && String(o.date||'').slice(0,10) === todayS()).reduce((t,o) => t + (+o.amount||0), 0);
+  function remRow(k){
+    const LIM = limitOf(), used = usedToday(k), bal = stats(k).bal;
+    const byLimit = Math.max(0, LIM - used);
+    const eff = Math.max(0, Math.min(byLimit, bal));
+    return {k, name: acctName(k), used, byLimit, bal, eff};
+  }
+  function table(head, rows){
+    return '| '+head.join(' | ')+' |\n|'+head.map(()=>'---').join('|')+'|\n'+rows.map(r => '| '+r.join(' | ')+' |').join('\n');
+  }
+  function remainingAnswer(filterName){
+    const accts = Object.keys(D.mine||{});
+    if(!accts.length) return 'لا توجد حسابات بعد.';
+    if(filterName){
+      const k = accts.find(x => acctName(x).includes(filterName));
+      if(!k) return 'لم أجد حساباً باسم «'+filterName+'».';
+      const r = remRow(k);
+      const note = r.bal < 0 ? '\n\nملاحظة: رصيد الحساب سالب، لذلك المتبقي صفر.' : '';
+      return 'متبقي سقف التحويل لحساب '+r.name+': **'+fmt(r.eff)+' SDG**'+note+'\n\n[صوت] المتبقي من سقف '+r.name+' حوالي '+Math.round(r.eff)+' جنيه.';
+    }
+    const rows = accts.map(remRow);
+    const total = rows.reduce((t,r) => t + r.eff, 0);
+    const body = table(['الحساب','المُحوَّل اليوم','المتبقي من السقف','الرصيد الفعلي','المتبقي المعتمد'],
+      rows.map(r => [r.name, fmt(r.used), fmt(r.byLimit), fmt(r.bal), fmt(r.eff)]).concat([['**الإجمالي**','','','', '**'+fmt(total)+'**']]));
+    return body + '\n\n[صوت] إجمالي المتبقي القابل للتحويل اليوم حوالي '+Math.round(total)+' جنيه.';
+  }
+  function balancesAnswer(){
+    const accts = Object.keys(D.mine||{});
+    if(!accts.length) return 'لا توجد حسابات بعد.';
+    const rows = accts.map(k => [acctName(k), fmt(stats(k).bal)]);
+    const total = accts.reduce((t,k) => t + stats(k).bal, 0);
+    return table(['الحساب','الرصيد'], rows.concat([['**الإجمالي**','**'+fmt(total)+'**']])) + '\n\n[صوت] إجمالي الأرصدة حوالي '+Math.round(total)+' جنيه.';
+  }
+  function topOutsAnswer(n){
+    const outs = D.ops.filter(o => o.type === 'out').sort((a,b) => (+b.amount||0) - (+a.amount||0)).slice(0, n);
+    if(!outs.length) return 'لا توجد عمليات صادرة بعد.';
+    return table(['التاريخ','المبلغ','الحساب','الطرف الآخر'], outs.map(o => [String(o.date||'').slice(0,10), fmt(o.amount), acctName(o.acct), esc3(o.toName||o.to||'—')]))
+      + '\n\n[صوت] أكبر '+outs.length+' عمليات صادرة، أكبرها حوالي '+Math.round(+outs[0].amount||0)+' جنيه.';
+  }
+  function monthOutsAnswer(){
+    const m = monthS();
+    const sum = D.ops.filter(o => o.type === 'out' && String(o.date||'').slice(0,7) === m).reduce((t,o) => t + (+o.amount||0), 0);
+    return 'إجمالي الصادر هذا الشهر: **'+fmt(sum)+' SDG**\n\n[صوت] إجمالي مصاريف هذا الشهر حوالي '+Math.round(sum)+' جنيه.';
+  }
+  function esc3(x){ return String(x).replace(/\|/g,'/'); }
+
+  window.localAgentAnswer = function(q){
+    const t = norm(q);
+    if(!t) return null;
+    let m = t.match(/^متبقي سقف حساب (.+)$/);
+    if(m) return remainingAnswer(m[1].trim());
+    if(/^متبقي سقف التحويل( لحساباتي)?$/.test(t)) return remainingAnswer('');
+    if(/^(أرصدة الحسابات|أرصدة حساباتي)$/.test(t)) return balancesAnswer();
+    if(/^أكبر 5 عمليات صادرة$/.test(t)) return topOutsAnswer(5);
+    if(/^كم إجمالي مصاريفي هذا الشهر$/.test(t)) return monthOutsAnswer();
+    return null;
+  };
+})();
+</script>
+
+<script id="voice2-js">
+/* ===== الإدخال الصوتي المحلي (voice2-) ===== */
+(function(){
+  const AR_DIG = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0)-0x06F0));
+  const norm = s => String(s||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+  const UNITS = {واحد:1,واحدة:1,اثنان:2,اثنين:2,اثنتان:2,ثلاثه:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,ثمانيه:8,ثماني:8,ثمان:8,تسعه:9,تسع:9};
+  const TEENS = {عشره:10,عشر:10};
+  const TENS = {عشرون:20,عشرين:20,ثلاثون:30,ثلاثين:30,اربعون:40,اربعين:40,خمسون:50,خمسين:50,ستون:60,ستين:60,سبعون:70,سبعين:70,ثمانون:80,ثمانين:80,تسعون:90,تسعين:90};
+  const HUND = {مائه:100,مئه:100,مائتان:200,مئتان:200,مائتين:200,مئتين:200,ثلاثمائه:300,اربعمائه:400,خمسمائه:500,ستمائه:600,سبعمائه:700,ثمانمائه:800,تسعمائه:900};
+  const MULT = {الف:1000,الاف:1000,الفين:2000,الفان:2000,مليون:1000000,مليونين:2000000,مليونان:2000000,ملايين:1000000};
+  function parseAmount(text){
+    let t = norm(AR_DIG(text));
+    t = t.replace(/نصف مليون/g,' 500000 ').replace(/ربع مليون/g,' 250000 ').replace(/نصف الف/g,' 500 ');
+    t = t.replace(/احد عشر/g,' 11 ').replace(/اثنا عشر|اثني عشر/g,' 12 ');
+    t = t.replace(/(ثلاث|ثلاثه|اربع|اربعه|خمس|خمسه|ست|سته|سبع|سبعه|ثمان|ثمانيه|تسع|تسعه) عشر/g,(m,u)=>' '+(10+(UNITS[u]||0))+' ');
+    const words = t.replace(/[^\u0600-\u06FF0-9.,\s]/g,' ').split(/\s+/).filter(Boolean);
+    let total = 0, cur = 0, seen = false;
+    for(let w of words){
+      let n = null, m = null;
+      if(/^\d[\d,.]*$/.test(w)){ n = parseFloat(w.replace(/,/g,'')); if(!isFinite(n)) continue; cur += n; seen = true; continue; }
+      if(MULT[w] !== undefined){
+        if(w === 'الفين' || w === 'الفان' || w === 'مليونين' || w === 'مليونان'){ total += MULT[w]; seen = true; continue; }
+        const base = cur || 1; total += base * MULT[w]; cur = 0; seen = true; continue;
+      }
+      if(HUND[w] !== undefined) n = HUND[w];
+      else if(TENS[w] !== undefined) n = TENS[w];
+      else if(TEENS[w] !== undefined) n = TEENS[w];
+      else if(UNITS[w] !== undefined) n = UNITS[w];
+      else if(w.indexOf('و') === 0 && (UNITS[w.slice(1)] !== undefined || TENS[w.slice(1)] !== undefined || HUND[w.slice(1)] !== undefined)){
+        const r = w.slice(1); n = HUND[r] ?? TENS[r] ?? UNITS[r];
+      }
+      if(n !== null && n !== undefined){ cur += n; seen = true; }
+    }
+    total += cur;
+    return seen ? Math.round(total) : 0;
+  }
+  function typeOf(t){
+    if(/(استلمت|استلمنا|وارد|وردني|وصلني|دخل)/.test(t)) return 'in';
+    return 'out';
+  }
+  function dateOf(t){
+    const p = x => String(x).padStart(2,'0'), now = new Date();
+    let off = null;
+    if(/اول امس/.test(t)) off = 2; else if(/امس/.test(t)) off = 1; else if(/اليوم/.test(t)) off = 0;
+    if(off === null) return '';
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - off);
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(now.getHours())+':'+p(now.getMinutes());
+  }
+  function partyOf(t){
+    const names = [];
+    Object.keys(D.rec||{}).forEach(k => names.push({name: (D.rec[k].name||k), id: k, kind: 'rec'}));
+    Object.keys(D.mine||{}).forEach(k => names.push({name: (D.mine[k].name||k), id: k, kind: 'acc'}));
+    const tt = norm(t);
+    let best = null, score = 0;
+    names.forEach(n => {
+      const nn = norm(n.name); const words = nn.split(/\s+/).filter(w => w.length > 1);
+      const hit = words.filter(w => tt.indexOf(w) >= 0).length;
+      if(hit > score){ score = hit; best = n; }
+    });
+    if(best) return {to_name: best.name, to_id: best.id, kind: best.kind};
+    const m = tt.match(/(?:\sل|\sالى|\sمن)\s*([^\s\d]+(?:\s[^\s\d]+)?)/);
+    return {to_name: m ? m[1] : '', to_id: '', kind: ''};
+  }
+  window.voice2Parse = function(text){
+    const t = String(text||'').trim();
+    if(!t) return {amount: 0};
+    const amount = parseAmount(t);
+    const type = typeOf(norm(t));
+    const party = partyOf(t);
+    const ref = (AR_DIG(t).match(/\b\d{8,20}\b/) || [''])[0];
+    const dt = dateOf(norm(t));
+    const note = t.replace(/[0-9٠-٩]+/g,' ').replace(/(حولت|حوّلت|أرسلت|ارسلت|دفعت|استلمت|وصلني|وردني|اليوم|امس|أمس|أول أمس|الف|ألف|مليون|ملايين|مليونين|خمسين|مائة)/g,' ').replace(/\s+/g,' ').trim();
+    return {type, amount, to_name: party.to_name, datetime: dt, ref, note: party.to_name ? note.replace(party.to_name,'').trim() : note, _party: party};
+  };
+  window.voice2Test = {parseAmount};
+})();
+</script>
+
+<script id="ocr-js">
+/* ===== البحث بالصور: OCR محلي أولاً ثم Claude (ocr-) ===== */
+(function(){
+  const CDN_TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js';
+  let worker = null, loading = null;
+  function loadScript(url){
+    return new Promise((res, rej) => {
+      const el = document.createElement('script'); el.src = url; el.async = true;
+      el.onload = () => res(); el.onerror = () => rej(new Error('تعذّر تحميل أداة القراءة المحلية'));
+      document.head.appendChild(el);
+    });
+  }
+  async function ensureTesseract(){
+    if(window.Tesseract) return window.Tesseract;
+    if(!loading) loading = loadScript(CDN_TESS).catch(e => { loading = null; throw e; });
+    await loading;
+    return window.Tesseract;
+  }
+  async function getWorker(){
+    if(worker) return worker;
+    const T = await ensureTesseract();
+    worker = await T.createWorker('ara+eng');
+    return worker;
+  }
+  const AR = s => String(s||'').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0)-0x06F0));
+  /* يستخرج رقم العملية والمبلغ من نص الصورة */
+  function extractFromText(raw){
+    let t = AR(raw).replace(/(\d)[\s,.](?=\d)/g, '$1');
+    t = t.replace(/(\d)[\s,.](?=\d)/g, '$1');
+    let ref = '';
+    const pref = t.match(/(?:transfe\w*|عملية|رقم|#|ref)\D{0,12}(\d{8,20})/i);
+    if(pref) ref = pref[1];
+    else { const any = t.match(/\b\d{8,20}\b/); if(any) ref = any[0]; }
+    let amount = 0;
+    const am = t.match(/(?:المبلغ|مبلغ|amount)\D{0,15}(\d{1,12}(?:\.\d{1,2})?)/i);
+    if(am) amount = parseFloat(am[1]) || 0;
+    return ref ? {ref, amount} : null;
+  }
+  window.ocrExtract = async function(blob){
+    const w = await getWorker();
+    const out = await w.recognize(blob);
+    return extractFromText(out && out.data ? out.data.text : '');
+  };
+  /* نقطة الدخول من زر البحث بالصور: الإعداد يحدد الترتيب */
+  window.ocrSearchFirst = async function(blob, claudeFn){
+    const eng = localStorage.getItem('sf_img_search_engine') || 'both';
+    if(eng === 'claude') return claudeFn(blob);
+    let r = null;
+    try{ r = await window.ocrExtract(blob); }catch(e){ r = null; }
+    if(r && r.ref) return JSON.stringify(r);
+    if(eng === 'ocr') throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
+    return claudeFn(blob);
+  };
+  /* تهيئة خفيفة في الخلفية: تحميل المكتبة فقط (النماذج تُحمّل عند أول استخدام) */
+  (function warm(){
+    let st = {}; try{ st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; }catch(e){}
+    const set = v => { try{ localStorage.setItem('sf_tools_ready', JSON.stringify(v)); }catch(e){} };
+    if(window.Tesseract){ set({tesseract: true}); return; }
+    ensureTesseract().then(() => set({tesseract: true, at: Date.now()})).catch(() => set({tesseract: false, at: Date.now()}));
+  })();
+  /* إعدادات: طريقة البحث بالصور والإدخال الصوتي */
+  function buildSettings(){
+    if(document.getElementById('voice2-settings')) return;
+    const ref = [...document.querySelectorAll('#tab-set > .card')].find(c => /بيانات التقارير/.test(c.querySelector('h2')?.textContent||''));
+    if(!ref) return;
+    const cur = localStorage.getItem('sf_img_search_engine') || 'both';
+    const vcur = localStorage.getItem('sf_voice_engine') || 'google';
+    const card = document.createElement('div'); card.className = 'card'; card.id = 'voice2-settings';
+    card.innerHTML = '<h2><span data-ic="search"></span> البحث بالصور والإدخال الصوتي</h2>'
+      + '<div class="ocr-note">طريقة البحث بالصور:</div>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="both"'+(cur==='both'?' checked':'')+'><span>OCR محلي أولاً، ثم Claude عند النقص (افتراضي)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="ocr"'+(cur==='ocr'?' checked':'')+'><span>OCR فقط</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="claude"'+(cur==='claude'?' checked':'')+'><span>Claude فقط</span></label>'
+      + '<div class="ocr-note">الإدخال الصوتي:</div>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="google"'+(vcur==='google'?' checked':'')+'><span>Google (افتراضي، يحتاج إنترنت)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="whisper"'+(vcur==='whisper'?' checked':'')+'><span>Whisper محلي: يعمل أوفلاين بعد أول تحميل للنموذج (~250MB للنموذج small)</span></label>'
+      + '<div class="ocr-note">نموذج Whisper:</div>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-model" value="small"'+((localStorage.getItem('sf_voice_whisper_model')||'small')==='small'?' checked':'')+'><span>small (افتراضي، جودة أعلى)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="voice2-model" value="base"'+((localStorage.getItem('sf_voice_whisper_model')||'small')==='base'?' checked':'')+'><span>base (~80MB، أسرع)</span></label>'
+      + '<div class="ocr-note">المساعد المالي:</div>'
+      + '<label class="ocr-radio"><input type="checkbox" id="local-agent-fallback"'+(localStorage.getItem('sf_agent_fallback')==='1'?' checked':'')+'><span>استخدام Claude للأسئلة غير المفهومة (افتراضي: إيقاف)</span></label>';
+    ref.insertAdjacentElement('afterend', card);
+    card.querySelectorAll('input[name="ocr-img-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_img_search_engine', r.value); }catch(e){} }));
+    card.querySelectorAll('input[name="voice2-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_engine', r.value); }catch(e){} }));
+    card.querySelectorAll('input[name="voice2-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_whisper_model', r.value); }catch(e){} }));
+    const fb = card.querySelector('#local-agent-fallback');
+    if(fb) fb.addEventListener('change', () => { try{ localStorage.setItem('sf_agent_fallback', fb.checked ? '1' : '0'); }catch(e){} });
+  }
+  buildSettings();
+  const baseRA = window.renderAll;
+  if(typeof baseRA === 'function'){
+    window.renderAll = function(){ const r = baseRA.apply(this, arguments); try{ buildSettings(); }catch(e){} return r; };
+  }
+})();
+</script>
+
+<script id="voice2-whisper-js">
+/* ===== Whisper المحلي (voice2-) + المحلل العربي للنص + نوايا المساعد المحلية (local-agent-) ===== */
+(function(){
+  const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
+  let tfPromise = null, transcriber = null, transcriberModel = '', rec = null, chunks = [];
+  const statusEl = () => document.getElementById('vStatus');
+  const setSt = (t, err) => { const e = statusEl(); if(e){ e.textContent = t; e.style.color = err ? 'var(--out)' : ''; } };
+  window.voice2WhisperOn = () => localStorage.getItem('sf_voice_engine') === 'whisper';
+  function modelId(){ return 'onnx-community/whisper-' + ((localStorage.getItem('sf_voice_whisper_model') === 'base') ? 'base' : 'small'); }
+  async function loadTf(){
+    if(!tfPromise) tfPromise = import(TF_URL).catch(e => { tfPromise = null; throw e; });
+    return tfPromise;
+  }
+  async function getTranscriber(){
+    const id = modelId();
+    if(transcriber && transcriberModel === id) return transcriber;
+    const tf = await loadTf();
+    env_allow(tf);
+    const progress = p => { if(p && typeof p.progress === 'number') setSt('⏳ تحميل النموذج أول مرة: ' + Math.round(p.progress) + '%'); };
+    try{
+      transcriber = await tf.pipeline('automatic-speech-recognition', id, {dtype: 'q8', device: 'auto', progress_callback: progress});
+    }catch(e){
+      transcriber = await tf.pipeline('automatic-speech-recognition', id, {dtype: 'q8', device: 'wasm', progress_callback: progress});
+    }
+    transcriberModel = id;
+    return transcriber;
+  }
+  function env_allow(tf){ try{ if(tf && tf.env) tf.env.allowLocalModels = false; }catch(e){} }
+  /* فك الترميز إلى Float32 أحادي 16kHz */
+  async function toMono16k(blob){
+    const buf = await blob.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const decoded = await ctx.decodeAudioData(buf);
+    try{ ctx.close(); }catch(e){}
+    const len = Math.ceil(decoded.duration * 16000);
+    const off = new OfflineAudioContext(1, Math.max(1, len), 16000);
+    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start(0);
+    const rendered = await off.startRendering();
+    return rendered.getChannelData(0);
+  }
+  window.voice2WhisperToggle = async function(){
+    if(rec && rec.state === 'recording'){ rec.stop(); return; }
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      chunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        try{ stream.getTracks().forEach(t => t.stop()); }catch(e){}
+        try{
+          setSt('⏳ جارٍ التفريغ محلياً بـ Whisper…');
+          const audio = await toMono16k(new Blob(chunks, {type: rec.mimeType || 'audio/webm'}));
+          const asr = await getTranscriber();
+          const out = await asr(audio, {language: 'ar', task: 'transcribe', chunk_length_s: 30});
+          const text = String((out && out.text) || '').trim();
+          if(!text){ setSt('لم يُفهم الكلام، حاول مجدداً.', true); return; }
+          const vt = document.getElementById('vTxt'); if(vt) vt.textContent = text;
+          const run = document.getElementById('vRun'); if(run) run.click();
+        }catch(e){ setSt('تعذّر التفريغ المحلي: ' + (e && e.message ? e.message : e), true); }
+      };
+      rec.start();
+      setSt('🎤 تكلم الآن (اضغط الميكروفون مرة أخرى للإيقاف)…');
+    }catch(e){ setSt('تعذّر فتح الميكروفون: ' + (e && e.message ? e.message : e), true); }
+  };
+
+  /* ---- المحلل العربي للنص: يُستخدم عند المعالجة الصوتية (voice2Parse في سكربت سابق) ---- */
+
+  /* ---- نوايا المساعد المحلية: تنفيذ بلا Claude ---- */
+  const norm = q => String(q||'').replace(/[؟?]/g,'').replace(/[\u064B-\u065F]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+  const NAV = [['العمليات','ops'],['مطابقه العمليات','match'],['المطابقه','match'],['سجل القفلات','locks'],['القفلات','locks'],['الاعدادات','set'],['الإعدادات','set'],['لوحه المدير','adm'],['المدير','adm']];
+  const WIN = [['صوره','imgDlg'],['صورة','imgDlg'],['اضافه','inDlg'],['الاضافه','inDlg'],['القفل','lockDlg'],['قفل الجرد','lockDlg'],['الصوت','voiceDlg'],['الصوتي','voiceDlg'],['المدير','admDlg']];
+  function fallbackOn(){ return localStorage.getItem('sf_agent_fallback') === '1'; }
+  function intentOf(q){
+    const t = norm(q);
+    let m;
+    const raw = String(q||'').replace(/[؟?]/g,'').trim();
+    if((m = raw.match(/^(?:أظهر|اظهر|اعرض|فلتر)\s+عمليات\s+(.+?)(\s+هذا الشهر)?$/))){
+      const a = {party_name: m[1].trim()}; if(m[2]) a.date_from = 'this_month';
+      return () => window.agentRunBase('filter_operations', a);
+    }
+    if(/^(امسح|الغ|ازل|الغاء|إلغاء)\s+(الفلاتر|الفلتره|الفلترة)$/.test(t) || /^(امسح|الغ|ازل) الفلاتر$/.test(t))
+      return () => window.agentRunBase('reset_filters', {});
+    if(/^(افتح|اضف|أضف)\s+(نموذج\s+)?(اضافه|اضافة|إضافة)\s+(عمليه|عملية)$/.test(t) || /^افتح نموذج (اضافه|اضافة) (عمليه|عملية)$/.test(t))
+      return () => window.agentRunBase('open_add_operation_form', {});
+    if((m = t.match(/^(?:اذهب|انتقل|افتح)\s+(?:الى\s+|إلى\s+)?(?:تبويب\s+)?(.+)$/)) && !/^نافذه /.test(m[1])){
+      const hit = NAV.find(([k]) => norm(m[1]).indexOf(norm(k)) === 0);
+      if(hit) return () => window.agentRunBase('navigate_to', {target: hit[1]});
+    }
+    if(/^(اعرض|اظهر) الدفعات المحفوظه$/.test(t) || /^الدفعات المحفوظه$/.test(t))
+      return () => window.agentRunBase('aggregate_list_batches', {});
+    if((m = raw.match(/^(?:اختر|اختار|اعرض|حدد)\s+الصور\s+التي\s+فيها\s+(.+?)\s+كمحول\s+اليه$/)) || (m = raw.match(/^(?:اختر|اختار|اعرض|حدد)\s+الصور\s+التي\s+فيها\s+(.+)$/)))
+      return () => window.agentRunBase('select_stored_images', {recipient: m[1].trim()});
+    if(/^(اختر|اختار|اعرض|حدد) الصور (ال)?مكرره?$/.test(t))
+      return () => window.agentRunBase('select_stored_images', {status: 'dup'});
+    if(/^(اختر|اختار|اعرض|حدد) الصور (ال)?(فاشله|غير الناجحه|التي لم تنجح)$/.test(t))
+      return () => window.agentRunBase('select_stored_images', {status: 'fail'});
+    if((m = t.match(/^استأنف دفعه (.+)$/)))
+      return () => window.agentRunBase('aggregate_resume_batch', {name: m[1].trim()});
+    if((m = t.match(/^احذف دفعه (.+)$/)))
+      return () => window.agentRunBase('aggregate_delete_batch', {name: m[1].trim()});
+    if((m = t.match(/^احفظ دفعه باسم (.+)$/)))
+      return () => window.agentRunBase('aggregate_save_batch', {name: m[1].trim()});
+    if((m = t.match(/^افتح نافذه (.+)$/))){
+      const hit = WIN.find(([k]) => norm(m[1]).indexOf(norm(k)) === 0);
+      if(hit && hit[1] === 'inDlg') return () => window.agentRunBase('open_add_operation_form', {});
+      if(hit){ const input = {name: hit[1]}; return () => window.agentRunBase('open_modal', input); }
+    }
+    return null;
+  }
+  const baseLocal = window.localAgentAnswer;
+  window.localAgentAnswer = function(q){
+    const r = baseLocal ? baseLocal(q) : null;
+    if(r !== null && r !== undefined) return r;
+    const act = intentOf(q);
+    if(act) return Promise.resolve().then(() => act()).then(out => String(out || 'تم.')).catch(e => '✖ ' + (e && e.message ? e.message : e));
+    if(fallbackOn()) return null;
+    return 'لم أفهم هذا الأمر محلياً. اكتب الأمر بصيغة أوضح، أو اضغط «اسأل Claude» لإرساله إليه يدوياً.';
+  };
+})();
+</script>
+
+<script id="ocr-pending-js">
+/* ===== استمرارية استخراج البحث بالصور (ocr-pending في IndexedDB) ===== */
+(function(){
+  const DB = 'sf_ocr', STORE = 'pending';
+  function openDb(){
+    return new Promise((res, rej) => {
+      if(!window.indexedDB) return rej(new Error('no-idb'));
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => { if(!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, {keyPath: 'id'}); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function tx(mode, fn){
+    const db = await openDb();
+    return new Promise((res, rej) => {
+      const t = db.transaction(STORE, mode), st = t.objectStore(STORE);
+      const out = fn(st);
+      t.oncomplete = () => { db.close(); res(out && out.result !== undefined ? out.result : out); };
+      t.onerror = () => { db.close(); rej(t.error); };
+    });
+  }
+  const put = rec => tx('readwrite', st => st.put(rec));
+  const del = id => tx('readwrite', st => st.delete(id));
+  async function listAll(){
+    const db = await openDb();
+    return new Promise((res, rej) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+      req.onsuccess = () => { db.close(); res(req.result || []); }; req.onerror = () => { db.close(); rej(req.error); };
+    });
+  }
+  /* قفل المهمة لتجنب التكرار بين نافذتين */
+  const withLock = (name, fn) => (navigator.locks && navigator.locks.request) ? navigator.locks.request(name, fn) : fn();
+  const baseExtract = window.ocrExtract;
+  if(typeof baseExtract === 'function') window.ocrExtract = blob => withLock('sf-ocr-job', () => baseExtract(blob));
+  const baseSearch = window.ocrSearchFirst;
+  window.ocrSearchFirst = async function(blob, claudeFn){
+    const id = 'ocr-' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+    try{ await put({id, blob, startedAt: Date.now(), status: 'running', attempts: 0}); }catch(e){}
+    try{ return await baseSearch(blob, claudeFn); }
+    finally{ try{ await del(id); }catch(e){} }
+  };
+  /* عند فتح التطبيق: استئناف المهام المعلّقة (لا يُلغى شيء عند الإخفاء) */
+  async function resumePending(){
+    let list = []; try{ list = await listAll(); }catch(e){ return; }
+    if(!list.length || !window.ocrExtract) return;
+    const bar = document.createElement('div'); bar.id = 'ocr-resume-bar';
+    bar.style.cssText = 'position:fixed;top:0;inset-inline:0;z-index:240;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--bd);font-size:12px;color:var(--pr);text-align:center';
+    bar.textContent = 'جارٍ استئناف استخراج سابق…';
+    document.body.appendChild(bar);
+    for(const rec of list){
+      const attempts = (rec.attempts || 0) + 1;
+      try{ await put(Object.assign({}, rec, {attempts, status: 'resuming'})); }catch(e){}
+      try{
+        const r = await window.ocrExtract(rec.blob);
+        if(r && r.ref){
+          const f = document.getElementById('fQ'); if(f) f.value = r.ref;
+          if(typeof renderOps === 'function') renderOps();
+        }
+        await del(rec.id);
+      }catch(e){
+        if(attempts >= 3) { try{ await del(rec.id); }catch(_){} }
+      }
+    }
+    bar.remove();
+  }
+  setTimeout(() => { resumePending(); }, 1500);
 })();
 </script>
 </body>
