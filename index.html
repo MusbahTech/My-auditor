@@ -615,6 +615,14 @@ label[hidden]{display:none!important}
 .ocr-radio{display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:13px}
 .ocr-note{font-size:11px;color:var(--mu);line-height:1.5;margin:0 0 6px}
 .ocr-radio input:disabled + span{opacity:.5}
+
+/* ===== بطاقة البحث بالصور والإدخال الصوتي: تنسيق مضغوط ===== */
+#voice2-settings h2 + .ocr-note{border-top:0;margin-top:2px;padding-top:0}
+#voice2-settings .ocr-note{font-size:12px;color:var(--mu);line-height:1.5;margin:10px 0 4px;border-top:1px solid var(--bd);padding-top:8px}
+#voice2-settings .ocr-radio{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:4px 0;min-height:0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);font-size:12.5px;white-space:nowrap}
+#voice2-settings .ocr-radio span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#voice2-settings .ocr-radio input[type=radio],#voice2-settings .ocr-radio input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;margin:0 0 0 2px!important;padding:0;flex:none;accent-color:var(--pr)}
+#voice2-settings .ocr-radio input:disabled + span{opacity:.5}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -958,6 +966,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 </style>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js" defer></script>
+<script>
+/* تحميل مسبق لـ Transformers.js في الخلفية؛ النموذج الثقيل يُحمَّل عند أول استخدام فقط */
+window.__tfReady = false;
+(function(){
+  const go = () => import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5').then(m => { window.__tfModule = m; window.__tfReady = true; try{ localStorage.setItem('sf_tools_ready', JSON.stringify({transformers: true, at: Date.now()})); }catch(e){} }).catch(() => { window.__tfReady = false; });
+  if('requestIdleCallback' in window) requestIdleCallback(go); else setTimeout(go, 2000);
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1897,11 +1914,9 @@ async function handleFiles(list){
    const h=await sha(fs[i]);
    const old=h&&D.ops.find(x=>x.hash===h);
    if(old){dup++;await recImg(fs[i],'dup',{ref:old.ref});continue}
-   const txt=await extractData(await toBlob(fs[i],1600,.85));
-   const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('لم يُرجع النموذج بيانات تحويل: '+txt.slice(0,150));
-   let o;try{o=JSON.parse(m[0])}catch(x){throw new Error('تعذّر تحليل رد النموذج: '+txt.slice(0,150))}
+   const o=await window.imgExtractObj(fs[i]);
    const rows=reviewRowsFrom(o,fs[i],h);
-   if(!rows.length){bad++;err='بيانات الإشعار ناقصة: '+txt.slice(0,150);await recImg(fs[i],'fail',{err});continue}
+   if(!rows.length){bad++;err='بيانات الإشعار ناقصة: '+JSON.stringify(o).slice(0,150);await recImg(fs[i],'fail',{err});continue}
    if(rows.length===1&&rows[0].auto){
      const st=await saveRows(rows);
      auto+=st.ok; dup+=st.dup; bad+=st.bad+st.cancel;
@@ -4271,6 +4286,27 @@ renderAll();
   };
   const nameOf = k => (k && ((D.mine[k] && D.mine[k].name) || (D.rec[k] && D.rec[k].name) || k)) || '';
 
+  /* مسار رفع الإشعارات: OCR محلي أولاً حسب الإعداد، وClaude فقط عند الحاجة والسماح (image_extract) */
+  const imgUDiag = (eng, ocr, claude, reason) => { try{ console.log('IMG_EXTRACT', {path: 'upload', engine: eng, ocr: ocr, claude: claude, reason: reason}); }catch(e){} };
+  window.imgExtractObj = async (file) => {
+    const eng = localStorage.getItem('sf_img_search_engine') || 'both';
+    const claudeObj = async () => {
+      const txt = await extractData(await toBlob(file, 1600, .85));
+      const m = txt.match(/\{[\s\S]*\}/); if(!m) throw new Error('لم يُرجع النموذج بيانات تحويل: ' + txt.slice(0, 150));
+      try{ return JSON.parse(m[0]); }catch(x){ throw new Error('تعذّر تحليل رد النموذج: ' + txt.slice(0, 150)); }
+    };
+    if(eng === 'claude'){ imgUDiag(eng, 'skipped', 'called', 'engine=claude'); return claudeObj(); }
+    let f = null, st = 'fail', why = '';
+    try{ f = window.ocrExtractFields ? await window.ocrExtractFields(file) : null; st = f ? 'ok' : 'fail'; }
+    catch(e){ st = 'fail'; why = String((e && e.message) || e).slice(0, 80); }
+    if(f && f.complete){ imgUDiag(eng, st, 'skipped', 'ocr complete'); return f.obj; }
+    if(eng === 'ocr'){
+      imgUDiag(eng, st, 'skipped', why || 'ocr incomplete');
+      throw new Error('لم أستخرج بيانات كافية محلياً. جرّب صورة أوضح، أو اختر "OCR ثم Claude" من الإعدادات.');
+    }
+    imgUDiag(eng, st, 'called', why || 'ocr incomplete');
+    return claudeObj();
+  };
   window.reviewRowsFrom = (o, file, hash) => {
     const srcItems = (Array.isArray(o.items) && o.items.length) ? o.items : [o];
     const single = srcItems.length === 1;
@@ -4794,6 +4830,17 @@ window.renderAccTot = function(){
   }
 
   /* ---- تقرير 1: العمليات المعروضة حاليًا (بعد الفلترة) ---- */
+  /* تقرير استهلاك Claude API: نفس الترويسة والجداول والتذييل ونفس run() للتنزيل (usage-) */
+  window.pdfUsageReport = function(o){
+    const cols = (o.cols || []).map(c => ({h: c.h, w: c.w, ltr: c.ltr}));
+    const body = head(o.title || 'تقرير استهلاك Claude API')
+      + '<div style="margin-top:10px;font-size:12px;color:#334155">' + esc(o.subtitle || '') + '</div>'
+      + '<div style="margin-top:8px">' + table(cols, o.rows || []) + '</div>'
+      + stats(o.stats || [])
+      + '<div style="margin-top:8px;font-size:11px;color:#64748b">' + esc(o.note || '') + '</div>'
+      + signature();
+    run(body, 'api-usage-' + fileStamp() + '.pdf');
+  };
   window.pdfOpsReport = function(){
     const list = filtered();                       /* نفس قائمة الجدول المعروض */
     if(!list.length){ toast('⚠ لا توجد عمليات معروضة — غيّر الفلاتر ثم أعد التصدير'); return; }
@@ -6457,15 +6504,28 @@ $('#subPaySave').onclick = () => {
     card.innerHTML = '<h2><span data-ic="wallet"></span> استهلاك Claude API</h2>'
       + '<div style="font-size:14px;line-height:2">'
       + '<div>إجمالي الاستدعاءات: <b id="usage-total">0</b></div>'
+      + '<div class="ocr-note" style="margin:0 0 4px;border:0;padding:0">يُحسب فقط ما استُدعي فعلاً من Claude API (لا يشمل OCR المحلي أو Whisper)</div>'
       + '<div>توكنز الإدخال / الإخراج: <b id="usage-tok">—</b></div>'
       + '<div>آخر 30 يوماً: <b id="usage-30">0</b></div>'
       + '<div style="font-size:16px;font-weight:800;color:var(--pr)">التكلفة التقديرية: <span id="usage-cost">$0</span> <span id="usage-cost-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
       + '<label class="f" style="margin:6px 0">سعر الدولار (SDG)<input id="usage-rate" type="number" min="0" step="1" inputmode="decimal" placeholder="0 = إخفاء التحويل"></label>'
       + '<div class="usage-tbl-wrap" style="overflow-x:auto;margin:8px 0"><table class="usage-tbl" style="width:100%;border-collapse:collapse;font-size:12px">'
       + '<thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>إدخال / إخراج</th><th>التكلفة ($)</th><th>من التكلفة (%)</th></tr></thead><tbody id="usage-rows"></tbody></table></div>'
-      + '<div class="row" style="gap:8px"><button class="b g sm" type="button" id="usage-copy">نسخ التقرير</button><button class="b g sm" type="button" id="usage-reset" style="color:var(--out)">تصفير عدادات الاستهلاك</button></div>';
+      + '<div class="row" style="gap:8px"><button class="b g sm" type="button" id="usage-copy">نسخ التقرير</button><button class="b g sm" type="button" id="usage-pdf">تصدير PDF</button><button class="b g sm" type="button" id="usage-reset" style="color:var(--out)">تصفير عدادات الاستهلاك</button></div>';
     ref.insertAdjacentElement('afterend', card);
     document.getElementById('usage-rate').addEventListener('change', () => { try{ localStorage.setItem('sf_usd_rate', String(parseFloat(document.getElementById('usage-rate').value)||0)); }catch(e){} renderUsageCard(); });
+    document.getElementById('usage-pdf').addEventListener('click', () => {
+      const u = load(), total = u.totalCalls || 0, r = rate(), cost = u.totalCostUsd || 0;
+      const days = Object.keys(u.days||{}).sort().slice(-30);
+      let last30 = 0; days.forEach(k => { last30 += (u.days[k].totalCalls||0); });
+      const rows = Object.keys(KINDS).map(k => {
+        const b = (u.byKind||{})[k] || {calls:0,in:0,out:0,costUsd:0};
+        const kc = b.costUsd || 0;
+        return [KINDS[k], String(b.calls), ((b.in||0)+(b.out||0)) ? ((b.in||0).toLocaleString('en-US')+' / '+(b.out||0).toLocaleString('en-US')) : '—', window.USAGE.fmtUsd(kc), (cost ? (kc/cost*100).toFixed(1) : '0.0') + '%'];
+      });
+      const stats = [['إجمالي الاستدعاءات', String(total)], ['توكنز الإدخال / الإخراج', (u.tokenCalls||0) ? ((u.totalIn||0).toLocaleString('en-US')+' / '+(u.totalOut||0).toLocaleString('en-US')) : '—'], ['آخر 30 يوماً (استدعاءات)', String(last30)], ['التكلفة التقديرية', window.USAGE.fmtUsd(cost) + (r ? ' (≈ ' + Math.round(cost*r).toLocaleString('en-US') + ' SDG)' : '')], ['آخر تحديث', new Date().toLocaleString('ar-EG')]];
+      window.pdfUsageReport({title: 'تقرير استهلاك Claude API — المستخدم الحالي', subtitle: 'الاستهلاك المحلي المسجَّل في هذا المتصفح', cols: [{h:'النوع'},{h:'الاستدعاءات', w:'70px'},{h:'إدخال / إخراج', w:'110px', ltr:true},{h:'التكلفة ($)', w:'80px', ltr:true},{h:'النسبة', w:'60px'}], rows, stats, note: 'الأرقام تقديرية بناءً على أسعار المليون توكن. لا يشمل OCR المحلي أو Whisper.'});
+    });
     document.getElementById('usage-copy').addEventListener('click', async () => {
       try{ await navigator.clipboard.writeText(usageReport()); toast('✅ نُسخ التقرير'); }catch(e){ toast('تعذّر النسخ'); }
     });
@@ -6487,12 +6547,24 @@ $('#subPaySave').onclick = () => {
     const card = document.createElement('div'); card.className = 'card'; card.id = 'usage-admin-card'; card.hidden = true;
     card.innerHTML = '<h2><span data-ic="wallet"></span> استهلاك Claude API — جميع المستخدمين</h2>'
       + '<div class="row" style="gap:8px;align-items:center"><label class="f" style="flex:1">المدة<select id="usage-range"><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوماً</option><option value="all">الكل</option></select></label>'
-      + '<button class="b sm" type="button" id="usage-refresh">تحديث</button></div>'
+      + '<button class="b sm" type="button" id="usage-refresh">تحديث</button><button class="b g sm" type="button" id="usage-adm-pdf">تصدير PDF</button></div>'
       + '<div id="usage-admin-msg" class="hint" style="margin:6px 0"></div>'
-      + '<div style="font-size:14px;line-height:2"><div>إجمالي الاستدعاءات: <b id="usage-adm-total">0</b></div><div style="font-size:16px;font-weight:800;color:var(--pr)">إجمالي التكلفة: <span id="usage-adm-cost">$0</span> <span id="usage-adm-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
+      + '<div style="font-size:14px;line-height:2"><div>إجمالي الاستدعاءات: <b id="usage-adm-total">0</b></div><div class="ocr-note" style="margin:0 0 4px;border:0;padding:0">يُحسب فقط ما استُدعي فعلاً من Claude API (لا يشمل OCR المحلي أو Whisper)</div><div style="font-size:16px;font-weight:800;color:var(--pr)">إجمالي التكلفة: <span id="usage-adm-cost">$0</span> <span id="usage-adm-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
       + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>التكلفة ($)</th><th>من التكلفة (%)</th></tr></thead><tbody id="usage-adm-kinds"></tbody></table></div>'
       + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>المستخدم</th><th>الاستدعاءات</th><th>التكلفة ($)</th><th>أعلى 3 أنواع</th></tr></thead><tbody id="usage-adm-users"></tbody></table></div>';
     sec.appendChild(card);
+    document.getElementById('usage-adm-pdf').addEventListener('click', () => {
+      const d = window.__usageAdm;
+      if(!d){ toast('حدّث البيانات أولاً'); return; }
+      const cols = [{h:'النوع'},{h:'الاستدعاءات', w:'70px'},{h:'النسبة', w:'60px'},{h:'التكلفة ($)', w:'80px', ltr:true},{h:'من التكلفة', w:'70px'}];
+      const body = d.kinds;
+      window.pdfUsageReport({title: 'تقرير استهلاك Claude API — جميع المستخدمين', subtitle: 'الفترة: ' + ({'7':'آخر 7 أيام','30':'آخر 30 يوماً','all':'الكل'}[d.range] || d.range), cols, rows: body,
+        stats: [['إجمالي الاستدعاءات', String(d.total)], ['إجمالي التكلفة التقديرية', window.USAGE.fmtUsd(d.totalCost) + (d.rate ? ' (≈ ' + Math.round(d.totalCost*d.rate).toLocaleString('en-US') + ' SDG)' : '')]],
+        note: 'هذه الأرقام تقديرية بناءً على أسعار المليون توكن. لا يشمل OCR المحلي أو Whisper.'});
+      if(d.users.length){
+        window.pdfUsageReport({title: 'تقرير المستخدمين — الفترة نفسها', subtitle: 'مرتبة حسب التكلفة تنازلياً', cols: [{h:'البريد'},{h:'الاستدعاءات', w:'80px'},{h:'التكلفة ($)', w:'90px', ltr:true}], rows: d.users, stats: [], note: 'هذه الأرقام تقديرية بناءً على أسعار المليون توكن.'});
+      }
+    });
     document.getElementById('usage-refresh').addEventListener('click', loadAdminUsage);
     document.getElementById('usage-range').addEventListener('change', loadAdminUsage);
   }
@@ -6531,6 +6603,9 @@ $('#subPaySave').onclick = () => {
         return '<tr><td>'+esc(e)+'</td><td>'+byUser[e].calls+'</td><td>'+window.USAGE.fmtUsd(byUser[e].cost)+'</td><td>'+esc(top)+'</td></tr>';
       }).join('') || '<tr><td colspan="4">لا توجد بيانات في هذه المدة</td></tr>';
       msg.textContent = '';
+      window.__usageAdm = {range: r, total: total, totalCost: totalCost, rate: (function(){ const v = parseFloat(localStorage.getItem('sf_usd_rate')); return isFinite(v) && v > 0 ? v : 0; })(),
+        kinds: Object.keys(KINDS).map(k => [KINDS[k], String(byKind[k]||0), (total ? ((byKind[k]||0)/total*100).toFixed(1) : '0.0') + '%', window.USAGE.fmtUsd(kindCost[k]||0), (totalCost ? ((kindCost[k]||0)/totalCost*100).toFixed(1) : '0.0') + '%']),
+        users: Object.keys(byUser).sort((a,b) => byUser[b].cost - byUser[a].cost).map(e => [e, String(byUser[e].calls), window.USAGE.fmtUsd(byUser[e].cost)])};
     }catch(e){ msg.textContent = 'تعذّر تحميل الاستهلاك.'; }
   }
   function syncAdminUsage(){
@@ -6830,6 +6905,7 @@ $('#subPaySave').onclick = () => {
     return worker;
   }
   const AR = s => String(s||'').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0)-0x06F0));
+  const norm2 = s => AR(s).replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F]/g,'').toLowerCase();
   /* يستخرج رقم العملية والمبلغ من نص الصورة */
   function extractFromText(raw){
     let t = AR(raw).replace(/(\d)[\s,.](?=\d)/g, '$1');
@@ -6841,21 +6917,59 @@ $('#subPaySave').onclick = () => {
     let amount = 0;
     const am = t.match(/(?:المبلغ|مبلغ|amount)\D{0,15}(\d{1,12}(?:\.\d{1,2})?)/i);
     if(am) amount = parseFloat(am[1]) || 0;
-    return ref ? {ref, amount} : null;
+    return (ref || amount) ? {ref, amount} : null;
   }
+  window.ocrParseText = extractFromText;
   window.ocrExtract = async function(blob){
     const w = await getWorker();
     const out = await w.recognize(blob);
-    return extractFromText(out && out.data ? out.data.text : '');
+    const txt = out && out.data ? out.data.text : '';
+    window.__ocrLastText = txt;
+    return extractFromText(txt);
+  };
+  /* استخراج الحقول من نص OCR الواحد: رقم العملية، المبلغ، الاتجاه، التاريخ، الطرف */
+  window.ocrExtractFields = async function(blob){
+    const base = await window.ocrExtract(blob);
+    const t = norm2(window.__ocrLastText || '');
+    const amount = base && base.amount ? base.amount : 0;
+    const ref = base && base.ref ? base.ref : '';
+    const dirIn = /(وارد|استلم|وردني|اضيف)/.test(t), dirOut = /(صادر|حول|ارسل|خصم|دفع)/.test(t);
+    const dm = t.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+    const p2 = x => String(x).padStart(2, '0');
+    const date = dm ? (dm[1] + '-' + p2(dm[2]) + '-' + p2(dm[3])) : '';
+    let party = '', best = 0;
+    const cands = [];
+    Object.keys(D.rec || {}).forEach(k => cands.push((D.rec[k] || {}).name || ''));
+    Object.keys(D.mine || {}).forEach(k => cands.push((D.mine[k] || {}).name || ''));
+    cands.forEach(nm => {
+      const words = norm2(nm).split(' ').filter(w => w.length > 2);
+      const hit = words.filter(w => t.indexOf(w) >= 0).length;
+      if(hit > best){ best = hit; party = nm; }
+    });
+    const obj = {amount: amount, ref: ref, datetime: date, note: ''};
+    if(dirIn && !dirOut) obj.to_name = party; else obj.from_name = party;
+    return {complete: !!(ref && amount > 0), obj: obj};
   };
   /* نقطة الدخول من زر البحث بالصور: الإعداد يحدد الترتيب */
+  /* سجل تشخيص لكل بحث بصورة (Console فقط، بلا بيانات حساسة) */
+  function imgDiag(engine, ocr, claude, reason){
+    try{ console.log('IMG_SEARCH engine=' + engine + ' ocr=' + ocr + ' claude=' + claude + ' reason=' + reason); }catch(e){}
+  }
   window.ocrSearchFirst = async function(blob, claudeFn){
     const eng = localStorage.getItem('sf_img_search_engine') || 'both';
-    if(eng === 'claude') return claudeFn(blob);
-    let r = null;
-    try{ r = await window.ocrExtract(blob); }catch(e){ r = null; }
-    if(r && r.ref) return JSON.stringify(r);
-    if(eng === 'ocr') throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
+    if(eng === 'claude'){ imgDiag(eng, 'skipped', 'called', 'engine=claude'); return claudeFn(blob); }
+    let r = null, ocrState = 'fail', reason = '';
+    try{
+      r = await window.ocrExtract(blob);
+      ocrState = r ? 'ok' : 'fail';
+      if(!r) reason = 'no reference or amount in OCR text';
+    }catch(e){ ocrState = 'fail'; reason = 'ocr error: ' + String((e && e.message) || e).slice(0, 80); }
+    if(r && (r.ref || r.amount)){ imgDiag(eng, ocrState, 'skipped', 'ocr complete enough'); return JSON.stringify(r); }
+    if(eng === 'ocr'){
+      imgDiag(eng, ocrState, 'skipped', 'ocr-only: ' + reason);
+      throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
+    }
+    imgDiag(eng, ocrState, 'called', 'fallback: ' + reason);
     return claudeFn(blob);
   };
   /* تهيئة خفيفة في الخلفية: تحميل المكتبة فقط (النماذج تُحمّل عند أول استخدام) */
@@ -6874,7 +6988,7 @@ $('#subPaySave').onclick = () => {
     const vcur = localStorage.getItem('sf_voice_engine') || 'google';
     const card = document.createElement('div'); card.className = 'card'; card.id = 'voice2-settings';
     card.innerHTML = '<h2><span data-ic="search"></span> البحث بالصور والإدخال الصوتي</h2>'
-      + '<div class="ocr-note">طريقة البحث بالصور:</div>'
+      + '<div class="ocr-note">طريقة البحث بالصور بالكاميرا (في البحث فقط؛ رفع الإشعارات لا يتأثر بهذا الخيار ويستخدم Claude Vision):</div>'
       + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="both"'+(cur==='both'?' checked':'')+'><span>OCR محلي أولاً، ثم Claude عند النقص (افتراضي)</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="ocr"'+(cur==='ocr'?' checked':'')+'><span>OCR فقط</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="claude"'+(cur==='claude'?' checked':'')+'><span>Claude فقط</span></label>'
