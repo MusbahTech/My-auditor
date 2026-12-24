@@ -615,6 +615,14 @@ label[hidden]{display:none!important}
 .ocr-radio{display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:13px}
 .ocr-note{font-size:11px;color:var(--mu);line-height:1.5;margin:0 0 6px}
 .ocr-radio input:disabled + span{opacity:.5}
+
+/* ===== بطاقة البحث بالصور والإدخال الصوتي: تنسيق مضغوط ===== */
+#voice2-settings h2 + .ocr-note{border-top:0;margin-top:2px;padding-top:0}
+#voice2-settings .ocr-note{font-size:12px;color:var(--mu);line-height:1.5;margin:10px 0 4px;border-top:1px solid var(--bd);padding-top:8px}
+#voice2-settings .ocr-radio{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:4px 0;min-height:0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);font-size:12.5px;white-space:nowrap}
+#voice2-settings .ocr-radio span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#voice2-settings .ocr-radio input[type=radio],#voice2-settings .ocr-radio input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;margin:0 0 0 2px!important;padding:0;flex:none;accent-color:var(--pr)}
+#voice2-settings .ocr-radio input:disabled + span{opacity:.5}
 </style>
 <style id="acc-picker-css">
 .ap{position:relative;width:100%;min-width:0}
@@ -6841,21 +6849,34 @@ $('#subPaySave').onclick = () => {
     let amount = 0;
     const am = t.match(/(?:المبلغ|مبلغ|amount)\D{0,15}(\d{1,12}(?:\.\d{1,2})?)/i);
     if(am) amount = parseFloat(am[1]) || 0;
-    return ref ? {ref, amount} : null;
+    return (ref || amount) ? {ref, amount} : null;
   }
+  window.ocrParseText = extractFromText;
   window.ocrExtract = async function(blob){
     const w = await getWorker();
     const out = await w.recognize(blob);
     return extractFromText(out && out.data ? out.data.text : '');
   };
   /* نقطة الدخول من زر البحث بالصور: الإعداد يحدد الترتيب */
+  /* سجل تشخيص لكل بحث بصورة (Console فقط، بلا بيانات حساسة) */
+  function imgDiag(engine, ocr, claude, reason){
+    try{ console.log('IMG_SEARCH engine=' + engine + ' ocr=' + ocr + ' claude=' + claude + ' reason=' + reason); }catch(e){}
+  }
   window.ocrSearchFirst = async function(blob, claudeFn){
     const eng = localStorage.getItem('sf_img_search_engine') || 'both';
-    if(eng === 'claude') return claudeFn(blob);
-    let r = null;
-    try{ r = await window.ocrExtract(blob); }catch(e){ r = null; }
-    if(r && r.ref) return JSON.stringify(r);
-    if(eng === 'ocr') throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
+    if(eng === 'claude'){ imgDiag(eng, 'skipped', 'called', 'engine=claude'); return claudeFn(blob); }
+    let r = null, ocrState = 'fail', reason = '';
+    try{
+      r = await window.ocrExtract(blob);
+      ocrState = r ? 'ok' : 'fail';
+      if(!r) reason = 'no reference or amount in OCR text';
+    }catch(e){ ocrState = 'fail'; reason = 'ocr error: ' + String((e && e.message) || e).slice(0, 80); }
+    if(r && (r.ref || r.amount)){ imgDiag(eng, ocrState, 'skipped', 'ocr complete enough'); return JSON.stringify(r); }
+    if(eng === 'ocr'){
+      imgDiag(eng, ocrState, 'skipped', 'ocr-only: ' + reason);
+      throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
+    }
+    imgDiag(eng, ocrState, 'called', 'fallback: ' + reason);
     return claudeFn(blob);
   };
   /* تهيئة خفيفة في الخلفية: تحميل المكتبة فقط (النماذج تُحمّل عند أول استخدام) */
