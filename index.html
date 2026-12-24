@@ -504,6 +504,7 @@ label[hidden]{display:none!important}
 
 /* ===== المساعد: ترويسة مدمجة، شريط قراءة أصغر، بلا اقتراحات افتراضية ===== */
 #chatSugg{display:none!important}
+#fcAi,.fc-ai-row,#fcAiOut{display:none!important}
 .chat-h{padding:6px 10px;gap:8px}
 .chat-h>div{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;flex:1 1 auto;min-width:0;overflow:hidden}
 .chat-h b{display:inline;font-size:14px;white-space:nowrap}
@@ -3158,15 +3159,36 @@ renderAll();
     + '- ref: رقم العملية إن ذُكر، وإلا سلسلة فارغة. note: ملاحظة إن وُجدت، وإلا سلسلة فارغة.\n'
     + 'النص: ' + JSON.stringify(text);
 
-  async function processVoice(text){
-    text = String(text||'').trim();
-    if(!text){ setVStatus('لا يوجد نص لاستخراج البيانات منه.', true); return; }
-    setVStatus('⏳ جارٍ استخراج البيانات...');
+  async function processVoiceClaude(text){
+    setVStatus('⏳ جارٍ الاستخراج بـ Claude...');
     try{
       const o = parseObj(await claudeRun(VOICE_PROMPT(text)));
       showVForm(o);
       setVStatus('راجع البيانات، ثم اضغط «حفظ العملية».');
     }catch(e){ setVStatus('فشل الاستخراج: ' + (e.message||e), true); }
+  }
+  async function processVoice(text){
+    text = String(text||'').trim();
+    if(!text){ setVStatus('لا يوجد نص لاستخراج البيانات منه.', true); return; }
+    const loc = window.voice2Parse ? window.voice2Parse(text) : null;
+    voice2ShowClaudeBtn(text, false);
+    if(loc && loc.amount > 0){
+      showVForm(loc);
+      setVStatus('راجع البيانات محلياً، ثم اضغط «حفظ العملية».');
+      return;
+    }
+    setVStatus('لم أفهم المبلغ، عدّل يدوياً أو اضغط «حلّل بـ Claude».');
+    voice2ShowClaudeBtn(text, true);
+  }
+  function voice2ShowClaudeBtn(text, show){
+    let b = document.getElementById('voice2-claude');
+    if(!b){
+      const st = document.getElementById('vStatus'); if(!st) return;
+      b = document.createElement('button'); b.type = 'button'; b.id = 'voice2-claude'; b.className = 'b g sm'; b.textContent = 'حلّل بـ Claude';
+      b.addEventListener('click', () => { const t = b.dataset.text || ''; b.hidden = true; processVoiceClaude(t); });
+      st.insertAdjacentElement('afterend', b);
+    }
+    b.dataset.text = text; b.hidden = !show;
   }
 
   function showVForm(o){
@@ -3721,6 +3743,12 @@ renderAll();
     if(!window.agentSilentResume) addMsg('u', q);
     window.agentSilentResume = false;
     history.push({role:'u', text:q});
+    const forceClaude = !!window.forceClaudeNext; window.forceClaudeNext = false;
+    const localAns = (!forceClaude && window.localAgentAnswer) ? window.localAgentAnswer(q) : null;
+    if(localAns !== null){
+      addMsg('a', localAns); history.push({role:'a', text:localAns});
+      busy = false; $('#chatSend').disabled = false; return;
+    }
     const typing = document.createElement('div');
     typing.className = 'typing'; typing.textContent = '⏳ جارٍ التفكير...';
     body.appendChild(typing); body.scrollTop = body.scrollHeight;
@@ -5693,6 +5721,10 @@ $('#subPaySave').onclick = () => {
     bar.innerHTML='<label><input type="checkbox" id="agentTts"> قراءة تلقائية</label><button type="button" class="b g sm agent-stop" id="agentStop" aria-label="إيقاف القراءة">⏹ إيقاف</button>';
     chat.insertBefore(bar, body);
     bar.appendChild(statusEl);
+    const askC = document.createElement('button'); askC.type = 'button'; askC.id = 'local-agent-ask-claude'; askC.className = 'b g sm'; askC.textContent = 'اسأل Claude';
+    askC.title = 'إرسال السؤال الحالي إلى Claude مباشرة';
+    askC.addEventListener('click', () => { const q = (document.getElementById('chatQ').value||'').trim(); if(!q){ toast('اكتب سؤالك أولاً'); return; } window.forceClaudeNext = true; document.getElementById('chatSend').click(); });
+    bar.insertBefore(askC, statusEl);
     statusEl.querySelector('.agent-stop2').addEventListener('click',stopSpeech);
     toggleEl=document.getElementById('agentTts'); stopEl=document.getElementById('agentStop');
     toggleEl.checked=auto;
@@ -6274,7 +6306,31 @@ $('#subPaySave').onclick = () => {
   const KEY = 'sf_api_usage_v1';
   const KINDS = {image_extract:'استخراج من صورة', text_extract:'استخراج من نص', voice_extract:'إدخال صوتي', agent_chat:'المساعد المالي', forecast_analysis:'التحليل الذكي', image_search:'البحث بالصور', other:'أخرى'};
   const ymd = d => { const p = x => String(x).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
-  const blank = () => ({totalCalls:0, totalIn:0, totalOut:0, tokenCalls:0, byKind:{}, lastResetAt:null, days:{}});
+  /* أسعار النماذج بالدولار لكل مليون توكن (usage-cost-) */
+  const PRICING_USD_PER_MILLION = {
+    'claude-sonnet-4-5': {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30},
+    'claude-sonnet-4':   {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30},
+    'claude-opus-4':     {in: 15.00, out: 75.00, cw: 18.75, cr: 1.50},
+    'claude-haiku-4-5':  {in: 1.00, out: 5.00, cw: 1.25, cr: 0.10},
+    'claude-3-5-sonnet': {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30},
+    'claude-3-5-haiku':  {in: 0.80, out: 4.00, cw: 1.00, cr: 0.08},
+    'default':           {in: 3.00, out: 15.00, cw: 3.75, cr: 0.30}
+  };
+  /* تكلفة استدعاء واحد: الحقول غير المتوفرة تُعتبر 0 */
+  function costOf(model, u){
+    const m = String(model||'');
+    let key = Object.keys(PRICING_USD_PER_MILLION).filter(k => k !== 'default' && m.indexOf(k) === 0).sort((a,b) => b.length - a.length)[0];
+    if(!key){
+      if(m.indexOf('claude-sonnet') === 0) key = 'claude-sonnet-4-5';
+      else if(m.indexOf('claude-opus') === 0) key = 'claude-opus-4';
+      else if(m.indexOf('claude-haiku') === 0) key = 'claude-haiku-4-5';
+      else key = 'default';
+    }
+    const p = PRICING_USD_PER_MILLION[key], g = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
+    const c = (g(u.inTok)/1e6)*p.in + (g(u.outTok)/1e6)*p.out + (g(u.cw)/1e6)*p.cw + (g(u.cr)/1e6)*p.cr;
+    return Math.round(c * 1e6) / 1e6;
+  }
+  const blank = () => ({totalCalls:0, totalIn:0, totalOut:0, tokenCalls:0, totalCostUsd:0, byKind:{}, lastResetAt:null, days:{}});
   const load = () => { try{ const v = JSON.parse(localStorage.getItem(KEY)); return (v && typeof v === 'object') ? v : blank(); }catch(e){ return blank(); } };
   const bump = (obj, kind, inTok, outTok) => {
     obj.calls = (obj.calls||0) + 1;
@@ -6289,7 +6345,7 @@ $('#subPaySave').onclick = () => {
       const user = data && data.session && data.session.user; if(!user) return;
       await sb.from('api_usage_log').insert({user_id: user.id, email: user.email, kind: rec.kind, calls: 1,
         input_tokens: typeof rec.inTok === 'number' ? rec.inTok : null, output_tokens: typeof rec.outTok === 'number' ? rec.outTok : null,
-        model: rec.model || null, ok: !!rec.ok});
+        model: rec.model || null, ok: !!rec.ok, cost_usd: typeof rec.costUsd === 'number' ? Math.round(rec.costUsd * 1e6) / 1e6 : null});
     }catch(e){ try{ console.warn('usage: remote log skipped'); }catch(_){} }
   }
   function record(kind, x){
@@ -6297,15 +6353,19 @@ $('#subPaySave').onclick = () => {
     const u = load();
     u.totalCalls = (u.totalCalls||0) + 1;
     if(typeof x.inTok === 'number' || typeof x.outTok === 'number') u.tokenCalls = (u.tokenCalls||0) + 1;
+    const cost = typeof x.costUsd === 'number' ? x.costUsd : 0;
+    u.totalCostUsd = (u.totalCostUsd||0) + cost;
     if(typeof x.inTok === 'number') u.totalIn = (u.totalIn||0) + x.inTok;
     if(typeof x.outTok === 'number') u.totalOut = (u.totalOut||0) + x.outTok;
     u.byKind = u.byKind || {};
-    bump(u.byKind[k] = u.byKind[k] || {calls:0,in:0,out:0}, k, x.inTok, x.outTok);
+    bump(u.byKind[k] = u.byKind[k] || {calls:0,in:0,out:0,costUsd:0}, k, x.inTok, x.outTok);
+    u.byKind[k].costUsd = (u.byKind[k].costUsd||0) + cost;
     const day = ymd(new Date());
     u.days = u.days || {};
     const d = u.days[day] = u.days[day] || {totalCalls:0, byKind:{}};
     d.totalCalls += 1;
     d.byKind[k] = (d.byKind[k]||0) + 1;
+    d.costUsd = (d.costUsd||0) + cost;
     if(typeof x.inTok === 'number' || typeof x.outTok === 'number'){
       d.totalIn = (d.totalIn||0) + (x.inTok||0); d.totalOut = (d.totalOut||0) + (x.outTok||0);
     }
@@ -6313,10 +6373,16 @@ $('#subPaySave').onclick = () => {
     const keys = Object.keys(u.days).sort();
     if(keys.length > 30) keys.slice(0, keys.length - 30).forEach(kk => delete u.days[kk]);
     try{ localStorage.setItem(KEY, JSON.stringify(u)); }catch(e){}
-    remote({kind:k, inTok:x.inTok, outTok:x.outTok, model:x.model, ok:x.ok});
+    remote({kind:k, inTok:x.inTok, outTok:x.outTok, model:x.model, ok:x.ok, costUsd: x.costUsd});
     try{ renderUsageCard(); }catch(e){}
   }
-  window.USAGE = {KINDS, get: load, record, reset(){ try{ localStorage.removeItem(KEY); }catch(e){} try{ renderUsageCard(); }catch(e){} }};
+  function fmtUsd(v){
+    v = +v || 0;
+    const d = v < 0.01 ? 4 : (v <= 1 ? 3 : 2);
+    return '$' + v.toFixed(d);
+  }
+  function rate(){ const r = parseFloat(localStorage.getItem('sf_usd_rate')); return isFinite(r) && r > 0 ? r : 0; }
+  window.USAGE = {KINDS, costOf, fmtUsd, get: load, record, reset(){ try{ localStorage.removeItem(KEY); }catch(e){} try{ renderUsageCard(); }catch(e){} }};
 
   /* مراقب الـ fetch: لا يغيّر الطلب أو الرد */
   const origFetch = window.fetch.bind(window);
@@ -6332,7 +6398,7 @@ $('#subPaySave').onclick = () => {
       x.ok = res.ok;
       try{
         const j = await res.clone().json();
-        if(j && j.usage){ x.inTok = j.usage.input_tokens; x.outTok = j.usage.output_tokens; }
+        if(j && j.usage){ x.inTok = j.usage.input_tokens; x.outTok = j.usage.output_tokens; x.cw = j.usage.cache_creation_input_tokens; x.cr = j.usage.cache_read_input_tokens; }
         x.model = j && j.model;
       }catch(e){}
       return res;
@@ -6340,6 +6406,7 @@ $('#subPaySave').onclick = () => {
       x.ok = false; throw e;
     }finally{
       x.ms = Date.now() - t0;
+      if(x.ok && (typeof x.inTok === 'number' || typeof x.outTok === 'number')) x.costUsd = costOf(x.model, x);
       try{ record(kind, x); }catch(e){}
     }
   };
@@ -6356,17 +6423,22 @@ $('#subPaySave').onclick = () => {
     document.getElementById('usage-total').textContent = total.toLocaleString('en-US');
     document.getElementById('usage-tok').textContent = haveTok ? ((u.totalIn||0).toLocaleString('en-US') + ' / ' + (u.totalOut||0).toLocaleString('en-US')) : '—';
     document.getElementById('usage-30').textContent = last30.toLocaleString('en-US');
+    const cost = u.totalCostUsd || 0, r = rate();
+    document.getElementById('usage-cost').textContent = window.USAGE.fmtUsd(cost);
+    document.getElementById('usage-cost-sdg').textContent = r ? ('≈ ' + Math.round(cost * r).toLocaleString('en-US') + ' SDG') : '';
+    const rin = document.getElementById('usage-rate'); if(rin && document.activeElement !== rin) rin.value = r || '';
     const rows = Object.keys(KINDS).map(k => {
       const b = (u.byKind||{})[k] || {calls:0,in:0,out:0};
       const tok = (b.in||b.out) ? ((b.in||0).toLocaleString('en-US')+' / '+(b.out||0).toLocaleString('en-US')) : '—';
-      return '<tr><td>'+KINDS[k]+'</td><td>'+b.calls+'</td><td>'+pct(b.calls, total)+'</td><td>'+tok+'</td></tr>';
+      const kc = b.costUsd || 0;
+      return '<tr><td>'+KINDS[k]+'</td><td>'+b.calls+'</td><td>'+pct(b.calls, total)+'</td><td>'+tok+'</td><td>'+window.USAGE.fmtUsd(kc)+'</td><td>'+(cost ? (kc/cost*100).toFixed(1) : '0.0')+'%</td></tr>';
     }).join('');
     document.getElementById('usage-rows').innerHTML = rows;
   }
   function usageReport(){
     const u = load(); const total = u.totalCalls||0;
-    const lines = ['استهلاك Claude API', 'إجمالي الاستدعاءات: '+total, 'الإدخال/الإخراج: '+((u.tokenCalls||0)?((u.totalIn||0)+' / '+(u.totalOut||0)):'غير متوفر')];
-    Object.keys(KINDS).forEach(k => { const b=(u.byKind||{})[k]||{calls:0}; lines.push(KINDS[k]+': '+b.calls+' ('+pct(b.calls,total)+')'); });
+    const lines = ['استهلاك Claude API', 'إجمالي الاستدعاءات: '+total, 'الإدخال/الإخراج: '+((u.tokenCalls||0)?((u.totalIn||0)+' / '+(u.totalOut||0)):'غير متوفر'), 'التكلفة التقديرية: '+window.USAGE.fmtUsd(u.totalCostUsd||0)+(rate()?' (≈ '+Math.round((u.totalCostUsd||0)*rate())+' SDG)':'')];
+    Object.keys(KINDS).forEach(k => { const b=(u.byKind||{})[k]||{calls:0,costUsd:0}; lines.push(KINDS[k]+': '+b.calls+' ('+pct(b.calls,total)+') — '+window.USAGE.fmtUsd(b.costUsd||0)); });
     return lines.join('\n');
   }
 
@@ -6379,11 +6451,14 @@ $('#subPaySave').onclick = () => {
       + '<div style="font-size:14px;line-height:2">'
       + '<div>إجمالي الاستدعاءات: <b id="usage-total">0</b></div>'
       + '<div>توكنز الإدخال / الإخراج: <b id="usage-tok">—</b></div>'
-      + '<div>آخر 30 يوماً: <b id="usage-30">0</b></div></div>'
+      + '<div>آخر 30 يوماً: <b id="usage-30">0</b></div>'
+      + '<div style="font-size:16px;font-weight:800;color:var(--pr)">التكلفة التقديرية: <span id="usage-cost">$0</span> <span id="usage-cost-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
+      + '<label class="f" style="margin:6px 0">سعر الدولار (SDG)<input id="usage-rate" type="number" min="0" step="1" inputmode="decimal" placeholder="0 = إخفاء التحويل"></label>'
       + '<div class="usage-tbl-wrap" style="overflow-x:auto;margin:8px 0"><table class="usage-tbl" style="width:100%;border-collapse:collapse;font-size:12px">'
-      + '<thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>إدخال / إخراج</th></tr></thead><tbody id="usage-rows"></tbody></table></div>'
+      + '<thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>إدخال / إخراج</th><th>التكلفة ($)</th><th>من التكلفة (%)</th></tr></thead><tbody id="usage-rows"></tbody></table></div>'
       + '<div class="row" style="gap:8px"><button class="b g sm" type="button" id="usage-copy">نسخ التقرير</button><button class="b g sm" type="button" id="usage-reset" style="color:var(--out)">تصفير عدادات الاستهلاك</button></div>';
     ref.insertAdjacentElement('afterend', card);
+    document.getElementById('usage-rate').addEventListener('change', () => { try{ localStorage.setItem('sf_usd_rate', String(parseFloat(document.getElementById('usage-rate').value)||0)); }catch(e){} renderUsageCard(); });
     document.getElementById('usage-copy').addEventListener('click', async () => {
       try{ await navigator.clipboard.writeText(usageReport()); toast('✅ نُسخ التقرير'); }catch(e){ toast('تعذّر النسخ'); }
     });
@@ -6407,9 +6482,9 @@ $('#subPaySave').onclick = () => {
       + '<div class="row" style="gap:8px;align-items:center"><label class="f" style="flex:1">المدة<select id="usage-range"><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوماً</option><option value="all">الكل</option></select></label>'
       + '<button class="b sm" type="button" id="usage-refresh">تحديث</button></div>'
       + '<div id="usage-admin-msg" class="hint" style="margin:6px 0"></div>'
-      + '<div style="font-size:14px;line-height:2"><div>إجمالي الاستدعاءات: <b id="usage-adm-total">0</b></div></div>'
-      + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th></tr></thead><tbody id="usage-adm-kinds"></tbody></table></div>'
-      + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>المستخدم</th><th>الاستدعاءات</th><th>أعلى 3 أنواع</th></tr></thead><tbody id="usage-adm-users"></tbody></table></div>';
+      + '<div style="font-size:14px;line-height:2"><div>إجمالي الاستدعاءات: <b id="usage-adm-total">0</b></div><div style="font-size:16px;font-weight:800;color:var(--pr)">إجمالي التكلفة: <span id="usage-adm-cost">$0</span> <span id="usage-adm-sdg" style="font-size:12px;color:var(--mu)"></span></div></div>'
+      + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>النوع</th><th>الاستدعاءات</th><th>النسبة</th><th>التكلفة ($)</th><th>من التكلفة (%)</th></tr></thead><tbody id="usage-adm-kinds"></tbody></table></div>'
+      + '<div style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>المستخدم</th><th>الاستدعاءات</th><th>التكلفة ($)</th><th>أعلى 3 أنواع</th></tr></thead><tbody id="usage-adm-users"></tbody></table></div>';
     sec.appendChild(card);
     document.getElementById('usage-refresh').addEventListener('click', loadAdminUsage);
     document.getElementById('usage-range').addEventListener('change', loadAdminUsage);
@@ -6420,27 +6495,34 @@ $('#subPaySave').onclick = () => {
     const r = document.getElementById('usage-range').value;
     msg.textContent = '⏳ جارٍ التحميل…';
     try{
-      let q = sb.from('api_usage_log').select('email,kind,calls,created_at').order('created_at', {ascending: false}).limit(5000);
+      let q = sb.from('api_usage_log').select('email,kind,calls,created_at,model,input_tokens,output_tokens,cost_usd').order('created_at', {ascending: false}).limit(5000);
       if(r !== 'all'){ const since = new Date(Date.now() - Number(r) * 86400000).toISOString(); q = q.gte('created_at', since); }
       const {data, error} = await q;
       if(error){ msg.textContent = 'تعذّر تحميل الاستهلاك: ' + (error.message || 'خطأ غير معروف'); return; }
       const rows = data || [];
       const total = rows.reduce((t, x) => t + (x.calls || 1), 0);
       document.getElementById('usage-adm-total').textContent = total.toLocaleString('en-US');
-      const byKind = {}, byUser = {};
+      const byKind = {}, byUser = {}, kindCost = {};
+      let totalCost = 0;
+      const rowCost = x => (typeof x.cost_usd === 'number') ? x.cost_usd : window.USAGE.costOf(x.model, {inTok: x.input_tokens, outTok: x.output_tokens});
       rows.forEach(x => {
-        const c = x.calls || 1, k = x.kind || 'other', e = x.email || '—';
+        const c = x.calls || 1, k = x.kind || 'other', e = x.email || '—', rc = rowCost(x);
         byKind[k] = (byKind[k] || 0) + c;
-        const u = byUser[e] = byUser[e] || {calls: 0, kinds: {}};
-        u.calls += c; u.kinds[k] = (u.kinds[k] || 0) + c;
+        kindCost[k] = (kindCost[k] || 0) + rc; totalCost += rc;
+        const u = byUser[e] = byUser[e] || {calls: 0, kinds: {}, cost: 0};
+        u.calls += c; u.cost += rc; u.kinds[k] = (u.kinds[k] || 0) + c;
       });
+      document.getElementById('usage-adm-cost').textContent = window.USAGE.fmtUsd(totalCost);
+      const r = (function(){ const v = parseFloat(localStorage.getItem('sf_usd_rate')); return isFinite(v) && v > 0 ? v : 0; })();
+      document.getElementById('usage-adm-sdg').textContent = r ? ('≈ ' + Math.round(totalCost * r).toLocaleString('en-US') + ' SDG') : '';
       document.getElementById('usage-adm-kinds').innerHTML = Object.keys(KINDS).map(k => {
-        const c = byKind[k] || 0; return '<tr><td>'+KINDS[k]+'</td><td>'+c+'</td><td>'+(total ? (c/total*100).toFixed(1) : '0.0')+'%</td></tr>';
+        const c = byKind[k] || 0, kc = kindCost[k] || 0;
+        return '<tr><td>'+KINDS[k]+'</td><td>'+c+'</td><td>'+(total ? (c/total*100).toFixed(1) : '0.0')+'%</td><td>'+window.USAGE.fmtUsd(kc)+'</td><td>'+(totalCost ? (kc/totalCost*100).toFixed(1) : '0.0')+'%</td></tr>';
       }).join('');
       document.getElementById('usage-adm-users').innerHTML = Object.keys(byUser).sort((a,b) => byUser[b].calls - byUser[a].calls).map(e => {
         const top = Object.keys(byUser[e].kinds).sort((a,b) => byUser[e].kinds[b] - byUser[e].kinds[a]).slice(0,3).map(k => KINDS[k]||k).join('، ');
-        return '<tr><td>'+esc(e)+'</td><td>'+byUser[e].calls+'</td><td>'+esc(top)+'</td></tr>';
-      }).join('') || '<tr><td colspan="3">لا توجد بيانات في هذه المدة</td></tr>';
+        return '<tr><td>'+esc(e)+'</td><td>'+byUser[e].calls+'</td><td>'+window.USAGE.fmtUsd(byUser[e].cost)+'</td><td>'+esc(top)+'</td></tr>';
+      }).join('') || '<tr><td colspan="4">لا توجد بيانات في هذه المدة</td></tr>';
       msg.textContent = '';
     }catch(e){ msg.textContent = 'تعذّر تحميل الاستهلاك.'; }
   }
@@ -6567,6 +6649,152 @@ $('#subPaySave').onclick = () => {
     window.renderAll = function(){ const r = baseRA.apply(this, arguments); try{ paintDrive(); }catch(e){} return r; };
   }
   paintDrive();
+})();
+</script>
+
+<script id="local-agent-js">
+/* ===== المساعد المحلي: أسئلة شائعة تُجاب من البيانات دون Claude (local-agent-) ===== */
+(function(){
+  const todayS = () => { const d = new Date(), p = x => String(x).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  const monthS = () => todayS().slice(0,7);
+  const norm = q => String(q||'').replace(/[؟?]/g,'').replace(/\s+/g,' ').trim();
+  const limitOf = () => { const v = parseFloat(localStorage.getItem('sf_daily_limit')); return isFinite(v) && v > 0 ? v : 15000000; };
+  const acctName = k => (D.mine[k] && D.mine[k].name) || k;
+  const usedToday = k => D.ops.filter(o => o.type === 'out' && o.acct === k && String(o.date||'').slice(0,10) === todayS()).reduce((t,o) => t + (+o.amount||0), 0);
+  function remRow(k){
+    const LIM = limitOf(), used = usedToday(k), bal = stats(k).bal;
+    const byLimit = Math.max(0, LIM - used);
+    const eff = Math.max(0, Math.min(byLimit, bal));
+    return {k, name: acctName(k), used, byLimit, bal, eff};
+  }
+  function table(head, rows){
+    return '| '+head.join(' | ')+' |\n|'+head.map(()=>'---').join('|')+'|\n'+rows.map(r => '| '+r.join(' | ')+' |').join('\n');
+  }
+  function remainingAnswer(filterName){
+    const accts = Object.keys(D.mine||{});
+    if(!accts.length) return 'لا توجد حسابات بعد.';
+    if(filterName){
+      const k = accts.find(x => acctName(x).includes(filterName));
+      if(!k) return 'لم أجد حساباً باسم «'+filterName+'».';
+      const r = remRow(k);
+      const note = r.bal < 0 ? '\n\nملاحظة: رصيد الحساب سالب، لذلك المتبقي صفر.' : '';
+      return 'متبقي سقف التحويل لحساب '+r.name+': **'+fmt(r.eff)+' SDG**'+note+'\n\n[صوت] المتبقي من سقف '+r.name+' حوالي '+Math.round(r.eff)+' جنيه.';
+    }
+    const rows = accts.map(remRow);
+    const total = rows.reduce((t,r) => t + r.eff, 0);
+    const body = table(['الحساب','المُحوَّل اليوم','المتبقي من السقف','الرصيد الفعلي','المتبقي المعتمد'],
+      rows.map(r => [r.name, fmt(r.used), fmt(r.byLimit), fmt(r.bal), fmt(r.eff)]).concat([['**الإجمالي**','','','', '**'+fmt(total)+'**']]));
+    return body + '\n\n[صوت] إجمالي المتبقي القابل للتحويل اليوم حوالي '+Math.round(total)+' جنيه.';
+  }
+  function balancesAnswer(){
+    const accts = Object.keys(D.mine||{});
+    if(!accts.length) return 'لا توجد حسابات بعد.';
+    const rows = accts.map(k => [acctName(k), fmt(stats(k).bal)]);
+    const total = accts.reduce((t,k) => t + stats(k).bal, 0);
+    return table(['الحساب','الرصيد'], rows.concat([['**الإجمالي**','**'+fmt(total)+'**']])) + '\n\n[صوت] إجمالي الأرصدة حوالي '+Math.round(total)+' جنيه.';
+  }
+  function topOutsAnswer(n){
+    const outs = D.ops.filter(o => o.type === 'out').sort((a,b) => (+b.amount||0) - (+a.amount||0)).slice(0, n);
+    if(!outs.length) return 'لا توجد عمليات صادرة بعد.';
+    return table(['التاريخ','المبلغ','الحساب','الطرف الآخر'], outs.map(o => [String(o.date||'').slice(0,10), fmt(o.amount), acctName(o.acct), esc3(o.toName||o.to||'—')]))
+      + '\n\n[صوت] أكبر '+outs.length+' عمليات صادرة، أكبرها حوالي '+Math.round(+outs[0].amount||0)+' جنيه.';
+  }
+  function monthOutsAnswer(){
+    const m = monthS();
+    const sum = D.ops.filter(o => o.type === 'out' && String(o.date||'').slice(0,7) === m).reduce((t,o) => t + (+o.amount||0), 0);
+    return 'إجمالي الصادر هذا الشهر: **'+fmt(sum)+' SDG**\n\n[صوت] إجمالي مصاريف هذا الشهر حوالي '+Math.round(sum)+' جنيه.';
+  }
+  function esc3(x){ return String(x).replace(/\|/g,'/'); }
+
+  window.localAgentAnswer = function(q){
+    const t = norm(q);
+    if(!t) return null;
+    let m = t.match(/^متبقي سقف حساب (.+)$/);
+    if(m) return remainingAnswer(m[1].trim());
+    if(/^متبقي سقف التحويل( لحساباتي)?$/.test(t)) return remainingAnswer('');
+    if(/^(أرصدة الحسابات|أرصدة حساباتي)$/.test(t)) return balancesAnswer();
+    if(/^أكبر 5 عمليات صادرة$/.test(t)) return topOutsAnswer(5);
+    if(/^كم إجمالي مصاريفي هذا الشهر$/.test(t)) return monthOutsAnswer();
+    return null;
+  };
+})();
+</script>
+
+<script id="voice2-js">
+/* ===== الإدخال الصوتي المحلي (voice2-) ===== */
+(function(){
+  const AR_DIG = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0)-0x06F0));
+  const norm = s => String(s||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+  const UNITS = {واحد:1,واحدة:1,اثنان:2,اثنين:2,اثنتان:2,ثلاثه:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,ثمانيه:8,ثماني:8,ثمان:8,تسعه:9,تسع:9};
+  const TEENS = {عشره:10,عشر:10};
+  const TENS = {عشرون:20,عشرين:20,ثلاثون:30,ثلاثين:30,اربعون:40,اربعين:40,خمسون:50,خمسين:50,ستون:60,ستين:60,سبعون:70,سبعين:70,ثمانون:80,ثمانين:80,تسعون:90,تسعين:90};
+  const HUND = {مائه:100,مئه:100,مائتان:200,مئتان:200,مائتين:200,مئتين:200,ثلاثمائه:300,اربعمائه:400,خمسمائه:500,ستمائه:600,سبعمائه:700,ثمانمائه:800,تسعمائه:900};
+  const MULT = {الف:1000,الاف:1000,الفين:2000,الفان:2000,مليون:1000000,مليونين:2000000,مليونان:2000000,ملايين:1000000};
+  function parseAmount(text){
+    let t = norm(AR_DIG(text));
+    t = t.replace(/نصف مليون/g,' 500000 ').replace(/ربع مليون/g,' 250000 ').replace(/نصف الف/g,' 500 ');
+    t = t.replace(/احد عشر/g,' 11 ').replace(/اثنا عشر|اثني عشر/g,' 12 ');
+    t = t.replace(/(ثلاث|ثلاثه|اربع|اربعه|خمس|خمسه|ست|سته|سبع|سبعه|ثمان|ثمانيه|تسع|تسعه) عشر/g,(m,u)=>' '+(10+(UNITS[u]||0))+' ');
+    const words = t.replace(/[^\u0600-\u06FF0-9.,\s]/g,' ').split(/\s+/).filter(Boolean);
+    let total = 0, cur = 0, seen = false;
+    for(let w of words){
+      let n = null, m = null;
+      if(/^\d[\d,.]*$/.test(w)){ n = parseFloat(w.replace(/,/g,'')); if(!isFinite(n)) continue; cur += n; seen = true; continue; }
+      if(MULT[w] !== undefined){
+        if(w === 'الفين' || w === 'الفان' || w === 'مليونين' || w === 'مليونان'){ total += MULT[w]; seen = true; continue; }
+        const base = cur || 1; total += base * MULT[w]; cur = 0; seen = true; continue;
+      }
+      if(HUND[w] !== undefined) n = HUND[w];
+      else if(TENS[w] !== undefined) n = TENS[w];
+      else if(TEENS[w] !== undefined) n = TEENS[w];
+      else if(UNITS[w] !== undefined) n = UNITS[w];
+      else if(w.indexOf('و') === 0 && (UNITS[w.slice(1)] !== undefined || TENS[w.slice(1)] !== undefined || HUND[w.slice(1)] !== undefined)){
+        const r = w.slice(1); n = HUND[r] ?? TENS[r] ?? UNITS[r];
+      }
+      if(n !== null && n !== undefined){ cur += n; seen = true; }
+    }
+    total += cur;
+    return seen ? Math.round(total) : 0;
+  }
+  function typeOf(t){
+    if(/(استلمت|استلمنا|وارد|وردني|وصلني|دخل)/.test(t)) return 'in';
+    return 'out';
+  }
+  function dateOf(t){
+    const p = x => String(x).padStart(2,'0'), now = new Date();
+    let off = null;
+    if(/اول امس/.test(t)) off = 2; else if(/امس/.test(t)) off = 1; else if(/اليوم/.test(t)) off = 0;
+    if(off === null) return '';
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - off);
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(now.getHours())+':'+p(now.getMinutes());
+  }
+  function partyOf(t){
+    const names = [];
+    Object.keys(D.rec||{}).forEach(k => names.push({name: (D.rec[k].name||k), id: k, kind: 'rec'}));
+    Object.keys(D.mine||{}).forEach(k => names.push({name: (D.mine[k].name||k), id: k, kind: 'acc'}));
+    const tt = norm(t);
+    let best = null, score = 0;
+    names.forEach(n => {
+      const nn = norm(n.name); const words = nn.split(/\s+/).filter(w => w.length > 1);
+      const hit = words.filter(w => tt.indexOf(w) >= 0).length;
+      if(hit > score){ score = hit; best = n; }
+    });
+    if(best) return {to_name: best.name, to_id: best.id, kind: best.kind};
+    const m = tt.match(/(?:\sل|\sالى|\sمن)\s*([^\s\d]+(?:\s[^\s\d]+)?)/);
+    return {to_name: m ? m[1] : '', to_id: '', kind: ''};
+  }
+  window.voice2Parse = function(text){
+    const t = String(text||'').trim();
+    if(!t) return {amount: 0};
+    const amount = parseAmount(t);
+    const type = typeOf(norm(t));
+    const party = partyOf(t);
+    const ref = (AR_DIG(t).match(/\b\d{8,20}\b/) || [''])[0];
+    const dt = dateOf(norm(t));
+    const note = t.replace(/[0-9٠-٩]+/g,' ').replace(/(حولت|حوّلت|أرسلت|ارسلت|دفعت|استلمت|وصلني|وردني|اليوم|امس|أمس|أول أمس|الف|ألف|مليون|ملايين|مليونين|خمسين|مائة)/g,' ').replace(/\s+/g,' ').trim();
+    return {type, amount, to_name: party.to_name, datetime: dt, ref, note: party.to_name ? note.replace(party.to_name,'').trim() : note, _party: party};
+  };
+  window.voice2Test = {parseAmount};
 })();
 </script>
 </body>
