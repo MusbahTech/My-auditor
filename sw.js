@@ -3,7 +3,7 @@
    - الملفات الثابتة والـ CDN (بما فيه نماذج Whisper وملفات OCR): Cache First.
    مهم: غيّر CACHE_VERSION في كل تحديث. */
 
-const CACHE_VERSION = 'my-auditor-v72';
+const CACHE_VERSION = 'my-auditor-v73';
 const CACHE_NAME = CACHE_VERSION;
 
 const PRECACHE_URLS = [
