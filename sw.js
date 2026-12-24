@@ -1,9 +1,9 @@
 /* Service Worker — المدقق المالي الذكي
-   - الصفحات (index.html): Network First ثم الكاش عند انقطاع الاتصال، حتى تصل التحديثات فورًا.
-   - الملفات الثابتة والـ CDN (بما فيه نماذج Whisper وملفات OCR): Cache First.
+   - الصفحات (index.html): Network First ثم الكاش عند انقطاع الاتصال.
+   - الملفات الثابتة والـ CDN (Tesseract.js, Transformers.js, onnxruntime-web, نماذج Whisper, tessdata): Cache First.
    مهم: غيّر CACHE_VERSION في كل تحديث. */
 
-const CACHE_VERSION = 'my-auditor-v76';
+const CACHE_VERSION = 'my-auditor-v75';
 const CACHE_NAME = CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -16,9 +16,9 @@ const PRECACHE_URLS = [
 ];
 
 // نطاقات مسموح لها بالمرور عبر الكاش:
-// - cdn.jsdelivr.net: مكتبات Transformers.js و Tesseract.js
-// - huggingface.co / cdn-lfs*: نماذج Whisper
-// - storage.googleapis.com / tessdata.*: ملفات OCR اللغوية
+// - cdn.jsdelivr.net: مكتبات Transformers.js, onnxruntime-web, Tesseract.js
+// - huggingface.co + cdn-lfs: نماذج Whisper
+// - storage.googleapis.com + tessdata.projectnaptha.com: ملفات tessdata (OCR)
 // - fonts.*: الخطوط
 const CDN_HOSTS = [
   'cdn.jsdelivr.net',
@@ -55,7 +55,7 @@ self.addEventListener('fetch', event => {
   const sameOrigin = url.origin === self.location.origin;
   const isCdn = CDN_HOSTS.includes(url.hostname);
 
-  // Supabase و Google Auth و غيرها: لا تُخزَّن أبدًا، تمرير مباشر للشبكة
+  // Supabase و Google Auth و غيرها: لا تُخزَّن أبدًا
   if (!sameOrigin && !isCdn) return;
 
   if (req.mode === 'navigate') {
