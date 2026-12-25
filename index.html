@@ -975,6 +975,10 @@ window.__tfReady = false;
   if('requestIdleCallback' in window) requestIdleCallback(go); else setTimeout(go, 2000);
 })();
 </script>
+<script type="module">
+  import { createOCREngine } from 'https://unpkg.com/client-side-ocr@latest/dist/index.mjs';
+  window.createOCREngine = createOCREngine;
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -6927,13 +6931,48 @@ $('#subPaySave').onclick = () => {
     return (ref || amount) ? {ref, amount} : null;
   }
   window.ocrParseText = extractFromText;
-  window.ocrExtract = async function(blob){
+  /* محرك client-side-ocr (PP-OCRv5، عربي) — المسار الأساسي للقراءة المحلية (ocr-) */
+  async function paddleRead(blob){
+    if(!window.createOCREngine) throw new Error('client-side-ocr غير محمّل');
+    if(!window.__ocrEngine){
+      const e = window.createOCREngine({language: 'ar', modelVersion: 'PP-OCRv5'});
+      await e.initialize();
+      window.__ocrEngine = e;
+    }
+    const r = await window.__ocrEngine.processImage(blob, {enableDeskew: true, enableFallback: true, confidenceThreshold: 0.7, returnConfidence: true});
+    const text = String((r && r.text) || '');
+    if(!text.trim()) throw new Error('نص فارغ من المحرك');
+    const words = [];
+    (Array.isArray(r.lines) ? r.lines : []).forEach(l => {
+      const c = (typeof l.confidence === 'number') ? l.confidence * 100 : null;
+      String(l.text || '').split(/\s+/).filter(Boolean).forEach(t => words.push({text: t, confidence: c}));
+    });
+    return {text: text, words: words, confidence: r.confidence};
+  }
+  const tessExtract = async function(blob){
     const w = await getWorker();
     const out = await w.recognize(blob);
     const txt = out && out.data ? out.data.text : '';
     window.__ocrLastText = txt;
+    window.__ocrWords = (out && out.data && Array.isArray(out.data.words)) ? out.data.words.map(w => ({text: String(w.text||''), confidence: typeof w.confidence === 'number' ? w.confidence : null})) : [];
     try{ const st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; st.ara = true; st.eng = true; st.tessdataAt = Date.now(); localStorage.setItem('sf_tools_ready', JSON.stringify(st)); }catch(e){}
     return extractFromText(txt);
+  };
+
+  /* نقطة القراءة الموحدة: client-side-ocr أولاً، ثم Tesseract احتياطاً فقط إذا تعذّر المحرك الجديد */
+  window.ocrExtract = async function(blob){
+    try{
+      const pr = await paddleRead(blob);
+      window.__ocrLastText = pr.text;
+      window.__ocrWords = pr.words;
+      window.__ocrEngineUsed = 'paddle';
+      try{ const st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; st.paddle = true; st.paddleAt = Date.now(); localStorage.setItem('sf_tools_ready', JSON.stringify(st)); }catch(e){}
+      return extractFromText(pr.text);
+    }catch(e){
+      window.__ocrEngineUsed = 'tesseract-fallback';
+      try{ return await tessExtract(blob); }
+      catch(e2){ throw new Error('تعذّر تحميل محرك OCR المحلي، اختر "Claude فقط" مؤقتاً.'); }
+    }
   };
 
   /* ===== محلل إشعارات البنوك السبعة (ocr-): نصوص OCR → حقول ===== */
@@ -7009,18 +7048,32 @@ $('#subPaySave').onclick = () => {
     return 'تلميح: ' + parts.join(' ') + ' أكمل استخراج الحقول الناقصة فقط (من حساب، إلى حساب، المحوّل إليه، التاريخ، النوع) دون تكرار ما سبق، ولا تُعِد استخراج رقم العملية.';
   };
   /* استخراج الحقول من نص OCR الواحد: رقم العملية، المبلغ، الاتجاه، التاريخ، الطرف */
+  const OCR_MIN_CONF = 70;
+  /* أدنى ثقة لكلمة تحمل الرقم (نفس الرقم في النص المُتعرَّف عليه)؛ null = غير متاحة */
+  function confOfDigits(d){
+    const ws = window.__ocrWords || [];
+    if(!d || !ws.length) return null;
+    const hits = ws.filter(w => String(w.text||'').replace(/[^0-9]/g,'') === d && w.confidence !== null);
+    if(!hits.length) return null;
+    return Math.min.apply(null, hits.map(h => h.confidence));
+  }
   window.ocrExtractFields = async function(blob){
     const base = await window.ocrExtract(blob);
     const F = window.ocrBankFields(window.__ocrLastText || '');
-    const ref = F.ref || (base && base.ref) || '';
-    const amount = F.amount || (base && base.amount) || 0;
+    let ref = F.ref || (base && base.ref) || '';
+    let amount = F.amount || (base && base.amount) || 0;
+    const refConf = confOfDigits(ref), amtConf = amount ? confOfDigits(String(amount).replace(/\.0+$/,'')) : null;
+    const lowRef = refConf !== null && refConf < OCR_MIN_CONF, lowAmt = amtConf !== null && amtConf < OCR_MIN_CONF;
+    if(lowRef){ ref = ''; }
+    if(lowAmt){ amount = 0; }
     const from = matchPartyName(F.fromName), to = matchPartyName(F.toName);
     const obj = {amount: amount, ref: ref, datetime: F.date || '', note: F.comment || '',
       from_account: F.fromAcc || '', to_account: F.toAcc || '', from_name: from.name, to_name: to.name};
     if(!obj.to_name && !obj.from_name){ if(F.dir === 'in') obj.to_name = ''; }
     obj._unmatched = {from: from.unmatched && !!F.fromName, to: to.unmatched && !!F.toName};
     obj._dir = F.dir;
-    return {complete: !!(ref && amount > 0), obj: obj, fields: F};
+    obj._lowConfidence = {ref: lowRef, amount: lowAmt};
+    return {complete: !!(ref && amount > 0), obj: obj, fields: F, conf: {ref: refConf, amount: amtConf}};
   };
   /* نقطة الدخول من زر البحث بالصور: الإعداد يحدد الترتيب */
   /* سجل تشخيص لكل بحث بصورة (Console فقط، بلا بيانات حساسة) */
