@@ -4292,28 +4292,65 @@ renderAll();
 
   /* مسار رفع الإشعارات: OCR محلي أولاً حسب الإعداد، وClaude فقط عند الحاجة والسماح (image_extract) */
   const imgUDiag = (eng, ocr, claude, reason) => { try{ console.log('IMG_EXTRACT', {path: 'upload', engine: eng, ocr: ocr, claude: claude, reason: reason}); }catch(e){} };
+  /* ---- Gemini Vision (gemini-2.5-flash-lite): الطبقة الأولى عند وجود المفتاح (gemini-) ---- */
+  const GEMINI_PROMPT = 'استخرج بيانات هذا الإشعار البنكي. أعد JSON فقط بالحقول: process_number (رقم العملية)، amount (المبلغ بالأرقام)، from_account (المحوّل منه / من حساب)، to_account (المحوّل إليه / إلى حساب)، beneficiary_name (اسم المحوّل إليه)، date (التاريخ YYYY-MM-DD)، comment (التعليق)، direction (in أو out)، confidence (رقم بين 0 و1). إن لم يظهر حقل فاتركه نصاً فارغاً.';
+  const GEMINI_SCHEMA = {type: 'OBJECT', properties: {process_number: {type: 'STRING'}, amount: {type: 'STRING'}, from_account: {type: 'STRING'}, to_account: {type: 'STRING'}, beneficiary_name: {type: 'STRING'}, date: {type: 'STRING'}, comment: {type: 'STRING'}, direction: {type: 'STRING'}, confidence: {type: 'NUMBER'}}, required: ['process_number', 'amount']};
+  const geminiKey = () => { try{ return (localStorage.getItem('sf_gemini_key') || '').trim(); }catch(e){ return ''; } };
+  async function geminiObj(file){
+    const key = geminiKey(); if(!key) return null;
+    const b64 = String(await blobToData(await toBlob(file, 1600, .85))).split(',')[1];
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+    const body = {contents: [{parts: [{text: GEMINI_PROMPT}, {inline_data: {mime_type: 'image/jpeg', data: b64}}]}], generationConfig: {responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA}};
+    const r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)});
+    if(!r.ok) throw new Error('Gemini ' + r.status);
+    const j = await r.json();
+    const txt = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
+    const d = JSON.parse(txt || '{}');
+    const digits = v => String(v || '').replace(/[^0-9]/g, '');
+    const amount = parseFloat(String(d.amount || '').replace(/[^0-9.]/g, '')) || 0;
+    const ref = digits(d.process_number);
+    const conf = Number(d.confidence) || 0;
+    const obj = {amount: amount, ref: ref, datetime: d.date || '', note: d.comment || '', from_account: digits(d.from_account), to_account: digits(d.to_account), from_name: '', to_name: d.beneficiary_name || ''};
+    const complete = !!(ref && amount > 0) && (!(conf > 0) || conf > 0.7);
+    return {complete: complete, obj: obj, conf: conf};
+  }
+  /* المحرك الفعّال: إن لم يُحدَّد إعداد، يكون gemini عند وجود المفتاح و both بدونه */
+  const effEngine = () => { const v = localStorage.getItem('sf_img_search_engine'); if(v) return v; return geminiKey() ? 'gemini' : 'both'; };
   window.imgExtractObj = async (file) => {
-    const eng = localStorage.getItem('sf_img_search_engine') || 'both';
+    const eng = effEngine();
     const claudeObj = async (hint) => {
       const txt = await extractData(await toBlob(file, 1600, .85), hint || '');
       const m = txt.match(/\{[\s\S]*\}/); if(!m) throw new Error('لم يُرجع النموذج بيانات تحويل: ' + txt.slice(0, 150));
       try{ return JSON.parse(m[0]); }catch(x){ throw new Error('تعذّر تحليل رد النموذج: ' + txt.slice(0, 150)); }
     };
     if(eng === 'claude'){ imgUDiag(eng, 'skipped', 'called', 'engine=claude'); return claudeObj(); }
+    /* 1) Gemini Vision */
+    let g = null, gSt = 'skipped';
+    if((eng === 'gemini' || eng === 'both') && geminiKey()){
+      try{
+        g = await geminiObj(file);
+        gSt = g ? (g.complete ? 'ok' : 'partial') : 'skipped';
+        if(g && g.complete){ imgUDiag(eng, 'gemini-ok', 'skipped', 'gemini complete conf=' + g.conf); return g.obj; }
+      }catch(e){ gSt = 'fail'; }
+    }
+    /* 2) Tesseract/client-side OCR محلياً */
     let f = null, st = 'fail', why = '';
     try{ f = window.ocrExtractFields ? await window.ocrExtractFields(file) : null; st = f ? 'ok' : 'fail'; }
     catch(e){ st = 'fail'; why = String((e && e.message) || e).slice(0, 80); }
-    if(f && f.complete){ imgUDiag(eng, st, 'skipped', 'ocr complete'); return f.obj; }
-    if(eng === 'ocr'){
-      imgUDiag(eng, st, 'skipped', why || 'ocr incomplete');
-      throw new Error('لم أستخرج بيانات كافية محلياً. جرّب صورة أوضح، أو اختر "OCR ثم Claude" من الإعدادات.');
+    if(f && f.complete){ imgUDiag(eng, 'gemini:' + gSt + ' ocr-ok', 'skipped', 'local ocr complete'); return f.obj; }
+    if(eng === 'ocr' || eng === 'gemini'){
+      imgUDiag(eng, 'gemini:' + gSt + ' ocr:' + st, 'skipped', why || 'no claude in this mode');
+      throw new Error('لم أستخرج بيانات كافية محلياً. جرّب صورة أوضح، أو اختر "Claude" من الإعدادات.');
     }
-    const local = (f && f.obj) ? f.obj : null;
+    /* 3) Claude مع تمرير كل ما استُخرج محلياً كتلميح */
+    const local0 = (f && f.obj) ? f.obj : null;
+    const gp = (g && g.obj) ? g.obj : null;
+    const local = Object.assign({}, gp || {}, local0 || {});
     const hasPartial = !!(local && (local.ref || local.amount || local.from_account || local.to_account || local.to_name || local.from_name));
     const hint = hasPartial && window.ocrHintText ? window.ocrHintText(local) : '';
-    imgUDiag(eng, st, 'called', (why || 'ocr incomplete') + (hint ? ' hint=passed' : ' hint=none'));
+    imgUDiag(eng, 'gemini:' + gSt + ' ocr:' + st, 'called', (why || 'incomplete') + (hint ? ' hint=passed' : ' hint=none'));
     const remote = await claudeObj(hint);
-    if(!local) return remote;
+    if(!hasPartial) return remote;
     const merged = Object.assign({}, remote);
     Object.keys(local).forEach(k => { const v = local[k]; if(v !== '' && v !== 0 && v != null) merged[k] = v; });
     return merged;
@@ -7109,14 +7146,17 @@ $('#subPaySave').onclick = () => {
     if(document.getElementById('voice2-settings')) return;
     const ref = [...document.querySelectorAll('#tab-set > .card')].find(c => /بيانات التقارير/.test(c.querySelector('h2')?.textContent||''));
     if(!ref) return;
-    const cur = localStorage.getItem('sf_img_search_engine') || 'both';
+    const cur = localStorage.getItem('sf_img_search_engine') || ((localStorage.getItem('sf_gemini_key') || '').trim() ? 'gemini' : 'both');
     const vcur = localStorage.getItem('sf_voice_engine') || 'google';
     const card = document.createElement('div'); card.className = 'card'; card.id = 'voice2-settings';
     card.innerHTML = '<h2><span data-ic="search"></span> البحث بالصور والإدخال الصوتي</h2>'
       + '<div class="ocr-note">طريقة البحث بالصور بالكاميرا (في البحث فقط؛ رفع الإشعارات لا يتأثر بهذا الخيار ويستخدم Claude Vision):</div>'
-      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="both"'+(cur==='both'?' checked':'')+'><span>OCR محلي أولاً، ثم Claude عند النقص (افتراضي)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="gemini"'+(cur==='gemini'?' checked':'')+'><span>Gemini أولاً، ثم OCR محلي (بلا Claude)</span></label>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="both"'+(cur==='both'?' checked':'')+'><span>Gemini ← OCR ← Claude عند النقص</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="ocr"'+(cur==='ocr'?' checked':'')+'><span>OCR فقط</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="claude"'+(cur==='claude'?' checked':'')+'><span>Claude فقط</span></label>'
+      + '<div class="ocr-note">مفتاح Gemini API (يُحفظ محلياً فقط): <input id="gemini-key" type="password" autocomplete="off" value="'+((localStorage.getItem('sf_gemini_key')||'').replace(/"/g,''))+'" style="width:100%;margin-top:4px"></div>'
+      + '<div class="ocr-note" style="border-top:0;padding-top:0">احصل على مفتاح مجاني من aistudio.google.com/app/apikey</div>'
       + '<div class="ocr-note">الإدخال الصوتي:</div>'
       + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="google"'+(vcur==='google'?' checked':'')+'><span>Google (افتراضي، يحتاج إنترنت)</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="whisper"'+(vcur==='whisper'?' checked':'')+'><span>Whisper محلي: يعمل أوفلاين بعد أول تحميل للنموذج (~250MB للنموذج small)</span></label>'
@@ -7129,6 +7169,8 @@ $('#subPaySave').onclick = () => {
     card.querySelectorAll('input[name="ocr-img-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_img_search_engine', r.value); }catch(e){} }));
     card.querySelectorAll('input[name="voice2-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_engine', r.value); }catch(e){} }));
     card.querySelectorAll('input[name="voice2-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_whisper_model', r.value); }catch(e){} }));
+    const gk = card.querySelector('#gemini-key');
+    if(gk) gk.addEventListener('change', () => { try{ localStorage.setItem('sf_gemini_key', gk.value.trim()); }catch(e){} });
     const fb = card.querySelector('#local-agent-fallback');
     if(fb) fb.addEventListener('change', () => { try{ localStorage.setItem('sf_agent_fallback', fb.checked ? '1' : '0'); }catch(e){} });
   }
@@ -7345,7 +7387,8 @@ $('#subPaySave').onclick = () => {
       ['tessdata eng (الإنجليزية)', st.eng ? badge('ok','✅ جاهز') : badge('none','➖ يُحمّل عند أول استخدام OCR')],
       ['Transformers.js', window.__tfReady ? badge('ok','✅ جاهز') : (st.transformers === false ? badge('fail','❌ فشل التحميل') : badge('none','➖ لم يُحمّل بعد'))],
       ['Whisper ' + model, (st.whisper === model) ? badge('ok','✅ جاهز') : badge('none','➖ يُحمّل عند أول استخدام')],
-      ['onnxruntime-web', badge('none','➖ يُحمَّل مع Transformers.js')]
+      ['onnxruntime-web', badge('none','➖ يُحمَّل مع Transformers.js')],
+      ['Gemini API', (localStorage.getItem('sf_gemini_key') || '').trim() ? badge('ok','✅ المفتاح موجود') : badge('none','❌ غير موجود')]
     ];
   }
   function paint(){
@@ -7389,4 +7432,4 @@ $('#subPaySave').onclick = () => {
 })();
 </script>
 </body>
-</html>
+</ht
