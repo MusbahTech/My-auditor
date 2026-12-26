@@ -4291,32 +4291,68 @@ renderAll();
   const GEMINI_PROMPT = 'استخرج بيانات هذا الإشعار البنكي. الإشعار قد يكون عربياً أو إنجليزياً، والحقول قد تظهر بأسماء مختلفة: رقم العملية = Transaction ID أو رقم الحركة أو الرمز المميز؛ من حساب = From Account أو المخصوم منه؛ إلى حساب = To Account أو المضاف إليه؛ إسم المرسل إليه = Beneficiary Name أو اسم الحساب بعد المضاف إليه؛ المبلغ = Amount أو مبلغ التحويل؛ التعليق = Description. أعد JSON فقط بالحقول: process_number (رقم العملية كما هو، أرقام لاتينية فقط بلا مسافات)، amount (المبلغ بالأرقام اللاتينية)، from_account (رقم حساب المحوّل منه)، to_account (رقم حساب المحوّل إليه)، beneficiary_name (اسم المحوّل إليه)، date (YYYY-MM-DD)، comment (التعليق)، direction (in أو out)، confidence (رقم بين 0 و1). إن لم يظهر حقل فاتركه نصاً فارغاً.';
   const GEMINI_SCHEMA = {type: 'OBJECT', properties: {process_number: {type: 'STRING'}, amount: {type: 'STRING'}, from_account: {type: 'STRING'}, to_account: {type: 'STRING'}, beneficiary_name: {type: 'STRING'}, date: {type: 'STRING'}, comment: {type: 'STRING'}, direction: {type: 'STRING'}, confidence: {type: 'NUMBER'}}, required: ['process_number', 'amount']};
   const geminiKey = () => { try{ return (localStorage.getItem('sf_gemini_key') || '').trim(); }catch(e){ return ''; } };
-  const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-  const geminiModel = () => { const m = localStorage.getItem('sf_gemini_model') || ''; return GEMINI_MODELS.indexOf(m) >= 0 ? m : GEMINI_MODELS[0]; };
-  const GEMINI_HTTP = {400: 'مفتاح Gemini غير صالح أو الطلب مرفوض (400)', 403: 'مفتاح Gemini مرفوض أو غير مصرح (403)', 404: 'النموذج المختار غير متاح لحسابك (404). جرّب نموذجاً آخر من الإعدادات', 429: 'تم تجاوز حصة Gemini مؤقتاً (429). انتظر قليلاً ثم أعد المحاولة، أو اختر "Claude فقط" من الإعدادات'};
+  const GEMINI_DEFAULT = 'models/gemini-2.5-flash-lite';
+  const GEMINI_EXCLUDE = /tts|image|banana|lyria|robotics|computer-use|transcribe|embedding|aqa/i;
+  /* اسم النموذج الكامل بصيغة models/...، والاسم المجرّد لبناء الرابط بلا تكرار */
+  const fullModelName = m => { const t = String(m || '').trim(); return t.indexOf('models/') === 0 ? t : 'models/' + t; };
+  const bareModelName = m => fullModelName(m).replace(/^models\//, '');
+  const storedModels = () => { try{ const v = JSON.parse(localStorage.getItem('sf_gemini_models') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }catch(e){ return []; } };
+  /* قائمة المحاولة: النموذج المختار أولاً، ثم بقية القائمة المجلوبة، ثم الافتراضيات (بلا تكرار) */
+  function geminiChain(){
+    const chosen = fullModelName(localStorage.getItem('sf_gemini_model') || GEMINI_DEFAULT);
+    const list = [chosen].concat(storedModels().map(fullModelName), ['models/gemini-2.5-flash', 'models/gemini-2.5-pro']);
+    const seen = {}, out = [];
+    list.forEach(m => { if(!seen[m]){ seen[m] = 1; out.push(m); } });
+    return out.slice(0, 4);
+  }
+  /* جلب النماذج التي تدعم generateContent وتنتمي لعائلة Gemini النصية/البصرية */
+  window.fetchGeminiModels = async function(){
+    const key = geminiKey(); if(!key) throw new Error('Gemini: أدخل مفتاح Gemini أولاً');
+    let r;
+    try{ r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key)); }
+    catch(e){ throw new Error('Gemini: تعذّر الاتصال بـ Gemini API (شبكة أو CORS)'); }
+    if(!r.ok){ let t = ''; try{ t = (await r.text()).slice(0, 300); }catch(e){} try{ console.log('GEMINI_ERR model=list status=' + r.status + ' body=' + t); }catch(e){} throw new Error('Gemini: ' + (GEMINI_HTTP[r.status] || ('خطأ من Gemini (' + r.status + ')'))); }
+    const j = await r.json();
+    const names = (j.models || []).filter(m => /gemini/i.test(m.name || '') && (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && !GEMINI_EXCLUDE.test(m.name || '')).map(m => fullModelName(m.name));
+    const uniq = names.filter((n, i) => names.indexOf(n) === i);
+    try{ localStorage.setItem('sf_gemini_models', JSON.stringify(uniq)); }catch(e){}
+    return uniq;
+  };
+  const GEMINI_HTTP = {400: 'مفتاح Gemini غير صالح أو الطلب مرفوض (400)', 401: 'مفتاح Gemini غير صالح (401)', 403: 'مفتاح Gemini مرفوض أو غير مصرح (403)', 404: 'النموذج غير متاح لحسابك (404)', 429: 'تم تجاوز حصة Gemini مؤقتاً (429). انتظر قليلاً ثم أعد المحاولة، أو اختر "Claude فقط" من الإعدادات'};
+  /* طلب واحد لنموذج واحد؛ يرمي سبباً مفهوماً ويسجّل التفاصيل في Console */
+  async function geminiCall(full, key, b64){
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + bareModelName(full) + ':generateContent?key=' + encodeURIComponent(key);
+    const body = {contents: [{parts: [{text: GEMINI_PROMPT}, {inline_data: {mime_type: 'image/jpeg', data: b64}}]}], generationConfig: {responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA, temperature: 0, topP: 1, maxOutputTokens: 1024}};
+    let r;
+    try{ r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); }
+    catch(e){ try{ console.log('GEMINI_ERR model=' + full + ' network ' + String((e && e.message) || e).slice(0, 120)); }catch(x){} const err = new Error('Gemini: تعذّر الاتصال بـ Gemini API (شبكة أو CORS)'); err.code = 'net'; throw err; }
+    if(!r.ok){
+      let t = ''; try{ t = (await r.text()).slice(0, 300); }catch(e){}
+      try{ console.log('GEMINI_ERR model=' + full + ' status=' + r.status + ' body=' + t); }catch(e){}
+      const err = new Error('Gemini: ' + (GEMINI_HTTP[r.status] || ('خطأ من Gemini (' + r.status + ')'))); err.code = r.status; throw err;
+    }
+    let j;
+    try{ j = await r.json(); }catch(e){ try{ console.log('GEMINI_ERR model=' + full + ' json-parse'); }catch(x){} throw new Error('Gemini: رد Gemini ليس JSON صالحاً'); }
+    const txt = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
+    let d;
+    try{ d = JSON.parse(txt || '{}'); }catch(e){ const i1 = txt.indexOf('{'), i2 = txt.lastIndexOf('}'); try{ d = JSON.parse(i1 >= 0 && i2 > i1 ? txt.slice(i1, i2 + 1) : '{}'); }catch(x){ try{ console.log('GEMINI_ERR model=' + full + ' json-body ' + String(txt).slice(0, 200)); }catch(y){} throw new Error('Gemini: رد Gemini ليس JSON صالحاً'); } }
+    return d;
+  }
   async function geminiObj(file){
     const key = geminiKey(); if(!key) throw new Error('Gemini: لم يُضبط مفتاح Gemini في الإعدادات');
     const b64 = String(await blobToData(await toBlob(file, 1600, .85))).split(',')[1];
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + geminiModel() + ':generateContent?key=' + encodeURIComponent(key);
-    const body = {contents: [{parts: [{text: GEMINI_PROMPT}, {inline_data: {mime_type: 'image/jpeg', data: b64}}]}], generationConfig: {responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA}};
-    let r;
-    try{ r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); }
-    catch(e){ try{ console.log('GEMINI_ERR network model=' + geminiModel() + ' ' + String((e && e.message) || e).slice(0, 120)); }catch(x){} throw new Error('Gemini: تعذّر الاتصال بـ Gemini API (شبكة أو CORS)'); }
-    if(!r.ok){
-      let t = ''; try{ t = (await r.text()).slice(0, 300); }catch(e){}
-      try{ console.log('GEMINI_ERR status=' + r.status + ' model=' + geminiModel() + ' body=' + t); }catch(e){}
-      throw new Error('Gemini: ' + (GEMINI_HTTP[r.status] || ('خطأ من Gemini (' + r.status + ')')));
+    const chain = geminiChain();
+    let d = null, last = null;
+    for(const full of chain){
+      try{ d = await geminiCall(full, key, b64); last = null; break; }
+      catch(e){ last = e; if(e.code !== 404) throw e; }
     }
-    let j;
-    try{ j = await r.json(); }catch(e){ try{ console.log('GEMINI_ERR json-parse'); }catch(x){} throw new Error('Gemini: رد Gemini ليس JSON صالحاً'); }
-    const txt = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
-    let d;
-    try{ d = JSON.parse(txt || '{}'); }catch(e){ try{ console.log('GEMINI_ERR json-body ' + String(txt).slice(0, 200)); }catch(x){} throw new Error('Gemini: رد Gemini ليس JSON صالحاً'); }
+    if(!d){ throw new Error('Gemini: تعذّر العثور على نموذج Gemini صالح لحسابك — اضغط «جلب النماذج المتاحة» في الإعدادات'); }
     const digits = v => String(v || '').replace(/[^0-9]/g, '');
     const amount = parseFloat(String(d.amount || '').replace(/[^0-9.]/g, '')) || 0;
     const ref = digits(d.process_number);
     const conf = Number(d.confidence) || 0;
-    const obj = {amount: amount, ref: ref, datetime: d.date || '', note: d.comment || '', from_account: digits(d.from_account), to_account: digits(d.to_account), from_name: '', to_name: d.beneficiary_name || ''};
+    const obj = {amount: amount, ref: ref, datetime: d.date || '', note: d.comment || '', from_account: digits(d.from_account), to_account: digits(d.to_account), from_name: '', to_name: d.beneficiary_name || '', _dir: d.direction || ''};
     const complete = !!(ref && amount > 0) && (!(conf > 0) || conf > 0.7);
     return {complete: complete, obj: obj, conf: conf};
   }
@@ -5279,6 +5315,7 @@ $('#subPaySave').onclick = () => {
     if(/^Gemini:/.test(t)){
       if(/\(400\)/.test(t)) return 'gemini400';
       if(/\(403\)/.test(t)) return 'gemini403';
+      if(/\(401\)/.test(t)) return 'api_key';
       if(/\(404\)/.test(t)) return 'gemini404';
       if(/\(429\)/.test(t)) return 'gemini429';
       if(/JSON/.test(t)) return 'gemini_json';
@@ -7000,6 +7037,15 @@ $('#subPaySave').onclick = () => {
     imgDiag('gemini', 'partial', 'skipped', 'gemini incomplete');
     throw new Error('Gemini: لم أستخرج رقم العملية والمبلغ بثقة كافية. جرّب صورة أوضح.');
   };
+  const GEMINI_DEFAULT = 'models/gemini-2.5-flash-lite';
+  const fullModelName = m => { const t = String(m || '').trim(); return t.indexOf('models/') === 0 ? t : 'models/' + t; };
+  const storedModels = () => { try{ const v = JSON.parse(localStorage.getItem('sf_gemini_models') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }catch(e){ return []; } };
+  function geminiOptionsHtml(){
+    const cur = fullModelName(localStorage.getItem('sf_gemini_model') || GEMINI_DEFAULT);
+    const list = storedModels().length ? storedModels() : [GEMINI_DEFAULT, 'models/gemini-2.5-flash', 'models/gemini-2.5-pro'];
+    if(list.indexOf(cur) < 0) list.unshift(cur);
+    return list.map(m => '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+m+'</option>').join('');
+  }
   /* بطاقة الإعدادات: خياران فقط للاستخراج + الإدخال الصوتي والمساعد كما كانا */
   function buildSettings(){
     if(document.getElementById('voice2-settings')) return;
@@ -7008,7 +7054,6 @@ $('#subPaySave').onclick = () => {
     const hasKey = !!(localStorage.getItem('sf_gemini_key') || '').trim();
     const cur = localStorage.getItem('sf_img_search_engine') === 'claude' ? 'claude' : (localStorage.getItem('sf_img_search_engine') === 'gemini' ? 'gemini' : (hasKey ? 'gemini' : 'claude'));
     const vcur = localStorage.getItem('sf_voice_engine') || 'google';
-    const mcur = localStorage.getItem('sf_gemini_model') || 'gemini-2.5-flash-lite';
     const card = document.createElement('div'); card.className = 'card'; card.id = 'voice2-settings';
     card.innerHTML = '<h2><span data-ic="search"></span> استخراج الصور والإدخال الصوتي</h2>'
       + '<div class="ocr-note">طريقة استخراج بيانات الصور (الإشعارات والبحث بالكاميرا):</div>'
@@ -7017,7 +7062,9 @@ $('#subPaySave').onclick = () => {
       + '<div class="ocr-note">مفتاح Gemini API (يُحفظ محلياً فقط): <input id="gemini-key" type="password" autocomplete="off" value="'+((localStorage.getItem('sf_gemini_key')||'').replace(/"/g,''))+'" style="width:100%;margin-top:4px"></div>'
       + '<div class="ocr-note" style="border-top:0;padding-top:0">احصل على مفتاح مجاني من aistudio.google.com/app/apikey</div>'
       + '<div class="ocr-note">نموذج Gemini:</div>'
-      + ['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.0-flash'].map(m => '<label class="ocr-radio"><input type="radio" name="gemini-model" value="'+m+'"'+(mcur===m?' checked':'')+'><span>'+m+(m==='gemini-2.5-flash-lite'?' (افتراضي، أكبر حصة مجانية)':'')+'</span></label>').join('')
+      + '<div class="ocr-note">نموذج Gemini:</div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="gemini-model-select" style="flex:1;min-width:160px">'+geminiOptionsHtml()+'</select><button type="button" class="b g sm" id="gemini-fetch-models">جلب النماذج المتاحة</button></div>'
+      + '<div id="gemini-models-msg" class="ocr-note" style="border:0;padding:0;margin:4px 0"></div>'
       + '<div class="ocr-note">الإدخال الصوتي:</div>'
       + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="google"'+(vcur==='google'?' checked':'')+'><span>Google (افتراضي، يحتاج إنترنت)</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="whisper"'+(vcur==='whisper'?' checked':'')+'><span>Whisper محلي: يعمل أوفلاين بعد أول تحميل للنموذج (~250MB للنموذج small)</span></label>'
@@ -7030,7 +7077,21 @@ $('#subPaySave').onclick = () => {
     card.querySelectorAll('input[name="ocr-img-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_img_search_engine', r.value); }catch(e){} }));
     card.querySelectorAll('input[name="voice2-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_engine', r.value); }catch(e){} }));
     card.querySelectorAll('input[name="voice2-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_whisper_model', r.value); }catch(e){} }));
-    card.querySelectorAll('input[name="gemini-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_gemini_model', r.value); }catch(e){} }));
+    const gsel = card.querySelector('#gemini-model-select');
+    if(gsel) gsel.addEventListener('change', () => { try{ localStorage.setItem('sf_gemini_model', gsel.value); }catch(e){} });
+    const gfetch = card.querySelector('#gemini-fetch-models'), gmsg = card.querySelector('#gemini-models-msg');
+    if(gfetch) gfetch.addEventListener('click', async () => {
+      gmsg.textContent = '⏳ جارٍ جلب النماذج…';
+      try{
+        const list = await window.fetchGeminiModels();
+        if(!list.length){ gmsg.textContent = 'لا توجد نماذج نصية/بصرية متاحة لهذا المفتاح.'; return; }
+        const cur = fullModelName(localStorage.getItem('sf_gemini_model') || GEMINI_DEFAULT);
+        const pick = list.indexOf(cur) >= 0 ? cur : (list.indexOf(GEMINI_DEFAULT) >= 0 ? GEMINI_DEFAULT : list[0]);
+        try{ localStorage.setItem('sf_gemini_model', pick); }catch(e){}
+        gsel.innerHTML = list.map(m => '<option value="'+m+'"'+(m===pick?' selected':'')+'>'+m+'</option>').join('');
+        gmsg.textContent = '✅ تم جلب ' + list.length + ' نموذجاً.';
+      }catch(e){ gmsg.textContent = '❌ ' + ((e && e.message) || 'فشل الجلب'); }
+    });
     const gk = card.querySelector('#gemini-key');
     if(gk) gk.addEventListener('change', () => { try{ localStorage.setItem('sf_gemini_key', gk.value.trim()); }catch(e){} });
     const fb = card.querySelector('#local-agent-fallback');
