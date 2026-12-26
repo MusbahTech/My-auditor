@@ -966,7 +966,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js" defer></script>
 <script>
 /* تحميل مسبق لـ Transformers.js في الخلفية؛ النموذج الثقيل يُحمَّل عند أول استخدام فقط */
 window.__tfReady = false;
@@ -974,10 +973,6 @@ window.__tfReady = false;
   const go = () => import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5').then(m => { window.__tfModule = m; window.__tfReady = true; try{ localStorage.setItem('sf_tools_ready', JSON.stringify({transformers: true, at: Date.now()})); }catch(e){} }).catch(() => { window.__tfReady = false; });
   if('requestIdleCallback' in window) requestIdleCallback(go); else setTimeout(go, 2000);
 })();
-</script>
-<script type="module">
-  import { createOCREngine } from 'https://unpkg.com/client-side-ocr@latest/dist/index.mjs';
-  window.createOCREngine = createOCREngine;
 </script>
 </head>
 <body>
@@ -4296,16 +4291,27 @@ renderAll();
   const GEMINI_PROMPT = 'استخرج بيانات هذا الإشعار البنكي. الإشعار قد يكون عربياً أو إنجليزياً، والحقول قد تظهر بأسماء مختلفة: رقم العملية = Transaction ID أو رقم الحركة أو الرمز المميز؛ من حساب = From Account أو المخصوم منه؛ إلى حساب = To Account أو المضاف إليه؛ إسم المرسل إليه = Beneficiary Name أو اسم الحساب بعد المضاف إليه؛ المبلغ = Amount أو مبلغ التحويل؛ التعليق = Description. أعد JSON فقط بالحقول: process_number (رقم العملية كما هو، أرقام لاتينية فقط بلا مسافات)، amount (المبلغ بالأرقام اللاتينية)، from_account (رقم حساب المحوّل منه)، to_account (رقم حساب المحوّل إليه)، beneficiary_name (اسم المحوّل إليه)، date (YYYY-MM-DD)، comment (التعليق)، direction (in أو out)، confidence (رقم بين 0 و1). إن لم يظهر حقل فاتركه نصاً فارغاً.';
   const GEMINI_SCHEMA = {type: 'OBJECT', properties: {process_number: {type: 'STRING'}, amount: {type: 'STRING'}, from_account: {type: 'STRING'}, to_account: {type: 'STRING'}, beneficiary_name: {type: 'STRING'}, date: {type: 'STRING'}, comment: {type: 'STRING'}, direction: {type: 'STRING'}, confidence: {type: 'NUMBER'}}, required: ['process_number', 'amount']};
   const geminiKey = () => { try{ return (localStorage.getItem('sf_gemini_key') || '').trim(); }catch(e){ return ''; } };
+  const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  const geminiModel = () => { const m = localStorage.getItem('sf_gemini_model') || ''; return GEMINI_MODELS.indexOf(m) >= 0 ? m : GEMINI_MODELS[0]; };
+  const GEMINI_HTTP = {400: 'مفتاح Gemini غير صالح أو الطلب مرفوض (400)', 403: 'مفتاح Gemini مرفوض أو غير مصرح (403)', 404: 'النموذج المختار غير متاح لحسابك (404). جرّب نموذجاً آخر من الإعدادات', 429: 'تم تجاوز حصة Gemini مؤقتاً (429). انتظر قليلاً ثم أعد المحاولة، أو اختر "Claude فقط" من الإعدادات'};
   async function geminiObj(file){
-    const key = geminiKey(); if(!key) return null;
+    const key = geminiKey(); if(!key) throw new Error('Gemini: لم يُضبط مفتاح Gemini في الإعدادات');
     const b64 = String(await blobToData(await toBlob(file, 1600, .85))).split(',')[1];
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + geminiModel() + ':generateContent?key=' + encodeURIComponent(key);
     const body = {contents: [{parts: [{text: GEMINI_PROMPT}, {inline_data: {mime_type: 'image/jpeg', data: b64}}]}], generationConfig: {responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA}};
-    const r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)});
-    if(!r.ok){ try{ console.log('IMG_EXTRACT gemini-http', r.status); }catch(e){} throw new Error('Gemini ' + r.status); }
-    const j = await r.json();
+    let r;
+    try{ r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); }
+    catch(e){ try{ console.log('GEMINI_ERR network model=' + geminiModel() + ' ' + String((e && e.message) || e).slice(0, 120)); }catch(x){} throw new Error('Gemini: تعذّر الاتصال بـ Gemini API (شبكة أو CORS)'); }
+    if(!r.ok){
+      let t = ''; try{ t = (await r.text()).slice(0, 300); }catch(e){}
+      try{ console.log('GEMINI_ERR status=' + r.status + ' model=' + geminiModel() + ' body=' + t); }catch(e){}
+      throw new Error('Gemini: ' + (GEMINI_HTTP[r.status] || ('خطأ من Gemini (' + r.status + ')')));
+    }
+    let j;
+    try{ j = await r.json(); }catch(e){ try{ console.log('GEMINI_ERR json-parse'); }catch(x){} throw new Error('Gemini: رد Gemini ليس JSON صالحاً'); }
     const txt = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
-    const d = JSON.parse(txt || '{}');
+    let d;
+    try{ d = JSON.parse(txt || '{}'); }catch(e){ try{ console.log('GEMINI_ERR json-body ' + String(txt).slice(0, 200)); }catch(x){} throw new Error('Gemini: رد Gemini ليس JSON صالحاً'); }
     const digits = v => String(v || '').replace(/[^0-9]/g, '');
     const amount = parseFloat(String(d.amount || '').replace(/[^0-9.]/g, '')) || 0;
     const ref = digits(d.process_number);
@@ -4314,95 +4320,20 @@ renderAll();
     const complete = !!(ref && amount > 0) && (!(conf > 0) || conf > 0.7);
     return {complete: complete, obj: obj, conf: conf};
   }
-  /* ---- خادم AraDocKit المحلي (aradoc-): الطبقة الأولى عند ضبط العنوان ---- */
-  const aradocUrl = () => { try{ return (localStorage.getItem('sf_aradoc_url') || '').trim().replace(/\/+$/, ''); }catch(e){ return ''; } };
-  const aradocKey = () => { try{ return (localStorage.getItem('sf_aradoc_key') || '').trim(); }catch(e){ return ''; } };
-  async function callAraDoc(file, lang){
-    const base = aradocUrl(); if(!base) throw new Error('عنوان AraDocKit غير مضبوط');
-    const fd = new FormData();
-    fd.append('image', file, file.name || 'notice.jpg');
-    fd.append('language', lang || 'mixed');
-    const headers = {};
-    if(aradocKey()) headers['Authorization'] = 'Bearer ' + aradocKey();
-    let r;
-    try{ r = await fetch(base + '/extract', {method: 'POST', body: fd, headers: headers}); }
-    catch(e){ throw new Error('تعذّر الاتصال بخادم AraDocKit'); }
-    if(!r.ok) throw new Error('AraDocKit ' + r.status);
-    const j = await r.json();
-    return j;
-  }
-  /* يحوّل رد الخادم إلى الشكل الذي تفهمه reviewRowsFrom؛ الحقل المُمتنَع عنه أو منخفض الثقة لا يُقبل */
-  function aradocToObj(j){
-    const TH = 0.7;
-    const F = (j && j.fields) || {};
-    const get = k => { const f = F[k] || {}; const ok = !f.abstained && f.value != null && String(f.value).trim() !== '' && (Number(f.confidence) || 0) >= TH; return {v: ok ? String(f.value).trim() : '', c: Number(f.confidence) || 0, low: !ok && !!String(f.value||'').trim()}; };
-    const digits = v => String(v || '').replace(/[^0-9]/g, '');
-    const ref = get('process_number'), amt = get('amount'), fa = get('from_account'), ta = get('to_account'), bn = get('beneficiary_name'), dt = get('date'), cm = get('comment'), dir = get('direction');
-    const amount = parseFloat(String(amt.v).replace(/[^0-9.]/g, '')) || 0;
-    const obj = {amount: amount, ref: digits(ref.v), datetime: dt.v, note: cm.v, from_account: digits(fa.v), to_account: digits(ta.v), from_name: '', to_name: bn.v};
-    obj._dir = dir.v;
-    obj._lowConfidence = {ref: ref.low, amount: amt.low, from: fa.low, to: ta.low};
-    const complete = !!(obj.ref && amount > 0 && !ref.low && !amt.low);
-    return {complete: complete, obj: obj};
-  }
-  window.aradocTest = async function(){
-    const c = document.createElement('canvas'); c.width = 80; c.height = 40;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 80, 40);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const j = await callAraDoc(new File([blob], 'test.png', {type: 'image/png'}), 'mixed');
-    return 'الخادم يعمل (زمن المعالجة: ' + (j.processing_time_ms || '?') + ' ms)';
-  };
-  /* المحرك الفعّال: إن لم يُحدَّد إعداد، يكون aradoc عند ضبط العنوان، ثم gemini عند وجود المفتاح، وإلا both */
-  const effEngine = () => { const v = localStorage.getItem('sf_img_search_engine'); if(v) return v; return aradocUrl() ? 'aradoc' : (geminiKey() ? 'gemini' : 'both'); };
+  const effEngine = () => { const v = localStorage.getItem('sf_img_search_engine'); if(v === 'gemini' || v === 'claude') return v; return geminiKey() ? 'gemini' : 'claude'; };
+  window.geminiObj = geminiObj;
   window.imgExtractObj = async (file) => {
     const eng = effEngine();
-    const claudeObj = async (hint) => {
-      const txt = await extractData(await toBlob(file, 1600, .85), hint || '');
+    if(eng === 'claude'){
+      imgUDiag('claude', 'skipped', 'called', 'engine=claude');
+      const txt = await extractData(await toBlob(file, 1600, .85));
       const m = txt.match(/\{[\s\S]*\}/); if(!m) throw new Error('لم يُرجع النموذج بيانات تحويل: ' + txt.slice(0, 150));
       try{ return JSON.parse(m[0]); }catch(x){ throw new Error('تعذّر تحليل رد النموذج: ' + txt.slice(0, 150)); }
-    };
-    if(eng === 'claude'){ imgUDiag(eng, 'skipped', 'called', 'engine=claude'); return claudeObj(); }
-    /* 1) AraDocKit المحلي */
-    let ad = null, adSt = 'skipped', adWhy = '';
-    if((eng === 'aradoc' || eng === 'both') && aradocUrl()){
-      try{
-        const j = await callAraDoc(file, 'mixed');
-        ad = aradocToObj(j);
-        adSt = ad.complete ? 'ok' : 'partial';
-        if(ad.complete){ imgUDiag(eng, 'aradoc-ok', 'skipped', 'aradoc complete'); return ad.obj; }
-      }catch(e){ adSt = 'fail'; adWhy = String((e && e.message) || e).slice(0, 80); }
     }
-    /* 2) Gemini Vision */
-    let g = null, gSt = 'skipped';
-    if((eng === 'gemini' || eng === 'both') && geminiKey()){
-      try{
-        g = await geminiObj(file);
-        gSt = g ? (g.complete ? 'ok' : 'partial') : 'skipped';
-        if(g && g.complete){ imgUDiag(eng, 'gemini-ok', 'skipped', 'gemini complete conf=' + g.conf); return g.obj; }
-      }catch(e){ gSt = 'fail'; }
-    }
-    /* 3) OCR محلي */
-    let f = null, st = 'fail', why = '';
-    try{ f = window.ocrExtractFields ? await window.ocrExtractFields(file) : null; st = f ? 'ok' : 'fail'; }
-    catch(e){ st = 'fail'; why = String((e && e.message) || e).slice(0, 80); }
-    if(f && f.complete){ imgUDiag(eng, 'aradoc:' + adSt + ' gemini:' + gSt + ' ocr-ok', 'skipped', 'local ocr complete'); return f.obj; }
-    if(eng === 'ocr' || eng === 'gemini' || eng === 'aradoc'){
-      imgUDiag(eng, 'aradoc:' + adSt + ' gemini:' + gSt + ' ocr:' + st, 'skipped', (adWhy || why) || 'no claude in this mode');
-      throw new Error('لم أستخرج بيانات كافية محلياً' + (adSt === 'fail' ? ' (تعذّر الحصول على نتيجة من خادم AraDocKit)' : '') + '. جرّب صورة أوضح، أو اختر "Claude" من الإعدادات.');
-    }
-    /* 4) Claude مع تمرير كل ما استُخرج محلياً كتلميح */
-    const local0 = (f && f.obj) ? f.obj : null;
-    const gp = (g && g.obj) ? g.obj : null;
-    const ap = (ad && ad.obj) ? ad.obj : null;
-    const local = Object.assign({}, gp || {}, local0 || {}, ap || {});
-    const hasPartial = !!(local && (local.ref || local.amount || local.from_account || local.to_account || local.to_name || local.from_name));
-    const hint = hasPartial && window.ocrHintText ? window.ocrHintText(local) : '';
-    imgUDiag(eng, 'aradoc:' + adSt + ' gemini:' + gSt + ' ocr:' + st, 'called', (adWhy || why || 'incomplete') + (hint ? ' hint=passed' : ' hint=none'));
-    const remote = await claudeObj(hint);
-    if(!hasPartial) return remote;
-    const merged = Object.assign({}, remote);
-    Object.keys(local).forEach(k => { const v = local[k]; if(v !== '' && v !== 0 && v != null) merged[k] = v; });
-    return merged;
+    const g = await geminiObj(file);   /* يرمي سبب الفشل الحقيقي (400/403/404/429/شبكة/JSON) */
+    if(g.complete){ imgUDiag('gemini', 'ok', 'skipped', 'gemini complete conf=' + g.conf); return g.obj; }
+    imgUDiag('gemini', 'partial', 'skipped', 'gemini incomplete');
+    throw new Error('Gemini: لم أستخرج رقم العملية والمبلغ بثقة كافية. جرّب صورة أوضح.');
   };
   window.reviewRowsFrom = (o, file, hash) => {
     const srcItems = (Array.isArray(o.items) && o.items.length) ? o.items : [o];
@@ -5341,9 +5272,19 @@ $('#subPaySave').onclick = () => {
    لا يغيّر منطق الاستخراج ولا الحلقات الحالية. يصنّف الفشل ويعرض الشريحة فقط. */
 (function(){
   const LABEL={offline:'لا يوجد اتصال بالإنترنت',timeout:'انتهت مهلة الاتصال',rate_limit:'تجاوز حد الطلبات',
-    api_key:'مفتاح API غير صالح أو غير مُدخل',extract_fail:'تعذّر استخراج البيانات من الصورة',unknown:'خطأ غير معروف'};
+    api_key:'مفتاح API غير صالح أو غير مُدخل',extract_fail:'تعذّر استخراج البيانات من الصورة',unknown:'خطأ غير معروف',
+    gemini400:'مفتاح Gemini غير صالح أو الطلب مرفوض (400)',gemini403:'مفتاح Gemini مرفوض أو غير مصرح (403)',gemini404:'النموذج غير متاح لحسابك (404) — غيّره من الإعدادات',gemini429:'تم تجاوز حصة Gemini مؤقتاً (429)',gemini_json:'رد Gemini ليس JSON صالحاً'};
   function qClass(err){
     const t=String(err||'');
+    if(/^Gemini:/.test(t)){
+      if(/\(400\)/.test(t)) return 'gemini400';
+      if(/\(403\)/.test(t)) return 'gemini403';
+      if(/\(404\)/.test(t)) return 'gemini404';
+      if(/\(429\)/.test(t)) return 'gemini429';
+      if(/JSON/.test(t)) return 'gemini_json';
+      if(/لم يُضبط مفتاح/.test(t)) return 'api_key';
+      if(/CORS|تعذّر الاتصال/.test(t)) return 'offline';
+    }
     if((typeof navigator!=='undefined'&&navigator.onLine===false)||/تعذّر الاتصال|Failed to fetch|NetworkError|network/i.test(t))return 'offline';
     if(/مهلة|timeout|AbortError/i.test(t))return 'timeout';
     if(/تجاوز الحد|429|انتظر/.test(t))return 'rate_limit';
@@ -6978,88 +6919,10 @@ $('#subPaySave').onclick = () => {
 </script>
 
 <script id="ocr-js">
-/* ===== البحث بالصور: OCR محلي أولاً ثم Claude (ocr-) ===== */
+/* ===== استخراج الصور: Gemini فقط أو Claude فقط (ocr-) ===== */
 (function(){
-  const CDN_TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js';
-  let worker = null, loading = null;
-  function loadScript(url){
-    return new Promise((res, rej) => {
-      const el = document.createElement('script'); el.src = url; el.async = true;
-      el.onload = () => res(); el.onerror = () => rej(new Error('تعذّر تحميل أداة القراءة المحلية'));
-      document.head.appendChild(el);
-    });
-  }
-  async function ensureTesseract(){
-    if(window.Tesseract) return window.Tesseract;
-    if(!loading) loading = loadScript(CDN_TESS).catch(e => { loading = null; throw e; });
-    await loading;
-    return window.Tesseract;
-  }
-  async function getWorker(){
-    if(worker) return worker;
-    const T = await ensureTesseract();
-    worker = await T.createWorker('ara+eng');
-    return worker;
-  }
   const AR = s => String(s||'').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0)-0x06F0));
   const norm2 = s => AR(s).replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F]/g,'').toLowerCase();
-  /* يستخرج رقم العملية والمبلغ من نص الصورة */
-  function extractFromText(raw){
-    let t = AR(raw).replace(/(\d)[\s,.](?=\d)/g, '$1');
-    t = t.replace(/(\d)[\s,.](?=\d)/g, '$1');
-    let ref = '';
-    const pref = t.match(/(?:transfe\w*|عملية|رقم|#|ref)\D{0,12}(\d{8,20})/i);
-    if(pref) ref = pref[1];
-    else { const any = t.match(/\b\d{8,20}\b/); if(any) ref = any[0]; }
-    let amount = 0;
-    const am = t.match(/(?:المبلغ|مبلغ|amount)\D{0,15}(\d{1,12}(?:\.\d{1,2})?)/i);
-    if(am) amount = parseFloat(am[1]) || 0;
-    return (ref || amount) ? {ref, amount} : null;
-  }
-  window.ocrParseText = extractFromText;
-  /* محرك client-side-ocr (PP-OCRv5، عربي) — المسار الأساسي للقراءة المحلية (ocr-) */
-  async function paddleRead(blob){
-    if(!window.createOCREngine) throw new Error('client-side-ocr غير محمّل');
-    if(!window.__ocrEngine){
-      const e = window.createOCREngine({language: 'ar', modelVersion: 'PP-OCRv5'});
-      await e.initialize();
-      window.__ocrEngine = e;
-    }
-    const r = await window.__ocrEngine.processImage(blob, {enableDeskew: true, enableFallback: true, confidenceThreshold: 0.7, returnConfidence: true});
-    const text = String((r && r.text) || '');
-    if(!text.trim()) throw new Error('نص فارغ من المحرك');
-    const words = [];
-    (Array.isArray(r.lines) ? r.lines : []).forEach(l => {
-      const c = (typeof l.confidence === 'number') ? l.confidence * 100 : null;
-      String(l.text || '').split(/\s+/).filter(Boolean).forEach(t => words.push({text: t, confidence: c}));
-    });
-    return {text: text, words: words, confidence: r.confidence};
-  }
-  const tessExtract = async function(blob){
-    const w = await getWorker();
-    const out = await w.recognize(blob);
-    const txt = out && out.data ? out.data.text : '';
-    window.__ocrLastText = txt;
-    window.__ocrWords = (out && out.data && Array.isArray(out.data.words)) ? out.data.words.map(w => ({text: String(w.text||''), confidence: typeof w.confidence === 'number' ? w.confidence : null})) : [];
-    try{ const st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; st.ara = true; st.eng = true; st.tessdataAt = Date.now(); localStorage.setItem('sf_tools_ready', JSON.stringify(st)); }catch(e){}
-    return extractFromText(txt);
-  };
-
-  /* نقطة القراءة الموحدة: client-side-ocr أولاً، ثم Tesseract احتياطاً فقط إذا تعذّر المحرك الجديد */
-  window.ocrExtract = async function(blob){
-    try{
-      const pr = await paddleRead(blob);
-      window.__ocrLastText = pr.text;
-      window.__ocrWords = pr.words;
-      window.__ocrEngineUsed = 'paddle';
-      try{ const st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; st.paddle = true; st.paddleAt = Date.now(); localStorage.setItem('sf_tools_ready', JSON.stringify(st)); }catch(e){}
-      return extractFromText(pr.text);
-    }catch(e){
-      window.__ocrEngineUsed = 'tesseract-fallback';
-      try{ return await tessExtract(blob); }
-      catch(e2){ throw new Error('تعذّر تحميل محرك OCR المحلي، اختر "Claude فقط" مؤقتاً.'); }
-    }
-  };
 
   /* ===== محلل إشعارات البنوك السبعة (ocr-): نصوص OCR → حقول ===== */
   const B_AR = s => AR(s).replace(/[\u200e\u200f\u202a-\u202e]/g,'');
@@ -7123,95 +6986,38 @@ $('#subPaySave').onclick = () => {
     });
     return score >= 0.8 ? {name: best, unmatched: false} : {name: nm, unmatched: true};
   }
-  window.ocrHintText = function(o){
-    const parts = [];
-    if(o.ref) parts.push('رقم العملية مستخرج محلياً: ' + o.ref + '.');
-    if(o.amount) parts.push('المبلغ مستخرج محلياً: ' + o.amount + '.');
-    if(o.from_account) parts.push('من حساب مستخرج محلياً: ' + o.from_account + '.');
-    if(o.to_account) parts.push('إلى حساب مستخرج محلياً: ' + o.to_account + '.');
-    if(o.from_name) parts.push('اسم المحوّل منه مستخرج محلياً: ' + o.from_name + '.');
-    if(o.to_name) parts.push('اسم المحوّل إليه مستخرج محلياً: ' + o.to_name + '.');
-    return 'تلميح: ' + parts.join(' ') + ' أكمل استخراج الحقول الناقصة فقط (من حساب، إلى حساب، المحوّل إليه، التاريخ، النوع) دون تكرار ما سبق، ولا تُعِد استخراج رقم العملية.';
-  };
-  /* استخراج الحقول من نص OCR الواحد: رقم العملية، المبلغ، الاتجاه، التاريخ، الطرف */
-  const OCR_MIN_CONF = 70;
-  /* أدنى ثقة لكلمة تحمل الرقم (نفس الرقم في النص المُتعرَّف عليه)؛ null = غير متاحة */
-  function confOfDigits(d){
-    const ws = window.__ocrWords || [];
-    if(!d || !ws.length) return null;
-    const hits = ws.filter(w => String(w.text||'').replace(/[^0-9]/g,'') === d && w.confidence !== null);
-    if(!hits.length) return null;
-    return Math.min.apply(null, hits.map(h => h.confidence));
+  /* سجل تشخيص لكل استخراج من صورة (Console فقط) */
+  function imgDiag(engine, state, claude, reason){
+    try{ console.log('IMG_SEARCH', {engine: engine, state: state, claude: claude, reason: reason}); }catch(e){}
   }
-  window.ocrExtractFields = async function(blob){
-    const base = await window.ocrExtract(blob);
-    const F = window.ocrBankFields(window.__ocrLastText || '');
-    let ref = F.ref || (base && base.ref) || '';
-    let amount = F.amount || (base && base.amount) || 0;
-    const refConf = confOfDigits(ref), amtConf = amount ? confOfDigits(String(amount).replace(/\.0+$/,'')) : null;
-    const lowRef = refConf !== null && refConf < OCR_MIN_CONF, lowAmt = amtConf !== null && amtConf < OCR_MIN_CONF;
-    if(lowRef){ ref = ''; }
-    if(lowAmt){ amount = 0; }
-    const from = matchPartyName(F.fromName), to = matchPartyName(F.toName);
-    const obj = {amount: amount, ref: ref, datetime: F.date || '', note: F.comment || '',
-      from_account: F.fromAcc || '', to_account: F.toAcc || '', from_name: from.name, to_name: to.name};
-    if(!obj.to_name && !obj.from_name){ if(F.dir === 'in') obj.to_name = ''; }
-    obj._unmatched = {from: from.unmatched && !!F.fromName, to: to.unmatched && !!F.toName};
-    obj._dir = F.dir;
-    obj._lowConfidence = {ref: lowRef, amount: lowAmt};
-    return {complete: !!(ref && amount > 0), obj: obj, fields: F, conf: {ref: refConf, amount: amtConf}};
-  };
-  /* نقطة الدخول من زر البحث بالصور: الإعداد يحدد الترتيب */
-  /* سجل تشخيص لكل بحث بصورة (Console فقط، بلا بيانات حساسة) */
-  function imgDiag(engine, ocr, claude, reason){
-    try{ console.log('IMG_SEARCH engine=' + engine + ' ocr=' + ocr + ' claude=' + claude + ' reason=' + reason); }catch(e){}
-  }
+  /* البحث بالكاميرا: Gemini فقط أو Claude فقط */
   window.ocrSearchFirst = async function(blob, claudeFn){
-    const eng = localStorage.getItem('sf_img_search_engine') || 'both';
-    if(eng === 'claude'){ imgDiag(eng, 'skipped', 'called', 'engine=claude'); return claudeFn(blob); }
-    let r = null, ocrState = 'fail', reason = '';
-    try{
-      r = await window.ocrExtract(blob);
-      ocrState = r ? 'ok' : 'fail';
-      if(!r) reason = 'no reference or amount in OCR text';
-    }catch(e){ ocrState = 'fail'; reason = 'ocr error: ' + String((e && e.message) || e).slice(0, 80); }
-    if(r && (r.ref || r.amount)){ imgDiag(eng, ocrState, 'skipped', 'ocr complete enough'); return JSON.stringify(r); }
-    if(eng === 'ocr'){
-      imgDiag(eng, ocrState, 'skipped', 'ocr-only: ' + reason);
-      throw new Error('لم أستخرج بيانات كافية، جرّب صورة أوضح');
-    }
-    imgDiag(eng, ocrState, 'called', 'fallback: ' + reason);
-    return claudeFn(blob);
+    const eng = localStorage.getItem('sf_img_search_engine') === 'claude' ? 'claude' : 'gemini';
+    if(eng === 'claude'){ imgDiag('claude', 'skipped', 'called', 'engine=claude'); return claudeFn(blob); }
+    if(!window.geminiObj) throw new Error('Gemini: وحدة Gemini غير جاهزة');
+    const g = await window.geminiObj(blob);
+    if(g && g.complete){ imgDiag('gemini', 'ok', 'skipped', 'gemini complete'); return JSON.stringify({ref: g.obj.ref, amount: g.obj.amount}); }
+    imgDiag('gemini', 'partial', 'skipped', 'gemini incomplete');
+    throw new Error('Gemini: لم أستخرج رقم العملية والمبلغ بثقة كافية. جرّب صورة أوضح.');
   };
-  /* تهيئة خفيفة في الخلفية: تحميل المكتبة فقط (النماذج تُحمّل عند أول استخدام) */
-  (function warm(){
-    let st = {}; try{ st = JSON.parse(localStorage.getItem('sf_tools_ready') || '{}') || {}; }catch(e){}
-    const set = v => { try{ localStorage.setItem('sf_tools_ready', JSON.stringify(v)); }catch(e){} };
-    if(window.Tesseract){ set({tesseract: true}); return; }
-    ensureTesseract().then(() => set({tesseract: true, at: Date.now()})).catch(() => set({tesseract: false, at: Date.now()}));
-  })();
-  /* إعدادات: طريقة البحث بالصور والإدخال الصوتي */
+  /* بطاقة الإعدادات: خياران فقط للاستخراج + الإدخال الصوتي والمساعد كما كانا */
   function buildSettings(){
     if(document.getElementById('voice2-settings')) return;
     const ref = [...document.querySelectorAll('#tab-set > .card')].find(c => /بيانات التقارير/.test(c.querySelector('h2')?.textContent||''));
     if(!ref) return;
-    const cur = localStorage.getItem('sf_img_search_engine') || ((localStorage.getItem('sf_aradoc_url') || '').trim() ? 'aradoc' : ((localStorage.getItem('sf_gemini_key') || '').trim() ? 'gemini' : 'both'));
+    const hasKey = !!(localStorage.getItem('sf_gemini_key') || '').trim();
+    const cur = localStorage.getItem('sf_img_search_engine') === 'claude' ? 'claude' : (localStorage.getItem('sf_img_search_engine') === 'gemini' ? 'gemini' : (hasKey ? 'gemini' : 'claude'));
     const vcur = localStorage.getItem('sf_voice_engine') || 'google';
+    const mcur = localStorage.getItem('sf_gemini_model') || 'gemini-2.5-flash-lite';
     const card = document.createElement('div'); card.className = 'card'; card.id = 'voice2-settings';
-    card.innerHTML = '<h2><span data-ic="search"></span> البحث بالصور والإدخال الصوتي</h2>'
-      + '<div class="ocr-note">طريقة البحث بالصور بالكاميرا (في البحث فقط؛ رفع الإشعارات لا يتأثر بهذا الخيار ويستخدم Claude Vision):</div>'
-      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="aradoc"'+(cur==='aradoc'?' checked':'')+'><span>AraDocKit المحلي أولاً، ثم OCR (بلا Claude)</span></label>'
-      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="gemini"'+(cur==='gemini'?' checked':'')+'><span>Gemini أولاً، ثم OCR محلي (بلا Claude)</span></label>'
-      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="both"'+(cur==='both'?' checked':'')+'><span>Gemini ← OCR ← Claude عند النقص</span></label>'
-      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="ocr"'+(cur==='ocr'?' checked':'')+'><span>OCR فقط</span></label>'
+    card.innerHTML = '<h2><span data-ic="search"></span> استخراج الصور والإدخال الصوتي</h2>'
+      + '<div class="ocr-note">طريقة استخراج بيانات الصور (الإشعارات والبحث بالكاميرا):</div>'
+      + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="gemini"'+(cur==='gemini'?' checked':'')+'><span>Gemini فقط (بلا Claude)</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="ocr-img-engine" value="claude"'+(cur==='claude'?' checked':'')+'><span>Claude فقط</span></label>'
       + '<div class="ocr-note">مفتاح Gemini API (يُحفظ محلياً فقط): <input id="gemini-key" type="password" autocomplete="off" value="'+((localStorage.getItem('sf_gemini_key')||'').replace(/"/g,''))+'" style="width:100%;margin-top:4px"></div>'
       + '<div class="ocr-note" style="border-top:0;padding-top:0">احصل على مفتاح مجاني من aistudio.google.com/app/apikey</div>'
-      + '<div class="ocr-note">عنوان خادم AraDocKit المحلي (يُحفظ محلياً، مثال: http://localhost:8000). اتركه فارغاً لتعطيله:</div>'
-      + '<input id="aradoc-url" type="text" placeholder="http://localhost:8000" value="'+((localStorage.getItem('sf_aradoc_url')||'').replace(/"/g,''))+'" style="width:100%">'
-      + '<div class="ocr-note">مفتاح الخادم (اختياري):</div>'
-      + '<input id="aradoc-key" type="password" autocomplete="off" value="'+((localStorage.getItem('sf_aradoc_key')||'').replace(/"/g,''))+'" style="width:100%">'
-      + '<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><button type="button" class="b g sm" id="aradoc-test">اختبار الاتصال</button><span id="aradoc-test-msg" class="ocr-note" style="border:0;margin:0;padding:0"></span></div>'
+      + '<div class="ocr-note">نموذج Gemini:</div>'
+      + ['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.0-flash'].map(m => '<label class="ocr-radio"><input type="radio" name="gemini-model" value="'+m+'"'+(mcur===m?' checked':'')+'><span>'+m+(m==='gemini-2.5-flash-lite'?' (افتراضي، أكبر حصة مجانية)':'')+'</span></label>').join('')
       + '<div class="ocr-note">الإدخال الصوتي:</div>'
       + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="google"'+(vcur==='google'?' checked':'')+'><span>Google (افتراضي، يحتاج إنترنت)</span></label>'
       + '<label class="ocr-radio"><input type="radio" name="voice2-engine" value="whisper"'+(vcur==='whisper'?' checked':'')+'><span>Whisper محلي: يعمل أوفلاين بعد أول تحميل للنموذج (~250MB للنموذج small)</span></label>'
@@ -7224,15 +7030,7 @@ $('#subPaySave').onclick = () => {
     card.querySelectorAll('input[name="ocr-img-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_img_search_engine', r.value); }catch(e){} }));
     card.querySelectorAll('input[name="voice2-engine"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_engine', r.value); }catch(e){} }));
     card.querySelectorAll('input[name="voice2-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_voice_whisper_model', r.value); }catch(e){} }));
-    const au = card.querySelector('#aradoc-url'), ak = card.querySelector('#aradoc-key'), at = card.querySelector('#aradoc-test'), am = card.querySelector('#aradoc-test-msg');
-    if(au) au.addEventListener('change', () => { try{ localStorage.setItem('sf_aradoc_url', au.value.trim().replace(/\/+$/, '')); }catch(e){} });
-    if(ak) ak.addEventListener('change', () => { try{ localStorage.setItem('sf_aradoc_key', ak.value.trim()); }catch(e){} });
-    if(at) at.addEventListener('click', async () => {
-      if(au && au.value.trim()){ try{ localStorage.setItem('sf_aradoc_url', au.value.trim().replace(/\/+$/, '')); }catch(e){} }
-      if(ak && ak.value.trim()){ try{ localStorage.setItem('sf_aradoc_key', ak.value.trim()); }catch(e){} }
-      am.textContent = '⏳ جارٍ الاختبار…';
-      try{ am.textContent = '✅ ' + await window.aradocTest(); }catch(e){ am.textContent = '❌ ' + ((e && e.message) || 'فشل الاختبار'); }
-    });
+    card.querySelectorAll('input[name="gemini-model"]').forEach(r => r.addEventListener('change', () => { try{ localStorage.setItem('sf_gemini_model', r.value); }catch(e){} }));
     const gk = card.querySelector('#gemini-key');
     if(gk) gk.addEventListener('change', () => { try{ localStorage.setItem('sf_gemini_key', gk.value.trim()); }catch(e){} });
     const fb = card.querySelector('#local-agent-fallback');
@@ -7412,7 +7210,7 @@ $('#subPaySave').onclick = () => {
   /* عند فتح التطبيق: استئناف المهام المعلّقة (لا يُلغى شيء عند الإخفاء) */
   async function resumePending(){
     let list = []; try{ list = await listAll(); }catch(e){ return; }
-    if(!list.length || !window.ocrExtract) return;
+    if(!list.length || !window.geminiObj) return;
     const bar = document.createElement('div'); bar.id = 'ocr-resume-bar';
     bar.style.cssText = 'position:fixed;top:0;inset-inline:0;z-index:240;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--bd);font-size:12px;color:var(--pr);text-align:center';
     bar.textContent = 'جارٍ استئناف استخراج سابق…';
@@ -7421,7 +7219,8 @@ $('#subPaySave').onclick = () => {
       const attempts = (rec.attempts || 0) + 1;
       try{ await put(Object.assign({}, rec, {attempts, status: 'resuming'})); }catch(e){}
       try{
-        const r = await window.ocrExtract(rec.blob);
+        const gg = await window.geminiObj(rec.blob);
+        const r = (gg && gg.complete) ? {ref: gg.obj.ref, amount: gg.obj.amount} : null;
         if(r && r.ref){
           const f = document.getElementById('fQ'); if(f) f.value = r.ref;
           if(typeof renderOps === 'function') renderOps();
@@ -7446,12 +7245,8 @@ $('#subPaySave').onclick = () => {
     const st = ST(), model = localStorage.getItem('sf_voice_whisper_model') === 'base' ? 'base' : 'small';
     const badge = (k, t) => ({k: k, t: t});
     return [
-      ['Tesseract.js (OCR)', window.Tesseract ? badge('ok','✅ جاهز') : (st.tesseract === false ? badge('fail','❌ فشل التحميل') : badge('none','➖ لم يُحمّل بعد'))],
-      ['tessdata ara (العربية)', st.ara ? badge('ok','✅ جاهز') : badge('none','➖ يُحمّل عند أول استخدام OCR')],
-      ['tessdata eng (الإنجليزية)', st.eng ? badge('ok','✅ جاهز') : badge('none','➖ يُحمّل عند أول استخدام OCR')],
       ['Transformers.js', window.__tfReady ? badge('ok','✅ جاهز') : (st.transformers === false ? badge('fail','❌ فشل التحميل') : badge('none','➖ لم يُحمّل بعد'))],
       ['Whisper ' + model, (st.whisper === model) ? badge('ok','✅ جاهز') : badge('none','➖ يُحمّل عند أول استخدام')],
-      ['onnxruntime-web', badge('none','➖ يُحمَّل مع Transformers.js')],
       ['Gemini API', (localStorage.getItem('sf_gemini_key') || '').trim() ? badge('ok','✅ المفتاح موجود') : badge('none','❌ غير موجود')]
     ];
   }
@@ -7463,10 +7258,6 @@ $('#subPaySave').onclick = () => {
     card.querySelector('#tools-retry').hidden = !anyFail;
   }
   window.toolsPreloadAll = async function(){
-    try{
-      if(!window.Tesseract){ await new Promise((res, rej) => { const el = document.createElement('script'); el.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js'; el.onload = res; el.onerror = () => rej(new Error('tesseract')); document.head.appendChild(el); }); }
-      const st = ST(); st.tesseract = true; SAVE(st);
-    }catch(e){ const st = ST(); st.tesseract = false; SAVE(st); }
     try{
       if(!window.__tfModule){ const m = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5'); window.__tfModule = m; window.__tfReady = true; }
       const st = ST(); st.transformers = true; SAVE(st);
